@@ -111,11 +111,11 @@ function Sidebar() {
             label: "Thống kê",
             children: [ 
               {
-                key: "/search/incoming",
+                key: "/statisic/incoming",
                 label: <Link to="/statisic/outgoing">Văn bản đi </Link>,
               },
               {
-                key: "/search/outgoing",
+                key: "/statisic/outgoing",
                 label: <Link to="/statisic/incoming">Văn bản đến</Link>,
               },
           

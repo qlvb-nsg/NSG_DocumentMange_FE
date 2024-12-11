@@ -1,0 +1,23 @@
+// eslint-disable-next-line no-unused-vars
+import React from "react";
+import { Layout } from "antd";
+import Logo from "../assets/Logo.webp"
+
+const { Header } = Layout;
+
+const AppHeader = () => {
+  return (
+    <Header className="flex items-center bg-white shadow-md px-6">
+      <div className="flex items-center">
+        <img
+          src={Logo}
+          alt="Company Logo"
+          className="w-10 h-10 mr-3"
+        />
+        <h1 className="text-xl font-bold text-gray-800">Trường Cao Đẳng Bách Khoa Nam Sài Gòn</h1>
+      </div>
+    </Header>
+  );
+};
+
+export default AppHeader;
