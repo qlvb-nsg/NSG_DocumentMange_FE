@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import React from "react";
+import { Outlet } from "react-router-dom";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Sidebar from "./Page/Navbar/Navbar";
 import AppHeader from "./Page/Navbar/Header";
@@ -36,14 +37,14 @@ import Login from "./Page/Authentication/Login";
 // Private Route
 import PrivateRoute from "./Page/Authentication/PrivateRoute";
 
+
 function App() {
   return (
     <Router>
       <Routes>
-        {/* Login Route */}
         <Route path="/login" element={<Login />} />
 
-        {/* Main Layout - Protected by PrivateRoute */}
+        {/* Layout Route with Outlet */}
         <Route
           path="/"
           element={
@@ -55,14 +56,9 @@ function App() {
                   height: "100vh",
                 }}
               >
-                {/* Header */}
                 <AppHeader />
-
                 <div style={{ display: "flex", flex: 1 }}>
-                  {/* Sidebar */}
                   <Sidebar />
-
-                  {/* Content */}
                   <div
                     style={{
                       flex: 1,
@@ -71,30 +67,32 @@ function App() {
                       backgroundColor: "#f0f2f5",
                     }}
                   >
-                    {/* Nội dung chính sẽ được hiển thị tại đây */}
+                    {/* THIS IS THE KEY CHANGE */}
+                    <Outlet /> {/* Content of child routes will render here */}
                   </div>
                 </div>
               </div>
             </PrivateRoute>
           }
         >
-          {/* Tất cả các route sẽ được chuyển vào đây */}
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/categories/incoming" element={<IncomingCategories />} />
-          <Route path="/categories/outgoing" element={<OutgoingCategories />} />
-          <Route path="/categories/receive" element={<ReceiveCategories />} />
-          <Route path="/documents/incoming" element={<IncomingDocuments />} />
-          <Route path="/documents/outgoing" element={<OutgoingDocuments />} />
-          <Route path="/documents/receive" element={<ReceiveDocuments />} />
-          <Route path="/documents/issue" element={<IssueDocuments />} />
-          <Route path="/reports/incomingReports" element={<IncomingReport />} />
-          <Route path="/reports/outgoingReports" element={<OutgoingReport />} />
-          <Route path="/statistics/incoming" element={<IncomingStatistics />} />
-          <Route path="/statistics/outgoing" element={<OutgoingStatistics />} />
-          <Route path="/statistics/monthly" element={<MonthlyStatistics />} />
-          <Route path="/search/incoming" element={<SearchIncoming />} />
-          <Route path="/search/outgoing" element={<SearchOutgoing />} />
-          <Route path="/members" element={<Members />} />
+          {/* Child Routes - Now nested under the layout route */}
+          <Route index element={<Dashboard />} /> {/* Use index for the default route under / */}
+          <Route path="dashboard" element={<Dashboard />} /> {/* Or keep it like this if you want /dashboard */}
+          <Route path="categories/incoming" element={<IncomingCategories />} />
+          <Route path="categories/outgoing" element={<OutgoingCategories />} />
+          <Route path="categories/receive" element={<ReceiveCategories />} />
+          <Route path="documents/incoming" element={<IncomingDocuments />} />
+          <Route path="documents/outgoing" element={<OutgoingDocuments />} />
+          <Route path="documents/receive" element={<ReceiveDocuments />} />
+          <Route path="documents/issue" element={<IssueDocuments />} />
+          <Route path="reports/incomingReports" element={<IncomingReport />} />
+          <Route path="reports/outgoingReports" element={<OutgoingReport />} />
+          <Route path="statistics/incoming" element={<IncomingStatistics />} />
+          <Route path="statistics/outgoing" element={<OutgoingStatistics />} />
+          <Route path="statistics/monthly" element={<MonthlyStatistics />} />
+          <Route path="search/incoming" element={<SearchIncoming />} />
+          <Route path="search/outgoing" element={<SearchOutgoing />} />
+          <Route path="members" element={<Members />} />
         </Route>
       </Routes>
     </Router>
