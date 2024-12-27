@@ -1,7 +1,7 @@
 // eslint-disable-next-line no-unused-vars
 import React from "react";
 import { Layout } from "antd";
-import Logo from "../assets/Logo.webp"
+import Logo from "../../assets/Logo.webp"
 
 const { Header } = Layout;
 
@@ -16,7 +16,7 @@ const AppHeader = () => {
         />
         <h1 className="text-xl font-bold text-gray-800">Trường Cao Đẳng Bách Khoa Nam Sài Gòn</h1>
       </div>
-    </Header>
+    </Header> 
   );
 };
 
