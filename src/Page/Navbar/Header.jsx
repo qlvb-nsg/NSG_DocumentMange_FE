@@ -1,12 +1,20 @@
 /* eslint-disable no-unused-vars */
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Layout, Avatar, Dropdown, Menu } from "antd";
-import { UserOutlined, BellOutlined, LogoutOutlined, LockOutlined } from "@ant-design/icons";
+import { UserOutlined, LockOutlined, LogoutOutlined } from "@ant-design/icons";
 
 const { Header } = Layout;
 
 const AppHeader = () => {
-  const userName = "Huỳnh Quốc Bảo";
+  const [userName, setUserName] = useState("");
+
+  // Lấy tên người dùng từ localStorage khi component được mount
+  useEffect(() => {
+    const storedUserName = localStorage.getItem("currentUser"); // Giả sử tên người dùng được lưu trong localStorage dưới khóa 'userName'
+    if (storedUserName) {
+      setUserName(storedUserName); // Cập nhật tên người dùng vào state
+    }
+  }, []);
 
   const menu = (
     <Menu
@@ -51,8 +59,8 @@ const AppHeader = () => {
 
       {/* Phần bên phải */}
       <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-        <span className=" font-bold text-white">{userName}</span>
-        <Dropdown overlay={menu} placement="bottomRight">
+        <span className="font-bold text-white">{userName}</span>
+        <Dropdown menu={menu} placement="bottomRight">
           <Avatar
             style={{ backgroundColor: "#87d068", cursor: "pointer" }}
             icon={<UserOutlined />}

@@ -1,248 +1,140 @@
 /* eslint-disable no-unused-vars */
-/* eslint-disable react/prop-types */
-import { useState } from "react";
-import { Form, Select, Switch, Button, Row, Col, Input, DatePicker, Table, Collapse, Upload, message, Typography } from "antd";
-import { PlusOutlined, UploadOutlined, UsergroupAddOutlined, FilePdfOutlined, FileWordOutlined, FileExcelOutlined } from "@ant-design/icons";
+import React from 'react';
+import { Form, Input, Select, DatePicker, Upload, Button, Divider, Typography } from 'antd';
+import { UploadOutlined } from '@ant-design/icons';
+import { useForm, Controller } from 'react-hook-form';
+import 'tailwindcss/tailwind.css';
 
 const { Option } = Select;
-const { Panel } = Collapse;
-const { Text } = Typography;
+const { TextArea } = Input;
+const { Title } = Typography;
 
-// UserRecipientField Component
-const UserRecipientField = ({ onSwitchChange, isInterconnected, onSearch, options, loading, toggleConfig }) => {
-  return (
-    <Form.Item
-      label="Nơi nhận"
-      name="recipient"
-      className="flex flex-col justify-start"
-      rules={[{ required: true, message: "Vui lòng chọn nơi nhận!" }]} >
-      <Row gutter={16}>
-        <Col span={16}>
-          <Select
-            showSearch
-            placeholder="Nhập tối thiểu 1 ký tự để tìm kiếm"
-            filterOption={true}
-            onSearch={onSearch}
-            loading={loading}
-            style={{ width: "70%" }}
-          >
-            {options.map((user) => (
-              <Option key={user.id} value={user.username}>
-                {user.username}
-              </Option>
-            ))}
-          </Select>
-        </Col>
-      </Row>
-    </Form.Item>
-  );
-};
+const DocumentForm = () => {
+  const { handleSubmit, control, reset } = useForm();
 
-// Main Component: IssueDocuments
-const IssueDocuments = () => {
-  const [form] = Form.useForm();
-  const [isInterconnected, setIsInterconnected] = useState(false);
-  const [isConfigOpen, setIsConfigOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [options, setOptions] = useState([]);
-  const [fileList, setFileList] = useState([]);
-
-  // Handle search for user recipients
-  const handleSearch = async (value) => {
-    if (!value) {
-      setOptions([]);
-      return;
-    }
-    setLoading(true);
-
-    // Simulate API call
-    const mockApiFetchUsers = (searchTerm) =>
-      new Promise((resolve) => {
-        setTimeout(() => {
-          resolve([
-            { id: 1, username: "user1@example.com" },
-            { id: 2, username: "user2@example.com" },
-            { id: 3, username: "user3@example.com" },
-          ].filter((user) => user.username.includes(searchTerm)));
-        }, 500);
-      });
-
-    const results = await mockApiFetchUsers(value);
-    setOptions(results);
-    setLoading(false);
-  };
-
-  const onSwitchChange = (checked) => setIsInterconnected(checked);
-
-  const toggleConfig = () => setIsConfigOpen(!isConfigOpen);
-
-  const handleSave = async () => {
-    try {
-      const values = await form.validateFields();
-      console.log("Saving data: ", values);
-      message.success("Lưu thành công!");
-    } catch (error) {
-      message.error("Có lỗi khi lưu dữ liệu.");
-    }
-  };
-
-  const handleUploadChange = ({ fileList }) => setFileList(fileList);
-
-  const beforeUpload = (file) => {
-    const isImage = file.type.startsWith("image/");
-    const isPDF = file.type === "application/pdf";
-    const isWord = file.type === "application/msword" || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-    const isExcel = file.type === "application/vnd.ms-excel" || file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-    const isValidFileType = isImage || isPDF || isWord || isExcel;
-
-    if (!isValidFileType) {
-      message.error("Chỉ hỗ trợ hình ảnh, PDF, Word và Excel.");
-      return false; // Ngừng tải tệp nếu không hợp lệ
-    }
-
-    const isValidSize = file.size / 1024 / 1024 < 50; // Giới hạn kích thước tệp tối đa là 50MB
-    if (!isValidSize) {
-      message.error("Kích thước tệp tối đa là 50MB.");
-      return false; // Ngừng tải tệp nếu kích thước quá lớn
-    }
-
-    return true; // Chấp nhận tải tệp nếu hợp lệ
-  };
-
-  const handleRemoveFile = (file) => {
-    const newFileList = fileList.filter((f) => f.uid !== file.uid);
-    setFileList(newFileList);
-  };
-
-  const columns = [
-    { title: "STT", dataIndex: "index", key: "index" },
-    { title: "Số/Ký hiệu", dataIndex: "code", key: "code" },
-    { title: "Ngày phát hành", dataIndex: "releaseDate", key: "releaseDate" },
-    { title: "Trích yếu", dataIndex: "summary", key: "summary" },
-    { title: "Thao tác", key: "actions", render: () => <Button danger>Xóa</Button> },
-  ];
-
-  const data = [];
-
-  const resetForm = () => {
-    form.resetFields();
-    setFileList([]);
+  const onSubmit = (data) => {
+    console.log('Form Data:', data);
   };
 
   return (
-    <div className="p-6 bg-gray-100">
-      <h2 className="text-lg font-bold mb-4">Ban hành văn bản</h2>
-
-      <Collapse defaultActiveKey={["1"]}>
-        {/* Thông tin chung */}
-        <Panel header="Thông tin chung" key="1">
-          <Form form={form} layout="vertical" className="grid grid-cols-2 gap-x-6">
-            <Form.Item label="Loại văn bản" name="documentType" rules={[{ required: true, message: "Vui lòng chọn loại văn bản!" }]}>
-              <Select className="border">
-                <Option value="contract">Hợp đồng</Option>
-                <Option value="decision">Quyết định</Option>
-                <Option value="plan">Kế hoạch</Option>
-                <Option value="plan">...</Option>
-            
+    <div className="p-8 bg-gray-100 min-h-screen">
+      <Title level={2} className="text-center mb-6">
+        Ban Hành Văn Bản
+      </Title>
+      <Form layout="vertical" onFinish={handleSubmit(onSubmit)} className="bg-white p-6 rounded-md shadow-md">
+        <Divider orientation="left">Thông Tin Văn Bản</Divider>
+        
+        {/* Document Type */}
+        <Form.Item label="Kiểu Văn Bản">
+          <Controller
+            name="documentType"
+            control={control}
+            defaultValue=""
+            render={({ field }) => (
+              <Select {...field} placeholder="Chọn kiểu văn bản">
+                <Option value="Văn bản đi">Văn bản đi</Option>
+                <Option value="Văn bản đến">Văn bản đến</Option>
               </Select>
-            </Form.Item>
+            )}
+          />
+        </Form.Item>
 
-            <Form.Item label="Ngày văn bản" name="documentDate" rules={[{ required: true }]}>
-              <DatePicker className="w-full border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
+        {/* Document Kind */}
+        <Form.Item label="Loại Văn Bản">
+          <Controller
+            name="documentKind"
+            control={control}
+            defaultValue=""
+            render={({ field }) => (
+              <Select {...field} placeholder="Chọn loại văn bản">
+                <Option value="Hợp đồng">Hợp đồng</Option>
+                <Option value="Quyết định">Quyết định</Option>
+                <Option value="Kế hoạch">Kế hoạch</Option>
+              </Select>
+            )}
+          />
+        </Form.Item>
 
-            <Form.Item label="Ngày nhận văn bản" name="receivedDate">
-              <DatePicker className="w-full border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Số ký hiệu văn bản" name="documentCode">
-              <Input className="w-20 border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Người ký" name="signer">
-              <Input className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Chức vụ" name="position">
-              <Input className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Đơn vị tham mưu văn bản" name="advisoryUnit">
-              <Input className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Nơi nhận (Đơn vị chủ trì)" name="mainRecipient">
-              <Input className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Nơi nhận (Đơn vị phối hợp)" name="coordinatingUnit">
-              <Input className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Ý kiến bút phê chỉ của lãnh đạo" name="leaderNote">
-              <Input.TextArea className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Số lượng phát hành" name="quantityIssued">
-              <Input className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Nơi lưu" name="storageLocation">
-              <Input className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Trích yếu" name="summary">
-              <Input.TextArea className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <Form.Item label="Ghi chú" name="note">
-              <Input.TextArea className="border border-gray-300 p-2 rounded-md" />
-            </Form.Item>
-
-            <UserRecipientField
-              onSwitchChange={onSwitchChange}
-              isInterconnected={isInterconnected}
-              onSearch={handleSearch}
-              options={options}
-              loading={loading}
-              toggleConfig={toggleConfig}
-              isConfigOpen={isConfigOpen}
+        {/* Dates */}
+        <div className="grid grid-cols-2 gap-4">
+          <Form.Item label="Ngày Văn Bản">
+            <Controller
+              name="documentDate"
+              control={control}
+              render={({ field }) => <DatePicker {...field} className="w-full" />}
             />
-          </Form>
-        </Panel>
+          </Form.Item>
+          <Form.Item label="Ngày Nhận Văn Bản">
+            <Controller
+              name="receivedDate"
+              control={control}
+              render={({ field }) => <DatePicker {...field} className="w-full" />}
+            />
+          </Form.Item>
+        </div>
 
-        {/* Tài liệu đính kèm */}
-        <Panel header="Tài liệu đính kèm" key="3">
-          <Upload
-            multiple
-            fileList={fileList}
-            onChange={handleUploadChange}
-            beforeUpload={beforeUpload}
-            onRemove={handleRemoveFile}
-          >
-            <Button icon={<UploadOutlined />}>Tải tệp lên</Button>
-          </Upload>
-          <div className="mt-4 flex flex-wrap space-x-4">
-            {fileList.map((file) => (
-              <div key={file.uid} className="flex items-center space-x-2">
-                {file.type.startsWith("image/") && <img src={URL.createObjectURL(file.originFileObj)} alt="Preview" className="w-24 h-24" />}
-                {file.type === "application/pdf" && <FilePdfOutlined />}
-                {file.type === "application/msword" && <FileWordOutlined />}
-                {file.type === "application/vnd.ms-excel" && <FileExcelOutlined />}
-                <span>{file.name}</span>
-              </div>
-            ))}
-          </div>
-        </Panel>
-      </Collapse>
+        {/* Document Number */}
+        <Form.Item label="Số Ký Hiệu Văn Bản">
+          <Controller
+            name="documentNumber"
+            control={control}
+            defaultValue=""
+            render={({ field }) => <Input {...field} placeholder="Nhập số ký hiệu" />}
+          />
+        </Form.Item>
 
-      <div className="mt-4 flex justify-between">
-        <Button type="default" onClick={resetForm}>Reset</Button>
-        <Button type="primary" onClick={handleSave}>Lưu</Button>
-      </div>
+        {/* Signer and Position */}
+        <div className="grid grid-cols-2 gap-4">
+          <Form.Item label="Người Ký">
+            <Controller
+              name="signer"
+              control={control}
+              defaultValue=""
+              render={({ field }) => <Input {...field} placeholder="Người ký" />}
+            />
+          </Form.Item>
+          <Form.Item label="Chức Vụ">
+            <Controller
+              name="position"
+              control={control}
+              defaultValue=""
+              render={({ field }) => <Input {...field} placeholder="Chức vụ" />}
+            />
+          </Form.Item>
+        </div>
+
+        {/* File Upload */}
+        <Form.Item label="Tệp Đính Kèm">
+          <Controller
+            name="attachments"
+            control={control}
+            render={({ field }) => (
+              <Upload {...field} beforeUpload={() => false} multiple>
+                <Button icon={<UploadOutlined />}>Chọn Tệp</Button>
+              </Upload>
+            )}
+          />
+        </Form.Item>
+
+        {/* Notes */}
+        <Form.Item label="Trích Yếu">
+          <Controller
+            name="summary"
+            control={control}
+            defaultValue=""
+            render={({ field }) => <TextArea {...field} rows={4} placeholder="Nhập trích yếu" />}
+          />
+        </Form.Item>
+
+        {/* Submit Button */}
+        <Form.Item>
+          <Button type="primary" htmlType="submit" className="w-full bg-blue-500 hover:bg-blue-600">
+            Gửi Văn Bản
+          </Button>
+        </Form.Item>
+      </Form>
     </div>
   );
 };
 
-export default IssueDocuments;
+export default DocumentForm;
