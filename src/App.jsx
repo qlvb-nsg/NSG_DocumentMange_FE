@@ -17,8 +17,8 @@ import IssueDocuments from "./Page/Documents/IssueDocuments";
 import IncomingDocuments from "./Page/Documents/IncomingDocuments";
 
 // Reports
-import OutgoingReport from "./Page/Reports/outgoingReport";
-import IncomingReport from "./Page/Reports/incomingReport";
+import OutgoingReport from "./Page/Reports/outgoingReports";
+import IncomingReport from "./Page/Reports/incomingReports";
 
 // Statistics
 import IncomingStatistics from "./Page/Statistics/imcomingStatisic";
@@ -33,6 +33,12 @@ import Members from "./Page/Members/Menber";
 
 // Login
 import Login from "./Page/Authentication/Login";
+
+//Department 
+import DepartmentForm from "./Page/Department/DepartmentForm";
+//Position
+import Position from "./Page/Position/PositionFrom";
+
 
 // Private Route
 import PrivateRoute from "./Page/Authentication/PrivateRoute";
@@ -67,17 +73,15 @@ function App() {
                       backgroundColor: "#f0f2f5",
                     }}
                   >
-                    {/* THIS IS THE KEY CHANGE */}
-                    <Outlet /> {/* Content of child routes will render here */}
+                    <Outlet /> 
                   </div>
                 </div>
               </div>
             </PrivateRoute>
           }
         >
-          {/* Child Routes - Now nested under the layout route */}
-          <Route index element={<Dashboard />} /> {/* Use index for the default route under / */}
-          <Route path="dashboard" element={<Dashboard />} /> {/* Or keep it like this if you want /dashboard */}
+          <Route index element={<Dashboard />} /> 
+          <Route path="dashboard" element={<Dashboard />} /> 
           <Route path="categories/incoming" element={<IncomingCategories />} />
           <Route path="categories/outgoing" element={<OutgoingCategories />} />
           <Route path="categories/receive" element={<ReceiveCategories />} />
@@ -93,6 +97,8 @@ function App() {
           <Route path="search/incoming" element={<SearchIncoming />} />
           <Route path="search/outgoing" element={<SearchOutgoing />} />
           <Route path="members" element={<Members />} />
+          <Route path="DepartmentForm" element={<DepartmentForm />} />
+          <Route path="Position" element={<Position />} />
         </Route>
       </Routes>
     </Router>

@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React, { useEffect, useState } from "react";
 import { Layout, Avatar, Dropdown, Menu } from "antd";
+import { Link } from "react-router-dom";
 import { UserOutlined, LockOutlined, LogoutOutlined } from "@ant-design/icons";
 
 const { Header } = Layout;
@@ -16,27 +17,23 @@ const AppHeader = () => {
     }
   }, []);
 
-  const menu = (
-    <Menu
-      items={[
-        {
-          key: "1",
-          icon: <UserOutlined />,
-          label: <span>Hồ sơ</span>,
-        },
-        {
-          key: "2",
-          icon: <LockOutlined />,
-          label: <span>Đổi mật khẩu</span>,
-        },
-        {
-          key: "3",
-          icon: <LogoutOutlined />,
-          label: <span>Đăng xuất</span>,
-        },
-      ]}
-    />
-  );
+  const menuItems = [
+    {
+      key: "1",
+      icon: <UserOutlined />,
+      label: <span>Hồ sơ</span>,
+    },
+    {
+      key: "2",
+      icon: <LockOutlined />,
+      label: <span>Đổi mật khẩu</span>,
+    },
+    {
+      key: "3",
+      icon: <LogoutOutlined />,
+      label: <span>Đăng xuất</span>,
+    },
+  ];
 
   return (
     <Header
@@ -52,15 +49,19 @@ const AppHeader = () => {
     >
       {/* Logo */}
       <div className="text-white text-lg font-bold">
-        <span className="hover:text-gray-300 transition duration-300 cursor-pointer">
+        <Link to="/" className="hover:text-gray-300 transition duration-300 cursor-pointer">
           Hệ Thống Quản Lý
-        </span>
+        </Link>
       </div>
 
       {/* Phần bên phải */}
       <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
         <span className="font-bold text-white">{userName}</span>
-        <Dropdown menu={menu} placement="bottomRight">
+        <Dropdown
+          overlay={<Menu items={menuItems} />}
+          placement="bottomRight"
+          trigger={["click"]}
+        >
           <Avatar
             style={{ backgroundColor: "#87d068", cursor: "pointer" }}
             icon={<UserOutlined />}

@@ -9,6 +9,7 @@ import {
   PieChartOutlined,
   TeamOutlined,
   SearchOutlined,
+  AppstoreAddOutlined 
 } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 
@@ -80,12 +81,12 @@ function Sidebar() {
             label: "Báo cáo",
             children: [ 
               {
-                key: "/reports/outgoingRepoets",
-                label: <Link to="/reports/outgoingRepoets">Văn bản đi</Link>,
+                key: "/reports/outgoingReports",
+                label: <Link to="/reports/outgoingReports">Văn bản đi</Link>,
               },
               {
-                key: "/reports/incomingRepoets",
-                label: <Link to="/reports/incomingRepoets">Văn bản đến</Link>,
+                key: "/reports/incomingReports",
+                label: <Link to="/reports/incomingReports">Văn bản đến</Link>,
               },
            
             ],
@@ -112,11 +113,11 @@ function Sidebar() {
             children: [ 
               {
                 key: "/statisic/incoming",
-                label: <Link to="/statisic/outgoing">Văn bản đi </Link>,
+                label: <Link to="/statistics/outgoing">Văn bản đi </Link>,
               },
               {
                 key: "/statisic/outgoing",
-                label: <Link to="/statisic/incoming">Văn bản đến</Link>,
+                label: <Link to="/statistics/incoming">Văn bản đến</Link>,
               },
           
               {
@@ -130,6 +131,22 @@ function Sidebar() {
             key: "/members",
             icon: <TeamOutlined />,
             label: <Link to="/members">Thành viên</Link>,
+          },
+
+          {
+            key: "/MenberManager",
+            icon: <AppstoreAddOutlined />,
+            label: "Quản lý thành viên",
+            children: [ 
+              {
+                key: "/MenberManager/DepartmentForm",
+                label: <Link to="/DepartmentForm">Tạo phòng ban</Link>,
+              },
+              {
+                key: "/MenberManager/Position",
+                label: <Link to="/Position">Chức vụ</Link>,
+              },    
+            ],
           },
         ]}
       />

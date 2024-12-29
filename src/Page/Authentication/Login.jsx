@@ -65,7 +65,10 @@ const Login = () => {
                         >
                             <Form.Item
                                 name="email"
-                                rules={[{ required: true, message: "Vui lòng nhập email!" }]} 
+                                rules={[
+                                    { required: true, message: "Vui lòng nhập email!" },
+                                    { type: "email", message: "Email không hợp lệ!" }
+                                ]}
                             >
                                 <Input
                                     prefix={<UserOutlined className="text-gray-400" />}
@@ -77,7 +80,10 @@ const Login = () => {
 
                             <Form.Item
                                 name="password"
-                                rules={[{ required: true, message: "Vui lòng nhập mật khẩu!" }]} 
+                                rules={[
+                                    { required: true, message: "Vui lòng nhập mật khẩu!" },
+                                    { min: 6, message: "Mật khẩu phải có ít nhất 6 ký tự!" }
+                                ]}
                             >
                                 <Input.Password
                                     prefix={<LockOutlined className="text-gray-400" />}
