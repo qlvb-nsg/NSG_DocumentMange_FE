@@ -73,11 +73,11 @@ const Member = () => {
                     <label className="block font-medium mb-2">
                       Tên hiển thị <span className="text-red-500">*</span>
                     </label>
-                    <Input defaultValue="Nguyễn Văn Luyện" />
+                    <Input />
                   </div>
                   <div>
                     <label className="block font-medium mb-2">Tài khoản</label>
-                    <Input disabled defaultValue="huynhbao" />
+                    <Input disabled />
                   </div>
                   <div>
                     <label className="block font-medium mb-2">

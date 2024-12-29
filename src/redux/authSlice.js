@@ -5,71 +5,29 @@ const authSlice = createSlice({
   initialState: {
     login: {
       currentUser: null,
+      accessToken: null,
       isFetching: false,
       error: false,
-    },
-    forgotPassword: {
-      isFetching: false,
-      error: false,
-      success: false,
-    },
-    resetPassword: {
-      isFetching: false,
-      error: false,
-      success: false,
+      errorMessage: "", // Lưu thông báo lỗi từ server
     },
   },
   reducers: {
     // Login actions
     loginStart: (state) => {
       state.login.isFetching = true;
+      state.login.error = false;
+      state.login.errorMessage = "";
     },
     loginSuccess: (state, action) => {
       state.login.isFetching = false;
-      state.login.currentUser = action.payload.name; 
-      state.login.accessToken = action.payload.accessToken; 
-        // Lưu token và thông tin người dùng vào localStorage
-  localStorage.setItem("accessToken", action.payload.accessToken);
-  localStorage.setItem("currentUser", action.payload.name);
+      state.login.currentUser = action.payload.name; // Lấy tên từ payload
+      state.login.accessToken = action.payload.accessToken; // Lấy token từ payload
       state.login.error = false;
     },
-    loginFailed: (state) => {
+    loginFailed: (state, action) => {
       state.login.isFetching = false;
       state.login.error = true;
-    },
-
-    // Forgot password actions
-    forgotPasswordStart: (state) => {
-      state.forgotPassword.isFetching = true;
-      state.forgotPassword.error = false;
-      state.forgotPassword.success = false;
-    },
-    forgotPasswordSuccess: (state) => {
-      state.forgotPassword.isFetching = false;
-      state.forgotPassword.success = true;
-      state.forgotPassword.error = false;
-    },
-    forgotPasswordFailed: (state) => {
-      state.forgotPassword.isFetching = false;
-      state.forgotPassword.success = false;
-      state.forgotPassword.error = true;
-    },
-
-    // Reset password actions
-    resetPasswordStart: (state) => {
-      state.resetPassword.isFetching = true;
-      state.resetPassword.error = false;
-      state.resetPassword.success = false;
-    },
-    resetPasswordSuccess: (state) => {
-      state.resetPassword.isFetching = false;
-      state.resetPassword.success = true;
-      state.resetPassword.error = false;
-    },
-    resetPasswordFailed: (state) => {
-      state.resetPassword.isFetching = false;
-      state.resetPassword.success = false;
-      state.resetPassword.error = true;
+      state.login.errorMessage = action.payload; // Lưu thông báo lỗi từ action.payload
     },
   },
 });
@@ -78,12 +36,6 @@ export const {
   loginStart,
   loginFailed,
   loginSuccess,
-  forgotPasswordStart,
-  forgotPasswordSuccess,
-  forgotPasswordFailed,
-  resetPasswordStart,
-  resetPasswordSuccess,
-  resetPasswordFailed,
 } = authSlice.actions;
 
 export default authSlice.reducer;

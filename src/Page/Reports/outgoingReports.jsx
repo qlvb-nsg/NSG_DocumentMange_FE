@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React from 'react';
 
-function outgoingReport() {
+function outgoingReports() {
   return (
     <div>
       <h1>Welcome to Reports Page1</h1>
@@ -10,4 +10,4 @@ function outgoingReport() {
   );
 }
 
-export default outgoingReport;
+export default outgoingReports;
