@@ -1,6 +1,5 @@
-/* eslint-disable no-unused-vars */
-import React, { useEffect, useState } from "react";
-import { Layout, Avatar, Dropdown, Menu } from "antd";
+import { useEffect, useState } from "react";
+import { Layout, Avatar, Dropdown, Menu, message } from "antd";
 import { Link } from "react-router-dom";
 import { UserOutlined, LockOutlined, LogoutOutlined } from "@ant-design/icons";
 
@@ -11,17 +10,26 @@ const AppHeader = () => {
 
   // Lấy tên người dùng từ localStorage khi component được mount
   useEffect(() => {
-    const storedUserName = localStorage.getItem("currentUser"); // Giả sử tên người dùng được lưu trong localStorage dưới khóa 'userName'
+    const storedUserName = localStorage.getItem("currentUser");
     if (storedUserName) {
       setUserName(storedUserName); // Cập nhật tên người dùng vào state
     }
   }, []);
 
+  // Hàm đăng xuất
+  const handleLogout = () => {
+    localStorage.clear();
+    message.success("Đăng xuất thành công!");
+    setTimeout(() => {
+      window.location.reload();
+    }, 1000); 
+  };
+  
   const menuItems = [
     {
       key: "1",
       icon: <UserOutlined />,
-      label: <span>Hồ sơ</span>,
+      label: <Link to="/members">Hồ sơ</Link>,
     },
     {
       key: "2",
@@ -31,7 +39,7 @@ const AppHeader = () => {
     {
       key: "3",
       icon: <LogoutOutlined />,
-      label: <span>Đăng xuất</span>,
+      label: <span onClick={handleLogout}>Đăng xuất</span>, // Gọi hàm đăng xuất khi click
     },
   ];
 

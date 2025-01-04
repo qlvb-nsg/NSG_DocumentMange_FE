@@ -2,6 +2,11 @@
 import React from "react";
 import { Outlet } from "react-router-dom";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+// Private Route
+import PrivateRoute from "./Page/Authentication/PrivateRoute";
+//NotAuthorized
+import NotAuthorized from "./components/Notauthorized";
+
 import Sidebar from "./Page/Navbar/Navbar";
 import AppHeader from "./Page/Navbar/Header";
 
@@ -42,9 +47,7 @@ import Position from "./Page/Position/PositionFrom";
 import CreateUser from "./Page/CreateUser/Createuser";
 
 
-// Private Route
-import PrivateRoute from "./Page/Authentication/PrivateRoute";
-
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
@@ -81,7 +84,8 @@ function App() {
               </div>
             </PrivateRoute>
           }
-        >
+        > 
+           <Route path="not-authorized" element={<NotAuthorized />} /> 
           <Route index element={<Dashboard />} /> 
           <Route path="dashboard" element={<Dashboard />} /> 
           <Route path="categories/incoming" element={<IncomingCategories />} />
@@ -99,9 +103,11 @@ function App() {
           <Route path="search/incoming" element={<SearchIncoming />} />
           <Route path="search/outgoing" element={<SearchOutgoing />} />
           <Route path="members" element={<Members />} />
+          <Route element={<ProtectedRoute />}>
           <Route path="DepartmentForm" element={<DepartmentForm />} />
           <Route path="Position" element={<Position />} />
           <Route path="CreateUser" element={<CreateUser />} />
+          </Route>
         </Route>
       </Routes>
     </Router>
