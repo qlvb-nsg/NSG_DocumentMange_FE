@@ -1,36 +1,27 @@
-/* eslint-disable no-unused-vars */
 import { useEffect, useState } from "react";
-import { getAllDepartments, createDepartment } from "../../api/DepartmentAPI";
-import { Table, Modal, Form, Input, Button, message } from "antd";
+import { Table, Modal, Form, Input, Button, message, Popconfirm } from "antd";
+import { getAllDepartments, createDepartment, deleteDepartment, updateDepartment } from "../../api/DepartmentAPI";
 
 const DepartmentPage = () => {
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [form] = Form.useForm();
+  const [selectedDepartment, setSelectedDepartment] = useState(null);
 
-  // Phân trang
-  const [pagination, setPagination] = useState({
-    current: 1,
-    pageSize: 5,
-    total: 0,
-  });
-
+  // Fetch all departments from API
   useEffect(() => {
-    fetchDepartments(pagination.current, pagination.pageSize);
-  }, [pagination.current, pagination.pageSize]);
+    fetchDepartments();
+  }, []);
 
-  const fetchDepartments = async (page = 1, pageSize = 5) => {
+  const fetchDepartments = async () => {
     setLoading(true);
     try {
-      const result = await getAllDepartments({ page, limit: pageSize });
+      const result = await getAllDepartments();
       setDepartments(result.AllDepartment);
-      setPagination({
-        ...pagination,
-        total: result.total, // Tổng số phòng ban từ API
-      });
-    } catch (error) {
-      message.error("Failed to fetch departments");
+    } catch {
+      message.error("Lỗi khi lấy dữ liệu phòng ban");
     } finally {
       setLoading(false);
     }
@@ -39,22 +30,38 @@ const DepartmentPage = () => {
   const handleCreateDepartment = async (values) => {
     try {
       await createDepartment(values);
-      message.success("Department created successfully!");
+      message.success("Tạo phòng ban thành công!");
       setIsModalOpen(false);
       form.resetFields();
-      fetchDepartments(pagination.current, pagination.pageSize);
+      fetchDepartments();
+    // eslint-disable-next-line no-unused-vars
     } catch (error) {
-      message.error("Failed to create department");
+      message.error("Tạo phòng ban thất bại");
     }
   };
 
-  // Thay đổi trang hoặc số lượng mục mỗi trang
-  const handleTableChange = (pagination) => {
-    setPagination({
-      ...pagination,
-      current: pagination.current,
-      pageSize: pagination.pageSize,
-    });
+  const handleUpdateDepartment = async (values) => {
+    try {
+      await updateDepartment({ ...values, departmentID: selectedDepartment._id });
+      message.success("Cập nhật phòng ban thành công!");
+      setIsEditModalOpen(false);
+      setSelectedDepartment(null);
+      fetchDepartments();
+    // eslint-disable-next-line no-unused-vars
+    } catch (error) {
+      message.error("Cập nhật phòng ban thất bại");
+    }
+  };
+
+  const handleDeleteDepartment = async (departmentID) => {
+    try {
+      await deleteDepartment(departmentID);
+      message.success("Xóa phòng ban thành công!");
+      fetchDepartments();
+    // eslint-disable-next-line no-unused-vars
+    } catch (error) {
+      message.error("Xóa phòng ban thất bại");
+    }
   };
 
   const columns = [
@@ -69,15 +76,37 @@ const DepartmentPage = () => {
       key: "departmentName",
     },
     {
+      title: "Số lượng User",
+      dataIndex: "userCount",  // Cột này sẽ hiển thị userCount từ backend
+      key: "userCount",
+      render: (userCount) => userCount || 0, // Hiển thị 0 nếu không có user
+    },
+    {
       title: "Hành Động",
       key: "actions",
       render: (_, record) => (
-        <Button
-          danger
-          onClick={() => alert(`Xóa phòng ban: ${record.departmentCode}`)}
-        >
-          Xóa
-        </Button>
+        <>
+          <Button
+            onClick={() => {
+              setSelectedDepartment(record);
+              form.setFieldsValue({ departmentCode: record.departmentCode, departmentName: record.departmentName });
+              setIsEditModalOpen(true);
+            }}
+            style={{ marginRight: 8 }}
+          >
+            Chỉnh Sửa
+          </Button>
+          <Popconfirm
+            title="Bạn có chắc chắn muốn xóa phòng ban này không?"
+            onConfirm={() => handleDeleteDepartment(record._id)}
+            okText="Có"
+            cancelText="Không"
+          >
+            <Button danger>
+              Xóa
+            </Button>
+          </Popconfirm>
+        </>
       ),
     },
   ];
@@ -91,17 +120,16 @@ const DepartmentPage = () => {
       >
         Thêm Phòng Ban
       </Button>
+
       <Table
         dataSource={departments}
         columns={columns}
-        rowKey="id"
+        rowKey="_id"
         loading={loading}
-        pagination={{
-          ...pagination,
-          showSizeChanger: true, // Cho phép thay đổi số lượng dòng/trang
-        }}
-        onChange={handleTableChange}
+        pagination={{ pageSize: 5 }}
       />
+
+      {/* Modal Thêm Phòng Ban */}
       <Modal
         title="Thêm Phòng Ban Mới"
         open={isModalOpen}
@@ -112,24 +140,50 @@ const DepartmentPage = () => {
           <Form.Item
             label="Mã Phòng Ban"
             name="departmentCode"
-            rules={[
-              { required: true, message: "Vui lòng nhập mã phòng ban!" },
-            ]}
+            rules={[{ required: true, message: "Vui lòng nhập mã phòng ban!" }]}
           >
             <Input placeholder="Nhập mã phòng ban" />
           </Form.Item>
           <Form.Item
             label="Tên Phòng Ban"
             name="departmentName"
-            rules={[
-              { required: true, message: "Vui lòng nhập tên phòng ban!" },
-            ]}
+            rules={[{ required: true, message: "Vui lòng nhập tên phòng ban!" }]}
           >
             <Input placeholder="Nhập tên phòng ban" />
           </Form.Item>
           <Form.Item>
             <Button type="primary" htmlType="submit" style={{ width: "100%" }}>
               Tạo
+            </Button>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Modal Chỉnh Sửa Phòng Ban */}
+      <Modal
+        title="Chỉnh Sửa Phòng Ban"
+        open={isEditModalOpen}
+        onCancel={() => setIsEditModalOpen(false)}
+        footer={null}
+      >
+        <Form form={form} layout="vertical" onFinish={handleUpdateDepartment}>
+          <Form.Item
+            label="Mã Phòng Ban"
+            name="departmentCode"
+            rules={[{ required: true, message: "Vui lòng nhập mã phòng ban!" }]}
+          >
+            <Input placeholder="Nhập mã phòng ban" />
+          </Form.Item>
+          <Form.Item
+            label="Tên Phòng Ban"
+            name="departmentName"
+            rules={[{ required: true, message: "Vui lòng nhập tên phòng ban!" }]}
+          >
+            <Input placeholder="Nhập tên phòng ban" />
+          </Form.Item>
+          <Form.Item>
+            <Button type="primary" htmlType="submit" style={{ width: "100%" }}>
+              Cập Nhật
             </Button>
           </Form.Item>
         </Form>
