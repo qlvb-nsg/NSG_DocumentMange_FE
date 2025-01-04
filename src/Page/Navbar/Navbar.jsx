@@ -1,4 +1,4 @@
-/* eslint-disable no-unused-vars */
+// eslint-disable-next-line no-unused-vars
 import React from "react";
 import { Menu } from "antd";
 import {
@@ -9,13 +9,25 @@ import {
   PieChartOutlined,
   TeamOutlined,
   SearchOutlined,
-  AppstoreAddOutlined 
+  AppstoreAddOutlined
 } from "@ant-design/icons";
 import { Link } from "react-router-dom";
-
-const { SubMenu } = Menu;
+import { jwtDecode } from 'jwt-decode';
 
 function Sidebar() {
+   const isAdmin = () => {
+    const token = localStorage.getItem('accessToken');
+    if (!token) return false;
+  
+    try {
+      const decodedToken = jwtDecode(token); 
+      return decodedToken.role === 'admin';
+    // eslint-disable-next-line no-unused-vars
+    } catch (error) {
+      return false;
+    }
+  };
+
   return (
     <div className="h-full bg-gray-800 text-white flex flex-col" style={{ width: "250px" }}>
       <Menu
@@ -88,7 +100,6 @@ function Sidebar() {
                 key: "/reports/incomingReports",
                 label: <Link to="/reports/incomingReports">Văn bản đến</Link>,
               },
-           
             ],
           },
           {
@@ -112,28 +123,26 @@ function Sidebar() {
             label: "Thống kê",
             children: [ 
               {
-                key: "/statisic/incoming",
+                key: "/statistics/incoming",
                 label: <Link to="/statistics/outgoing">Văn bản đi </Link>,
               },
               {
-                key: "/statisic/outgoing",
+                key: "/statistics/outgoing",
                 label: <Link to="/statistics/incoming">Văn bản đến</Link>,
               },
-          
               {
                 key: "/statistics/monthly",
                 label: <Link to="/statistics/monthly">Gửi theo từng tháng</Link>,
               },
-              
             ],
           },
           {
             key: "/members",
             icon: <TeamOutlined />,
-            label: <Link to="/members">Thành viên</Link>,
+            label: <Link to="/members">Thông tin cá nhân</Link>,
           },
-
-          {
+          // Chỉ hiển thị menu "Quản lý thành viên" nếu người dùng là admin
+          isAdmin() && {
             key: "/MenberManager",
             icon: <AppstoreAddOutlined />,
             label: "Quản lý thành viên",
@@ -152,7 +161,7 @@ function Sidebar() {
               },     
             ],
           },
-        ]}
+        ].filter(Boolean)} // Loại bỏ các phần tử là `false` nếu không phải admin
       />
     </div>
   );
