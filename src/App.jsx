@@ -38,6 +38,8 @@ import Login from "./Page/Authentication/Login";
 import DepartmentForm from "./Page/Department/DepartmentForm";
 //Position
 import Position from "./Page/Position/PositionFrom";
+//CreateUser
+import CreateUser from "./Page/CreateUser/Createuser";
 
 
 // Private Route
@@ -99,6 +101,7 @@ function App() {
           <Route path="members" element={<Members />} />
           <Route path="DepartmentForm" element={<DepartmentForm />} />
           <Route path="Position" element={<Position />} />
+          <Route path="CreateUser" element={<CreateUser />} />
         </Route>
       </Routes>
     </Router>

@@ -145,7 +145,11 @@ function Sidebar() {
               {
                 key: "/MenberManager/Position",
                 label: <Link to="/Position">Chức vụ</Link>,
-              },    
+              },   
+              {
+                key: "/MenberManager/CreateUser",
+                label: <Link to="/CreateUser">Thêm người dùng </Link>,
+              },     
             ],
           },
         ]}
