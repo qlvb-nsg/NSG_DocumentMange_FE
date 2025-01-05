@@ -1,5 +1,5 @@
+import axiosInstance from './axiosInstance.js';
 
-import axiosInstance from "../api/axiosInstance.js";
 
 // Lấy tất cả các vị trí
 export const getAllPositions = async () => {

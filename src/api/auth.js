@@ -27,3 +27,35 @@ export const loginRequest = async (email, password) => {
     throw error.response?.data?.message || "Đăng nhập thất bại!"; 
   }
 };
+// Lấy tất cả người dùng
+export const getAllUsers = async () => {
+  try {
+    const response = await axiosInstance.get(`/authen/users`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    throw error;
+  }
+};
+
+//hàm lấy thông tin người dùng
+export const getUserInfo = async (userId) => {
+  try {
+    const response = await axiosInstance.get(`/authen/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching user info:', error);
+    throw error;
+  }
+};
+// Cập nhật thông tin người dùng
+export const updateUserInfo = async (userId) => {
+  try {
+    const response = await axiosInstance.post(`/authen/update/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating user info:', error);
+    throw error;
+  }
+};
+
