@@ -45,6 +45,7 @@ import DepartmentForm from "./Page/Department/DepartmentForm";
 import Position from "./Page/Position/PositionFrom";
 //CreateUser
 import CreateUser from "./Page/CreateUser/Createuser";
+import UserListPage from "./Page/CreateUser/UserListPage";
 
 
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -107,6 +108,7 @@ function App() {
           <Route path="DepartmentForm" element={<DepartmentForm />} />
           <Route path="Position" element={<Position />} />
           <Route path="CreateUser" element={<CreateUser />} />
+          <Route path="Listusers" element={<UserListPage />} />
           </Route>
         </Route>
       </Routes>
