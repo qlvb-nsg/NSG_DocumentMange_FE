@@ -27,6 +27,39 @@ export const loginRequest = async (email, password) => {
     throw error.response?.data?.message || "Đăng nhập thất bại!"; 
   }
 };
+
+
+export const requestResetPassword = async (email) => {
+  try {
+    const response = await axiosInstance.post(`${API_URL}/authen/reqResetPass`, { email });
+    return response.data;
+  } catch (error) {
+    throw error.response?.data?.message || 'Failed to send reset password request';
+  }
+};
+
+// Gửi yêu cầu xác nhận mã xác minh
+export const verifyCode = async (email, code) => {
+  try {
+    const response = await axiosInstance.post(`${API_URL}/authen/verifyCode`, { email, code });
+    return response.data;
+  } catch (error) {
+    throw error.response?.data?.message || 'Invalid verification code';
+  }
+};
+
+// Gửi yêu cầu đặt lại mật khẩu
+export const resetPassword = async (email, newPassword) => {
+  try {
+    const response = await axiosInstance.post(`${API_URL}/authen/resetPassword`, { email, newPassword });
+    return response.data;
+  } catch (error) {
+    throw error.response?.data?.message || 'Failed to reset password';
+  }
+};
+
+
+
 // Lấy tất cả người dùng
 export const getAllUsers = async () => {
   try {

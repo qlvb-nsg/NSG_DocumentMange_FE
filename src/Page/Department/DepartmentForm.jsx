@@ -22,6 +22,7 @@ const DepartmentPage = () => {
       setDepartments(result.AllDepartment);
     } catch {
       message.error("Lỗi khi lấy dữ liệu phòng ban");
+      window.location.reload();
     } finally {
       setLoading(false);
     }

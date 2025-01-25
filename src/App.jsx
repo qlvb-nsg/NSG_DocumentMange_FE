@@ -38,6 +38,8 @@ import Members from "./Page/Members/Menber";
 
 // Login
 import Login from "./Page/Authentication/Login";
+//resetpass
+import ResetPass from "./Page/Authentication/resetPassword";
 
 //Department 
 import DepartmentForm from "./Page/Department/DepartmentForm";
@@ -55,8 +57,7 @@ function App() {
     <Router>
       <Routes>
         <Route path="/login" element={<Login />} />
-
-        {/* Layout Route with Outlet */}
+        <Route path="/reset-password" element={<ResetPass />} />
         <Route
           path="/"
           element={

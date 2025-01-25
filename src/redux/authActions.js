@@ -9,29 +9,25 @@ export const login = (email, password) => async (dispatch) => {
 
     const { name, accessToken } = response.data;
 
-    // Lưu token và thông tin người dùng vào localStorage
-    localStorage.setItem("accessToken", accessToken);
-    localStorage.setItem("currentUser", name);
+    // Lưu token vào cookie với thời gian hết hạn (1 ngày)
+    document.cookie = `accessToken=${accessToken}; path=/; max-age=${24 * 60 * 60}; Secure`;
+    document.cookie = `currentUser=${encodeURIComponent(name)}; path=/; max-age=${24 * 60 * 60}; Secure`;
 
     // Gửi dữ liệu đăng nhập thành công
     dispatch(loginSuccess({ name, accessToken }));
   } catch (error) {
-    const status = error.response?.status; // Lấy mã lỗi HTTP từ response
+    const status = error.response?.status;
     const errorMessage = error.response?.data?.message || "Đăng nhập thất bại. Vui lòng thử lại!";
 
-    // Nếu token hết hạn (401 Unauthorized), xóa token và chuyển hướng đến trang đăng nhập
+    // Nếu token hết hạn (401), xóa cookie và chuyển hướng về trang đăng nhập
     if (status === 401) {
-      localStorage.removeItem("accessToken");
-      localStorage.removeItem("currentUser");
+      document.cookie = "accessToken=; path=/; max-age=0";
+      document.cookie = "currentUser=; path=/; max-age=0";
 
-      // Có thể điều hướng tại đây (nếu cần)
-      window.location.href = "/login"; // Hoặc dùng navigate("/login") nếu đang trong React Router
+      window.location.href = "/login";
     }
 
-    // Dispatch lỗi
     dispatch(loginFailed(errorMessage));
-
-    // Throw error để hiển thị thông báo trong component
     throw new Error(errorMessage);
   }
 };
