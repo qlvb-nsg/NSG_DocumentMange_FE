@@ -4,36 +4,43 @@ import { Form, Input, Button, message } from "antd";
 import { LockOutlined, UserOutlined } from "@ant-design/icons";
 import Header from "./Header";
 import LOGONSG from "../../assets/LOGONSG.png";
-import { useDispatch, useSelector } from "react-redux"; // Import useSelector
+import { useDispatch } from "react-redux"; 
 import { login } from "../../redux/authActions"; 
-import { useNavigate } from "react-router-dom"; // Import useNavigate
+import { useNavigate } from "react-router-dom"; 
+
+// Hàm lấy giá trị từ cookie
+const getCookie = (name) => {
+    const cookies = document.cookie.split("; ");
+    const cookie = cookies.find((row) => row.startsWith(`${name}=`));
+    return cookie ? cookie.split("=")[1] : null;
+};
 
 const Login = () => {
     const dispatch = useDispatch();
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
-    const isAuthenticated = useSelector((state) => state.auth.login.accessToken); // Kiểm tra trạng thái đăng nhập
+    
+    // Lấy accessToken từ cookie
+    const accessToken = getCookie("accessToken");
 
-    // Kiểm tra trạng thái đăng nhập và điều hướng nếu đã đăng nhập
+    // Kiểm tra nếu đã đăng nhập thì điều hướng về dashboard
     useEffect(() => {
-        if (isAuthenticated) {
-            navigate("/dashboard"); // Điều hướng đến trang dashboard nếu đã đăng nhập
+        if (accessToken) {
+            navigate("/dashboard");
         }
-    }, [isAuthenticated, navigate]);
+    }, [accessToken, navigate]);
 
     const onFinish = async (values) => {    
         const { email, password } = values;
 
         setLoading(true);
         try {
-            // Gửi yêu cầu đăng nhập
             await dispatch(login(email, password));  
             message.success("Đăng nhập thành công!");
-            navigate("/dashboard"); // Dùng navigate để điều hướng trang chính   
+            navigate("/dashboard"); 
         } catch (error) {
-            // Xử lý lỗi và hiển thị thông báo cho người dùng
             const errorMessage = error?.response?.data?.message || error.message || "Đăng nhập thất bại. Vui lòng kiểm tra lại!";
-            message.error(errorMessage); // Hiển thị thông báo lỗi
+            message.error(errorMessage); 
         } finally {
             setLoading(false);
         }
@@ -106,9 +113,8 @@ const Login = () => {
                         </Form>
 
                         <div className="text-center mt-4">
-                            <span className="text-gray-600">Chưa có tài khoản? </span>
-                            <a href="/signup" className="text-blue-500 hover:underline">
-                                Đăng ký ngay
+                            <a href="/reset-password" className="text-blue-500 hover:underline">
+                            Quên mật khẩu ? 
                             </a>
                         </div>
                     </div>

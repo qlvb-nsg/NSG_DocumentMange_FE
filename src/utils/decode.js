@@ -1,7 +1,8 @@
-import { jwtDecode } from 'jwt-decode';
+import Cookies from 'js-cookie'; 
+import { jwtDecode } from 'jwt-decode'; 
 
 export const isAdmin = () => {
-  const token = localStorage.getItem('accessToken');
+  const token = Cookies.get('accessToken'); 
   if (!token) return false;
 
   try {

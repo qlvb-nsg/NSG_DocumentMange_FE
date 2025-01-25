@@ -1,26 +1,12 @@
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8081';
-
-// Lấy token từ localStorage
-const getAuthToken = () => {
-    return localStorage.getItem('accessToken');
-};
-
-// Tạo axios instance với token trong header
-const axiosInstance = axios.create({
-    headers: {
-        Authorization: `Bearer ${getAuthToken()}`,
-    },
-});
+import axiosInstance from './axiosInstance.js';
 
 // API gọi tạo Department
 export const createDepartment = async (departmentData) => {
     try {
-        const response = await axiosInstance.post(`${API_URL}/departments/create`, departmentData);
+        const response = await axiosInstance.post("/departments/create", departmentData);
         return response.data;
     } catch (error) {
-        console.error('Error creating department', error);
+        console.error("Error creating department", error);
         throw error;
     }
 };
@@ -28,10 +14,10 @@ export const createDepartment = async (departmentData) => {
 // API gọi lấy tất cả các Department
 export const getAllDepartments = async () => {
     try {
-        const response = await axiosInstance.get(`${API_URL}/departments/getAll`);
+        const response = await axiosInstance.get("/departments/getAll");
         return response.data;
     } catch (error) {
-        console.error('Error fetching departments', error);
+        console.error("Error fetching departments", error);
         throw error;
     }
 };
@@ -39,10 +25,10 @@ export const getAllDepartments = async () => {
 // API gọi xóa Department
 export const deleteDepartment = async (departmentID) => {
     try {
-        const response = await axiosInstance.post(`${API_URL}/departments/delete`, { departmentID });
+        const response = await axiosInstance.post("/departments/delete", { departmentID });
         return response.data;
     } catch (error) {
-        console.error('Error deleting department', error);
+        console.error("Error deleting department", error);
         throw error;
     }
 };
@@ -50,10 +36,10 @@ export const deleteDepartment = async (departmentID) => {
 // API gọi cập nhật Department
 export const updateDepartment = async (departmentData) => {
     try {
-        const response = await axiosInstance.post(`${API_URL}/departments/update`, departmentData);
+        const response = await axiosInstance.post("/departments/update", departmentData);
         return response.data;
     } catch (error) {
-        console.error('Error updating department', error);
+        console.error("Error updating department", error);
         throw error;
     }
 };
