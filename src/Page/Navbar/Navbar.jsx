@@ -98,6 +98,7 @@ function Sidebar() {
         { key: "/MenberManager/DepartmentForm", label: <Link to="/DepartmentForm">Quản lý phòng ban</Link> },
         { key: "/MenberManager/Position", label: <Link to="/Position">Quản lý Chức vụ</Link> },
         { key: "/MenberManager/CreateUser", label: <Link to="/CreateUser">Quản lý người dùng </Link> },
+        { key: "/MenberManager/DocVariantPage", label: <Link to="/DocVariantPage">Quản lý loại văn bản </Link> },
       ],
     }] : []),
   ];
