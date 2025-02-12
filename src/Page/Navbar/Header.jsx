@@ -1,26 +1,26 @@
 import { useEffect, useState } from "react";
 import { Layout, Avatar, Dropdown, Menu, message } from "antd";
 import { Link } from "react-router-dom";
-import { UserOutlined, LockOutlined, LogoutOutlined } from "@ant-design/icons";
-import Cookies from "js-cookie"; // Import js-cookie để làm việc với cookies
+import { UserOutlined,/* LockOutlined,*/ LogoutOutlined } from "@ant-design/icons";
+import Cookies from "js-cookie"; 
 
 const { Header } = Layout;
 
 const AppHeader = () => {
   const [userName, setUserName] = useState("");
 
-  // Lấy tên người dùng từ cookie khi component được mount
+  
   useEffect(() => {
-    const storedUserName = Cookies.get("currentUser"); // Lấy tên người dùng từ cookie
+    const storedUserName = Cookies.get("currentUser"); 
     if (storedUserName) {
-      setUserName(storedUserName); // Cập nhật tên người dùng vào state
+      setUserName(storedUserName); 
     }
   }, []);
 
   // Hàm đăng xuất
   const handleLogout = () => {
-    Cookies.remove("accessToken"); // Xóa token khỏi cookie
-    Cookies.remove("currentUser"); // Xóa tên người dùng khỏi cookie
+    Cookies.remove("accessToken"); 
+    Cookies.remove("currentUser"); 
     message.success("Đăng xuất thành công!");
     setTimeout(() => {
       window.location.reload();
@@ -33,15 +33,15 @@ const AppHeader = () => {
       icon: <UserOutlined />,
       label: <Link to="/members">Hồ sơ</Link>,
     },
-    {
-      key: "2",
-      icon: <LockOutlined />,
-      label: <span>Đổi mật khẩu</span>,
-    },
+    // {
+    //   key: "2",
+    //   icon: <LockOutlined />,
+    //   label: <span>Đổi mật khẩu</span>,
+    // },
     {
       key: "3",
       icon: <LogoutOutlined />,
-      label: <span onClick={handleLogout}>Đăng xuất</span>, // Gọi hàm đăng xuất khi click
+      label: <span onClick={handleLogout}>Đăng xuất</span>, 
     },
   ];
 

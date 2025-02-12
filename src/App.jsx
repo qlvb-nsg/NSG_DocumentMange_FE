@@ -21,6 +21,9 @@ import OutgoingDocuments from "./Page/Documents/OutgoingDocuments";
 import IssueDocuments from "./Page/Documents/IssueDocuments";
 import IncomingDocuments from "./Page/Documents/IncomingDocuments";
 
+// DocVariant
+import DocVariantPage from "./Page/DocVariant/DocVariantPage"
+
 // Reports
 import OutgoingReport from "./Page/Reports/outgoingReports";
 import IncomingReport from "./Page/Reports/incomingReports";
@@ -108,6 +111,7 @@ function App() {
           <Route element={<ProtectedRoute />}>
           <Route path="DepartmentForm" element={<DepartmentForm />} />
           <Route path="Position" element={<Position />} />
+          <Route path="DocVariantPage" element={<DocVariantPage />} />
           <Route path="CreateUser" element={<CreateUser />} />
           <Route path="Listusers" element={<UserListPage />} />
           </Route>
