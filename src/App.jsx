@@ -17,9 +17,9 @@ import ReceiveCategories from "./Page/Categories/receive";
 
 // Documents
 import ReceiveDocuments from "./Page/Documents/ReceiveDocuments";
-import OutgoingDocuments from "./Page/Documents/OutgoingDocuments";
-import IssueDocuments from "./Page/Documents/IssueDocuments";
-import IncomingDocuments from "./Page/Documents/IncomingDocuments";
+import CreateDocument from "./Page/Documents/CreateDocument";
+import SentDocuments from "./Page/Documents/SentDocuments";
+import SortedDocuments from "./Page/Documents/SortedDocuments";
 
 // DocVariant
 import DocVariantPage from "./Page/DocVariant/DocVariantPage"
@@ -96,18 +96,24 @@ function App() {
           <Route path="categories/incoming" element={<IncomingCategories />} />
           <Route path="categories/outgoing" element={<OutgoingCategories />} />
           <Route path="categories/receive" element={<ReceiveCategories />} />
-          <Route path="documents/incoming" element={<IncomingDocuments />} />
-          <Route path="documents/outgoing" element={<OutgoingDocuments />} />
+
           <Route path="documents/receive" element={<ReceiveDocuments />} />
-          <Route path="documents/issue" element={<IssueDocuments />} />
+          <Route path="documents/create" element={<CreateDocument />} />
+          <Route path="documents/sent" element={<SentDocuments />} />
+          <Route path="documents/sorter" element={<SortedDocuments />} />
+
           <Route path="reports/incomingReports" element={<IncomingReport />} />
           <Route path="reports/outgoingReports" element={<OutgoingReport />} />
+
           <Route path="statistics/incoming" element={<IncomingStatistics />} />
           <Route path="statistics/outgoing" element={<OutgoingStatistics />} />
           <Route path="statistics/monthly" element={<MonthlyStatistics />} />
+
           <Route path="search/incoming" element={<SearchIncoming />} />
           <Route path="search/outgoing" element={<SearchOutgoing />} />
+
           <Route path="members" element={<Members />} />
+
           <Route element={<ProtectedRoute />}>
           <Route path="DepartmentForm" element={<DepartmentForm />} />
           <Route path="Position" element={<Position />} />
