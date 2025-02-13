@@ -50,10 +50,10 @@ function Sidebar() {
       icon: <FileTextOutlined />,
       label: "Văn bản", 
       children: [
-        { key: "/documents/issue", label: <Link to="/documents/issue">Ban hành văn bản</Link> },
-        { key: "/documents/receive", label: <Link to="/documents/receive">Tiếp nhận văn bản</Link> },
-        { key: "/documents/outgoing", label: <Link to="/documents/outgoing">Sổ văn bản đi</Link> },
-        { key: "/documents/incoming", label: <Link to="/documents/incoming">Sổ văn bản đến</Link> },
+        { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
+        { key: "/documents/receive", label: <Link to="/documents/receive">Sổ văn bản đến</Link> },
+        { key: "/documents/sent", label: <Link to="/documents/sent">Sổ văn bản đi</Link> },
+        { key: "/documents/sorter", label: <Link to="/documents/sorter">Lọc và sắp xếp văn bản </Link> },
       ],
     },
     {
