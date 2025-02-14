@@ -9,36 +9,44 @@ export const uploadDocument = async (formData) => {
     return response.data;
 };
 
-export const getAllDocuments = async (page = 1, limit = 10) => {
+export const getAllDocuments = async (page = 1, limit = 10, sentBy) => {
+    if (!sentBy) {
+        throw new Error("sentBy is required");
+    }
+
     const response = await axiosInstance.get(`/documents`, {
-        params: { page, limit },
+        params: { page, limit, sentBy },
     });
+
     return response.data;
 };
 
-export const getNextDocNum = async (docVariantId) => {
-    const response = await axiosInstance.get(`/documents/nextdocnum/${docVariantId}`);
+export const getNextDocNum = async (docVariantId, year) => {
+    const response = await axiosInstance.get(`/documents/nextdocnum/${docVariantId}/${year}`);
     return response.data;
 };
+
+
 
 export const getDocumentsByType = async (docType, page = 1, limit = 10) => {
     const response = await axiosInstance.get(`/documents/${docType}`, {
         params: { page, limit },
     });
     return response.data;
-};
+};  
 
-export const getSortedDocuments = async (docType, filter, month, year, page = 1, limit = 10) => {
-    const response = await axiosInstance.get(`/documents/sorted`, {
-        params: { docType, filter, month, year, page, limit },
-    });
-    return response.data;
-};
 
 export const getDocumentsByUserAndType = async (userId, docType, page = 1, limit = 10) => {
-    const response = await axiosInstance.get(`/documents/${userId}/${docType}`, {
-        params: { page, limit },
-    });
-    return response.data;
+    try {
+        const response = await axiosInstance.get(`/documents/${userId}/${docType}`, {
+            params: {
+                page,
+                limit,
+            },
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching documents:', error);
+        throw error;
+    }
 };
-

@@ -13,7 +13,7 @@ const UserListPage = () => {
     const fetchUsers = async () => {
       try {
         const response = await getAllUsers();
-        console.log("User List:", response); // Log dữ liệu để kiểm tra
+        console.log("User List:", response); 
         setUsers(response.users || []); // Cập nhật danh sách nếu API trả về đúng định dạng
       } catch (error) {
         message.error("Lỗi khi tải danh sách người dùng!");

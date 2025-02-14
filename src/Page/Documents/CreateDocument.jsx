@@ -1,27 +1,28 @@
 import { useState, useEffect } from 'react';
-import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col } from 'antd';
+import { Form, Input, InputNumber, Select, Button, DatePicker, Upload, message, Row, Col } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { getAllPositions } from '../../api/PositionAPI';
 import { uploadDocument, getNextDocNum } from '../../api/documentApi';
 import { getAllDocVariants } from '../../api/docVariantApi';
 import { getAllDepartments } from '../../api/DepartmentAPI';
 import { getAllUsers } from '../../api/auth';
+import Cookies from "js-cookie"; 
+import { jwtDecode } from 'jwt-decode';
 
 const { Option } = Select;
 
 const DocumentForm = () => {
   const [form] = Form.useForm();
-  const [signers, setSigners] = useState([]); // Danh sách người ký
+  const [signers, setSigners] = useState([]);
   // eslint-disable-next-line no-unused-vars
-  const [positions, setPositions] = useState([]); // Danh sách chức vụ
-  const [departments, setDepartments] = useState([]); // Danh sách phòng ban
-  const [users, setUsers] = useState([]); // Danh sách người dùng
-  const [docVariants, setDocVariants] = useState([]); // Danh sách loại văn bản
-  const [nextDocNum, setNextDocNum] = useState(null); // Số thứ tự tiếp theo
+  const [positions, setPositions] = useState([]);
+  const [departments, setDepartments] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [docVariants, setDocVariants] = useState([]);
+  const [nextDocNum, setNextDocNum] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [fileList, setFileList] = useState([]); // Danh sách file đính kèm
+  const [fileList, setFileList] = useState([]);
 
-  // Fetch dữ liệu từ API
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -34,7 +35,7 @@ const DocumentForm = () => {
         setSigners(usersRes.users || []);
         setUsers(usersRes.users || []);
         setPositions(positionsRes?.AllPosition || []);
-        setDepartments(departmentsRes?.AllDepartment || []);  
+        setDepartments(departmentsRes?.AllDepartment || []);
         setDocVariants(docVariantsRes || []);
       } catch (error) {
         console.error('Error fetching data:', error);
@@ -44,15 +45,17 @@ const DocumentForm = () => {
     fetchData();
   }, []);
 
-  // Hàm lấy số thứ tự tiếp theo dựa trên loại văn bản được chọn
   const handleGetNextDocNum = async () => {
     const selectedVariant = form.getFieldValue("docVariant");
-    if (!selectedVariant) {
-      message.warning("Vui lòng chọn loại văn bản trước!");
+    const selectedYear = form.getFieldValue("year");
+  
+    if (!selectedVariant || !selectedYear) {
+      message.warning("Vui lòng chọn loại văn bản và năm trước!");
       return;
     }
+  
     try {
-      const response = await getNextDocNum(selectedVariant);
+      const response = await getNextDocNum(selectedVariant, selectedYear);
       if (response.success) {
         setNextDocNum(response.nextDocNum);
         form.setFieldsValue({ docNum: response.nextDocNum });
@@ -64,13 +67,11 @@ const DocumentForm = () => {
       message.error("Đã xảy ra lỗi khi lấy số thứ tự tiếp theo");
     }
   };
-
-  // Xử lý thay đổi file tải lên
+  
   const handleFileChange = ({ fileList }) => {
     setFileList(fileList);
   };
 
-  // Xử lý khi chọn Người ký: tự động điền Chức vụ và Phòng ban từ thông tin user
   const handleSignerChange = (signerId) => {
     const selectedSigner = signers.find(signer => signer._id === signerId);
     if (selectedSigner) {
@@ -80,222 +81,214 @@ const DocumentForm = () => {
       });
     }
   };
+  const getUserIdFromToken = () => {
+    const token = Cookies.get('accessToken'); // Giả sử token được lưu trong localStorage
+    if (!token) {
+      console.log("Không tìm thấy accessToken");
+    }
+    const decoded = jwtDecode(token);
+    return decoded.userId; // Giả sử userId được lưu trong token
+  };
 
-  // Xử lý submit form
   const handleSubmit = async (values) => {
     setLoading(true);
     try {
-        // Tạo đối tượng FormData
-        const formData = new FormData();
+      const formData = new FormData();
+      const selectedSigner = signers.find(signer => signer._id === values.signer);
+      const positionId = selectedSigner?.position?._id;
+      const departmentId = selectedSigner?.department?._id;
 
-        // Thêm các trường dữ liệu text vào FormData
-        formData.append('docType', values.docType);
-        formData.append('docVariant', values.docVariant);
-        formData.append('year', values.year);
-        formData.append('deadlineDay', values.deadlineDay?.format("YYYY-MM-DD"));
-        formData.append('docNum', nextDocNum);
-        formData.append('signer', values.signer);
+      if (!positionId || !departmentId) {
+        throw new Error("Thông tin người ký không hợp lệ");
+      }
+      const sentBy = getUserIdFromToken();
+      formData.append('docType', values.docType);
+      formData.append('docVariant', values.docVariant);
+      formData.append('year', values.year);
+      formData.append('deadlineDay', values.deadlineDay?.format("YYYY-MM-DD"));
+      formData.append('docNum', nextDocNum);
+      formData.append('signer', values.signer);
+      formData.append('position', positionId);
+      formData.append('departments', JSON.stringify([departmentId]));
+      formData.append('principalIdea', values.principalIdea);
+      formData.append('numOfPages', values.numOfPages);
+      formData.append('shortDescription', values.shortDescription);
+      formData.append('note', values.note);
+      formData.append('sentBy', sentBy);
 
-        // Lấy id của position và departments từ người ký được chọn
-        const selectedSigner = signers.find(signer => signer._id === values.signer);
-        const positionId = selectedSigner?.position?._id || null;
-        const departmentId = selectedSigner?.department?._id || null;
+      const executors = values.executors.map(executor => {
+        const [type, id] = executor.split('|');
+        return { executorId: id, executorType: type };
+      });
+      formData.append('executors', JSON.stringify(executors));
 
-        // Đảm bảo positionId và departmentId là ObjectId hợp lệ
-        if (positionId) {
-            formData.append('position', positionId);
-        } else {
-            throw new Error("Position ID không hợp lệ");
-        }
+      const assignedToUsers = values.assignedToUsers.map(userId => ({
+        userId,
+        status: "received",
+      }));
+      formData.append('assignedToUsers', JSON.stringify(assignedToUsers));
 
-        if (departmentId) {
-            formData.append('departments', JSON.stringify([departmentId])); // Chuyển thành mảng
-        } else {
-            throw new Error("Department ID không hợp lệ");
-        }
+      fileList.forEach(file => {
+        formData.append('files', file.originFileObj);
+      });
 
-        formData.append('principalIdea', values.principalIdea);
-        formData.append('numOfPages', values.numOfPages);
-        formData.append('shortDescription', values.shortDescription);
-        formData.append('note', values.note);
-
-        // Xử lý executors
-        const executors = values.executors.map(executor => {
-            const [type, id] = executor.split('|');
-            return {
-                executorId: id,
-                executorType: type,
-            };
-        });
-        formData.append('executors', JSON.stringify(executors));
-
-        // Xử lý assignedToUsers
-        const assignedToUsers = values.assignedToUsers.map(userId => ({
-            userId,
-            status: "received",
-        }));
-        formData.append('assignedToUsers', JSON.stringify(assignedToUsers));
-
-        // Thêm file vào FormData
-        fileList.forEach(file => {
-            formData.append('files', file.originFileObj);
-        });
-
-        // Gọi API upload document với FormData
-        await uploadDocument(formData);
-        message.success('Tải lên tài liệu thành công');
-
-        // Reset form sau khi submit
-        form.resetFields();
-        setFileList([]);
-        setNextDocNum(null);
+      await uploadDocument(formData);
+      message.success('Tải lên tài liệu thành công');
+      form.resetFields();
+      setFileList([]);
+      setNextDocNum(null);
     } catch (error) {
-        console.error('Error uploading document:', error);
-        message.error('Lỗi khi tải lên tài liệu');
+      console.error('Error uploading document:', error);
+      message.error(`Lỗi khi tải lên tài liệu: ${error.message}`);
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
-};
+  };
+
   return (
-    <Form form={form} layout="vertical" onFinish={handleSubmit}>
-      <Row gutter={16}>
-        <Col span={8}>
-          <Form.Item name="docType" label="Loại văn bản" rules={[{ required: true }]}>
-            <Select>
-              <Option value="sent">Gửi đi</Option>
-              <Option value="received">Nhận về</Option>
-            </Select>
-          </Form.Item>
-        </Col>
-        <Col span={8}>
-          <Form.Item name="docVariant" label="Loại văn bản chi tiết" rules={[{ required: true }]}>
-            <Select onChange={handleGetNextDocNum}>
-              {docVariants.map(variant => (
-                <Option key={variant._id} value={variant._id}>
-                  {variant.docVariantName}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-        </Col>
-        <Col span={8}>
-          <Form.Item name="year" label="Năm" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-        </Col>
-      </Row>
+    <>
+      <h1 className="text-2xl font-semibold text-gray-800 mb-6">Ban hành văn bản</h1>
+      <Form form={form} layout="vertical" onFinish={handleSubmit}>
+        <Row gutter={16}>
+          <Col span={8}>
+            <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true }]}>
+              <Select>
+                <Option value="sent">Văn bản đi</Option>
+                <Option value="received">Văn bản đến</Option>
+              </Select>
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="docVariant" label="Loại văn bản" rules={[{ required: true }]}>
+              <Select onChange={handleGetNextDocNum}>
+                {docVariants.map(variant => (
+                  <Option key={variant._id} value={variant._id}>
+                    {variant.docVariantName}
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item
+              name="year"
+              label="Năm"
+              rules={[{ required: true, message: 'Vui lòng nhập năm!' }]}
+              initialValue={new Date().getFullYear()}
+            >
+              <InputNumber
+                min={1900}
+                max={new Date().getFullYear()}
+                style={{ width: '100%' }}
+                onChange={handleGetNextDocNum}
+              />
+            </Form.Item>
+          </Col>
 
-      <Row gutter={16}>
-        <Col span={8}>
-          <Form.Item name="deadlineDay" label="Hạn chót" rules={[{ required: true }]}>
-            <DatePicker style={{ width: '100%' }} />
-          </Form.Item>
-        </Col>
-        <Col span={8}>
-          <Form.Item
-            name="docNum"
-            label="Số thứ tự"
-            rules={[{ required: true, message: "Vui lòng nhập số thứ tự!" }]}
-          >
-            <Input
-              placeholder="Nhập số thứ tự hoặc lấy tự động"
-              value={nextDocNum}
-              onChange={(e) => setNextDocNum(e.target.value)}
-            />
-          </Form.Item>
-          <Button type="default" onClick={handleGetNextDocNum}> 
-            Lấy số thứ tự tiếp theo
-          </Button>
-        </Col>
-      </Row>
 
-      <Row gutter={16}>
-        <Col span={8}>
-          <Form.Item name="signer" label="Người ký" rules={[{ required: true }]}>
-            <Select onChange={handleSignerChange}>
-              {signers.map(signer => (
-                <Option key={signer._id} value={signer._id}>
-                  {signer.name}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-        </Col>
-        <Col span={8}>
-          <Form.Item name="position" label="Chức vụ">
-            <Input disabled placeholder="Tự động điền từ người ký" />
-          </Form.Item>
-        </Col>
-        <Col span={8}>
-          <Form.Item name="departments" label="Phòng ban">
-            <Input disabled placeholder="Tự động điền từ người ký" />
-          </Form.Item>
-        </Col>
-      </Row>
+        </Row>
 
-      <Row gutter={16}>
-        <Col span={12}>
-          <Form.Item name="executors" label="Người thực hiện">
-            <Select mode="multiple">
-              {/* Options for Users */}
-              {users.map(user => (
-                <Option key={`User|${user._id}`} value={`User|${user._id}`}>
-                  {`User: ${user.name}`}
-                </Option>
-              ))}
-              {/* Options for Departments */}
-              {departments.map(department => (
-                <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                  {`Department: ${department.departmentName}`}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item name="assignedToUsers" label="Người được giao">
-            <Select mode="multiple">
-              {users.map(user => (
-                <Option key={user._id} value={user._id}>
-                  {user.name}
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
-        </Col>
-      </Row>
+        <Row gutter={16}>
+          <Col span={8}>
+            <Form.Item name="deadlineDay" label="Hạn xử lý" rules={[{ required: true }]}>
+              <DatePicker style={{ width: '100%' }} />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="docNum" label="Số thứ tự" rules={[{ required: true }]}>
+              <InputNumber disabled placeholder="Nhập số thứ tự hoặc lấy tự động" min={0} value={nextDocNum} onChange={(e) => setNextDocNum(e.target.value)} />
+            </Form.Item>
+            <Button type="default" onClick={handleGetNextDocNum}>Lấy số thứ tự tiếp theo</Button>
+          </Col>
+        </Row>
 
-      <Form.Item name="principalIdea" label="Ý kiến chủ đạo">
-        <Input.TextArea rows={4} />
-      </Form.Item>
+        <Row gutter={16}>
+          <Col span={8}>
+            <Form.Item name="signer" label="Người ký" rules={[{ required: true }]}>
+              <Select onChange={handleSignerChange}>
+                {signers.map(signer => (
+                  <Option key={signer._id} value={signer._id}>
+                    {signer.name}
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="position" label="Chức vụ">
+              <Input disabled placeholder="Tự động điền từ người ký" />
+            </Form.Item>
+          </Col>
+          <Col span={8}>
+            <Form.Item name="departments" label="Phòng ban">
+              <Input disabled placeholder="Tự động điền từ người ký" />
+            </Form.Item>
+          </Col>
+        </Row>
 
-      <Row gutter={16}>
-        <Col span={12}>
-          <Form.Item name="numOfPages" label="Số trang">
-            <Input type="number" />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item name="shortDescription" label="Mô tả ngắn">
-            <Input.TextArea rows={2} />
-          </Form.Item>
-        </Col>
-      </Row>
+        <Row gutter={16}>
+          <Col span={12}>
+            <Form.Item name="executors" label="Đơn vị tham mưu văn bản">
+              <Select mode="multiple">
+                {users.map(user => (
+                  <Option key={`User|${user._id}`} value={`User|${user._id}`}>
+                    {`User: ${user.name}`}
+                  </Option>
+                ))}
+                {departments.map(department => (
+                  <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
+                    {`Department: ${department.departmentName}`}
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="assignedToUsers" label="Người được giao">
+              <Select mode="multiple">
+                {users.map(user => (
+                  <Option key={user._id} value={user._id}>
+                    {user.name}
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+          </Col>
+        </Row>
 
-      <Form.Item name="note" label="Ghi chú">
-        <Input.TextArea rows={4} />
-      </Form.Item>
+        <Form.Item name="principalIdea" label="Ý kiến bút phê chỉ của lãnh đạo">
+          <Input.TextArea rows={4} />
+        </Form.Item>
 
-      <Form.Item name="files" label="Tải lên file">
-    <Upload fileList={fileList} onChange={handleFileChange} beforeUpload={() => false}>
-        <Button icon={<UploadOutlined />}>Chọn file</Button>
-    </Upload>
-</Form.Item>
+        <Row gutter={16}>
+          <Col span={12}>
+            <Form.Item name="numOfPages" label="Số lượng phát hành">
+              <InputNumber type="number" 
+              min={0}/>
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item name="shortDescription" label="Trích yếu">
+              <Input.TextArea rows={2} />
+            </Form.Item>
+          </Col>
+        </Row>
 
-      <Button type="primary" htmlType="submit" loading={loading}>
-        Lưu
-      </Button>
-    </Form>
+        <Form.Item name="note" label="Ghi chú">
+          <Input.TextArea rows={4} />
+        </Form.Item>
+
+        <Form.Item name="files" label="File đính kèm">
+          <Upload fileList={fileList} onChange={handleFileChange} beforeUpload={() => false}>
+            <Button icon={<UploadOutlined />}>Chọn file</Button>
+          </Upload>
+        </Form.Item>
+
+        <Button type="primary" htmlType="submit" loading={loading}>
+          Lưu
+        </Button>
+      </Form>
+    </>
   );
 };
 

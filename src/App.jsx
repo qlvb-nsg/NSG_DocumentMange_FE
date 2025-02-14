@@ -11,31 +11,15 @@ import Sidebar from "./Page/Navbar/Navbar";
 import AppHeader from "./Page/Navbar/Header";
 
 import Dashboard from "./Page/Dashboard/Dashboard";
-import IncomingCategories from "./Page/Categories/incoming";
-import OutgoingCategories from "./Page/Categories/outgoing";
-import ReceiveCategories from "./Page/Categories/receive";
 
 // Documents
-import ReceiveDocuments from "./Page/Documents/ReceiveDocuments";
 import CreateDocument from "./Page/Documents/CreateDocument";
-import SentDocuments from "./Page/Documents/SentDocuments";
-import SortedDocuments from "./Page/Documents/SortedDocuments";
+import AllDocuments from "./Page/Documents/AllDocuments";
 
 // DocVariant
 import DocVariantPage from "./Page/DocVariant/DocVariantPage"
 
-// Reports
-import OutgoingReport from "./Page/Reports/outgoingReports";
-import IncomingReport from "./Page/Reports/incomingReports";
 
-// Statistics
-import IncomingStatistics from "./Page/Statistics/imcomingStatisic";
-import OutgoingStatistics from "./Page/Statistics/outgoingStatistics";
-import MonthlyStatistics from "./Page/Statistics/MonthlyStatistics";
-
-// Search
-import SearchIncoming from "./Page/Search/incoming";
-import SearchOutgoing from "./Page/Search/outgoing";
 
 import Members from "./Page/Members/Menber";
 
@@ -93,24 +77,10 @@ function App() {
            <Route path="not-authorized" element={<NotAuthorized />} /> 
           <Route index element={<Dashboard />} /> 
           <Route path="dashboard" element={<Dashboard />} /> 
-          <Route path="categories/incoming" element={<IncomingCategories />} />
-          <Route path="categories/outgoing" element={<OutgoingCategories />} />
-          <Route path="categories/receive" element={<ReceiveCategories />} />
 
-          <Route path="documents/receive" element={<ReceiveDocuments />} />
           <Route path="documents/create" element={<CreateDocument />} />
-          <Route path="documents/sent" element={<SentDocuments />} />
-          <Route path="documents/sorter" element={<SortedDocuments />} />
+          <Route path="documents/all" element={<AllDocuments />} />
 
-          <Route path="reports/incomingReports" element={<IncomingReport />} />
-          <Route path="reports/outgoingReports" element={<OutgoingReport />} />
-
-          <Route path="statistics/incoming" element={<IncomingStatistics />} />
-          <Route path="statistics/outgoing" element={<OutgoingStatistics />} />
-          <Route path="statistics/monthly" element={<MonthlyStatistics />} />
-
-          <Route path="search/incoming" element={<SearchIncoming />} />
-          <Route path="search/outgoing" element={<SearchOutgoing />} />
 
           <Route path="members" element={<Members />} />
 
