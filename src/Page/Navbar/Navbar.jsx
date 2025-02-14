@@ -3,12 +3,8 @@ import React from "react";
 import { Menu } from "antd";
 import {
   DashboardOutlined,
-  FolderOutlined,
   FileTextOutlined,
-  BarChartOutlined,
-  PieChartOutlined,
   TeamOutlined,
-  SearchOutlined,
   AppstoreAddOutlined
 } from "@ant-design/icons";
 import { Link } from "react-router-dom";
@@ -35,53 +31,14 @@ function Sidebar() {
       icon: <DashboardOutlined />,
       label: <Link to="/">Dashboard</Link>,
     },
-    {
-      key: "/categories",
-      icon: <FolderOutlined />,
-      label: "Danh mục hồ sơ",
-      children: [
-        { key: "/categories/incoming", label: <Link to="/categories/incoming">Văn bản đến</Link> },
-        { key: "/categories/outgoing", label: <Link to="/categories/outgoing">Văn bản đi</Link> },
-        { key: "/categories/receive", label: <Link to="/categories/receive">Văn bản nội bộ</Link> },
-      ],
-    },
+    
     {
       key: "/documents",
       icon: <FileTextOutlined />,
       label: "Văn bản", 
       children: [
-        { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
-        { key: "/documents/receive", label: <Link to="/documents/receive">Sổ văn bản đến</Link> },
-        { key: "/documents/sent", label: <Link to="/documents/sent">Sổ văn bản đi</Link> },
-        { key: "/documents/sorter", label: <Link to="/documents/sorter">Lọc và sắp xếp văn bản </Link> },
-      ],
-    },
-    {
-      key: "/reports",
-      icon: <BarChartOutlined />,
-      label: "Báo cáo",
-      children: [
-        { key: "/reports/outgoingReports", label: <Link to="/reports/outgoingReports">Văn bản đi</Link> },
-        { key: "/reports/incomingReports", label: <Link to="/reports/incomingReports">Văn bản đến</Link> },
-      ],
-    },
-    {
-      key: "/search",
-      icon: <SearchOutlined />,
-      label: "Tìm kiếm và tra cứu",
-      children: [
-        { key: "/search/outgoing", label: <Link to="/search/outgoing">Văn bản đi</Link> },
-        { key: "/search/incoming", label: <Link to="/search/incoming">Văn bản đến</Link> },
-      ],
-    },
-    {
-      key: "/statistics",
-      icon: <PieChartOutlined />,
-      label: "Thống kê",
-      children: [
-        { key: "/statistics/incoming", label: <Link to="/statistics/outgoing">Văn bản đi </Link> },
-        { key: "/statistics/outgoing", label: <Link to="/statistics/incoming">Văn bản đến</Link> },
-        { key: "/statistics/monthly", label: <Link to="/statistics/monthly">Gửi theo từng tháng</Link> },
+    
+        { key: "/documents/all", label: <Link to="/documents/all">Tất cả văn bản </Link> },
       ],
     },
     {
@@ -99,6 +56,7 @@ function Sidebar() {
         { key: "/MenberManager/Position", label: <Link to="/Position">Quản lý Chức vụ</Link> },
         { key: "/MenberManager/CreateUser", label: <Link to="/CreateUser">Quản lý người dùng </Link> },
         { key: "/MenberManager/DocVariantPage", label: <Link to="/DocVariantPage">Quản lý loại văn bản </Link> },
+        { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
       ],
     }] : []),
   ];

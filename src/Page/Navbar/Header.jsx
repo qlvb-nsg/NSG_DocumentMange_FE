@@ -60,7 +60,7 @@ const AppHeader = () => {
       {/* Logo */}
       <div className="text-white text-lg font-bold">
         <Link to="/" className="hover:text-gray-300 transition duration-300 cursor-pointer">
-          Hệ Thống Quản Lý
+      Trường Cao Đẳng Bách Khoa Nam Sài Gòn
         </Link>
       </div>
 
