@@ -6,22 +6,25 @@ import { uploadDocument, getNextDocNum } from '../../api/documentApi';
 import { getAllDocVariants } from '../../api/docVariantApi';
 import { getAllDepartments } from '../../api/DepartmentAPI';
 import { getAllUsers } from '../../api/auth';
-import Cookies from "js-cookie"; 
+import Cookies from "js-cookie";
 import { jwtDecode } from 'jwt-decode';
 
 const { Option } = Select;
 
-const DocumentForm = () => {
+const DocumentForm = () => {  
   const [form] = Form.useForm();
   const [signers, setSigners] = useState([]);
   // eslint-disable-next-line no-unused-vars
   const [positions, setPositions] = useState([]);
   const [departments, setDepartments] = useState([]);
+  // eslint-disable-next-line no-unused-vars
+  const [docType,setdocType] = useState("");
   const [users, setUsers] = useState([]);
   const [docVariants, setDocVariants] = useState([]);
   const [nextDocNum, setNextDocNum] = useState(null);
   const [loading, setLoading] = useState(false);
   const [fileList, setFileList] = useState([]);
+
 
   useEffect(() => {
     const fetchData = async () => {
@@ -48,12 +51,12 @@ const DocumentForm = () => {
   const handleGetNextDocNum = async () => {
     const selectedVariant = form.getFieldValue("docVariant");
     const selectedYear = form.getFieldValue("year");
-  
+
     if (!selectedVariant || !selectedYear) {
       message.warning("Vui lòng chọn loại văn bản và năm trước!");
       return;
     }
-  
+
     try {
       const response = await getNextDocNum(selectedVariant, selectedYear);
       if (response.success) {
@@ -67,7 +70,7 @@ const DocumentForm = () => {
       message.error("Đã xảy ra lỗi khi lấy số thứ tự tiếp theo");
     }
   };
-  
+
   const handleFileChange = ({ fileList }) => {
     setFileList(fileList);
   };
@@ -82,17 +85,19 @@ const DocumentForm = () => {
     }
   };
   const getUserIdFromToken = () => {
-    const token = Cookies.get('accessToken'); // Giả sử token được lưu trong localStorage
+    const token = Cookies.get('accessToken'); 
     if (!token) {
       console.log("Không tìm thấy accessToken");
     }
     const decoded = jwtDecode(token);
-    return decoded.userId; // Giả sử userId được lưu trong token
+    return decoded.userId; 
   };
 
+  
   const handleSubmit = async (values) => {
     setLoading(true);
     try {
+      const docType = "sent";
       const formData = new FormData();
       const selectedSigner = signers.find(signer => signer._id === values.signer);
       const positionId = selectedSigner?.position?._id;
@@ -102,11 +107,12 @@ const DocumentForm = () => {
         throw new Error("Thông tin người ký không hợp lệ");
       }
       const sentBy = getUserIdFromToken();
-      formData.append('docType', values.docType);
+      formData.append('docType', docType);
       formData.append('docVariant', values.docVariant);
       formData.append('year', values.year);
       formData.append('deadlineDay', values.deadlineDay?.format("YYYY-MM-DD"));
       formData.append('docNum', nextDocNum);
+      formData.append('docCode', values.docCode);
       formData.append('signer', values.signer);
       formData.append('position', positionId);
       formData.append('departments', JSON.stringify([departmentId]));
@@ -115,10 +121,11 @@ const DocumentForm = () => {
       formData.append('shortDescription', values.shortDescription);
       formData.append('note', values.note);
       formData.append('sentBy', sentBy);
+      formData.append('urgency', values.urgency)
 
       const executors = values.executors.map(executor => {
         const [type, id] = executor.split('|');
-        return { executorId: id, executorType: type };
+        return { executorId: id, executorType: type };  
       });
       formData.append('executors', JSON.stringify(executors));
 
@@ -150,14 +157,7 @@ const DocumentForm = () => {
       <h1 className="text-2xl font-semibold text-gray-800 mb-6">Ban hành văn bản</h1>
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
         <Row gutter={16}>
-          <Col span={8}>
-            <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true }]}>
-              <Select>
-                <Option value="sent">Văn bản đi</Option>
-                <Option value="received">Văn bản đến</Option>
-              </Select>
-            </Form.Item>
-          </Col>
+     
           <Col span={8}>
             <Form.Item name="docVariant" label="Loại văn bản" rules={[{ required: true }]}>
               <Select onChange={handleGetNextDocNum}>
@@ -188,22 +188,32 @@ const DocumentForm = () => {
 
         </Row>
 
-        <Row gutter={16}>
+        <Row gutter={6}>
           <Col span={8}>
             <Form.Item name="deadlineDay" label="Hạn xử lý" rules={[{ required: true }]}>
               <DatePicker style={{ width: '100%' }} />
             </Form.Item>
           </Col>
-          <Col span={8}>
+          <Col span={5} className='flex flex-row items-center justify-normal mx-2'>
             <Form.Item name="docNum" label="Số thứ tự" rules={[{ required: true }]}>
               <InputNumber disabled placeholder="Nhập số thứ tự hoặc lấy tự động" min={0} value={nextDocNum} onChange={(e) => setNextDocNum(e.target.value)} />
             </Form.Item>
-            <Button type="default" onClick={handleGetNextDocNum}>Lấy số thứ tự tiếp theo</Button>
+            <p className='mx-2 font-bold'>/</p>
+          </Col>
+          <Col span={5 } className='flex flex-row items-center right-60 '>
+            <Form.Item name="docCode" label="Số Ký hiệu văn bản" rules={[{ required: true }]}>
+              <Input placeholder="Số ký hiệu băn bản" />
+            </Form.Item>
+            <Button type="default" onClick={handleGetNextDocNum} className='ml-4'>Lấy số thứ tự tiếp theo</Button>
           </Col>
         </Row>
-
-        <Row gutter={16}>
-          <Col span={8}>
+        <Col span={24}>
+            <Form.Item name="shortDescription" label="Trích yếu">
+              <Input.TextArea rows={20} />
+            </Form.Item>
+          </Col>
+        <Row gutter={12}>
+          <Col span={6}>
             <Form.Item name="signer" label="Người ký" rules={[{ required: true }]}>
               <Select onChange={handleSignerChange}>
                 {signers.map(signer => (
@@ -213,13 +223,15 @@ const DocumentForm = () => {
                 ))}
               </Select>
             </Form.Item>
+
           </Col>
-          <Col span={8}>
+       
+          <Col span={6}>
             <Form.Item name="position" label="Chức vụ">
               <Input disabled placeholder="Tự động điền từ người ký" />
             </Form.Item>
           </Col>
-          <Col span={8}>
+          <Col span={6} className='ml-8'>
             <Form.Item name="departments" label="Phòng ban">
               <Input disabled placeholder="Tự động điền từ người ký" />
             </Form.Item>
@@ -255,24 +267,26 @@ const DocumentForm = () => {
             </Form.Item>
           </Col>
         </Row>
+        <div className="flex flex-wrap gap-4">
+  {/* Ý kiến bút phê */}
+  <Form.Item className="w-1/5" name="principalIdea" label="Ý kiến bút phê chỉ của lãnh đạo">
+    <Input.TextArea rows={4} />
+  </Form.Item>
 
-        <Form.Item name="principalIdea" label="Ý kiến bút phê chỉ của lãnh đạo">
-          <Input.TextArea rows={4} />
-        </Form.Item>
+  {/* Số lượng phát hành */}
+  <Form.Item className="w-1/3" name="numOfPages" label="Số lượng phát hành">
+    <InputNumber min={0} className="w-full" />
+  </Form.Item>
 
-        <Row gutter={16}>
-          <Col span={12}>
-            <Form.Item name="numOfPages" label="Số lượng phát hành">
-              <InputNumber type="number" 
-              min={0}/>
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item name="shortDescription" label="Trích yếu">
-              <Input.TextArea rows={2} />
-            </Form.Item>
-          </Col>
-        </Row>
+  {/* Độ khẩn */}
+  <Form.Item className="w-1/3" name="urgency" label="Độ khẩn" rules={[{ required: true, message: "Vui lòng chọn độ khẩn!" }]}>
+    <Select placeholder="Chọn độ khẩn" className="w-full">
+      <Option value="normal">Bình thường</Option>
+      <Option value="high">Khẩn</Option>
+      <Option value="immediately">Hỏa tốc </Option>
+    </Select>
+  </Form.Item>
+</div>
 
         <Form.Item name="note" label="Ghi chú">
           <Input.TextArea rows={4} />

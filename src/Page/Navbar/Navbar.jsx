@@ -39,6 +39,7 @@ function Sidebar() {
       children: [
     
         { key: "/documents/all", label: <Link to="/documents/all">Tất cả văn bản </Link> },
+        { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
       ],
     },
     {
@@ -56,7 +57,6 @@ function Sidebar() {
         { key: "/MenberManager/Position", label: <Link to="/Position">Quản lý Chức vụ</Link> },
         { key: "/MenberManager/CreateUser", label: <Link to="/CreateUser">Quản lý người dùng </Link> },
         { key: "/MenberManager/DocVariantPage", label: <Link to="/DocVariantPage">Quản lý loại văn bản </Link> },
-        { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
       ],
     }] : []),
   ];

@@ -1,33 +1,65 @@
 import { useEffect, useState } from "react";
-import { Table, Pagination, Spin, message, Radio, Modal,Card,Tag } from "antd";
-import { getAllDocuments, getDocumentsByUserAndType } from "../../api/documentApi";
+import { useNavigate } from "react-router-dom"; 
+import { Table, Pagination, Spin, message, Radio, Modal, Card, Tag, Button, Popconfirm,Select,DatePicker,Input } from "antd";
+import { getAllDocuments, getDocumentsByUserAndType, deleteDocument,  } from "../../api/documentApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { getAllUsers } from "../../api/auth";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 
-const DocumentList = () => {
+const { Option } = Select;
+
+const DocumentList = () => {  
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalDocuments, setTotalDocuments] = useState(0);
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [filterType, setFilterType] = useState("all"); // "all", "sent", "received"
-  const [selectedDocument, setSelectedDocument] = useState(null); // Lưu trữ thông tin văn bản được chọn
-  const [isModalVisible, setIsModalVisible] = useState(false); // Hiển thị modal chi tiết
+  const [filterType, setFilterType] = useState("all"); 
+  const [selectedDocument, setSelectedDocument] = useState(null); 
+  const [isModalVisible, setIsModalVisible] = useState(false); 
+  const navigate = useNavigate();
+
+  const [filters, setFilters] = useState({
+    docType: "",
+    docCode: "",
+    shortDescription: "",
+    departments: [],
+    sentBy: "",
+    docNum: "",
+    deadlineDay: "",
+  });
+
 
   const pageSize = 10;
 
   useEffect(() => {
     fetchDocuments(currentPage);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, filterType]);
 
   useEffect(() => {
     fetchUsers();
     fetchDepartments();
-  }, []);
+  }, [currentPage, filterType, filters]);
+
+  const handleFilterChange = (key, value) => {
+    setFilters({ ...filters, [key]: value });
+  };
+
+  const handleDelete = async (documentId) => {
+    try {
+      const result = await deleteDocument(documentId);
+      message.success(result.message || "Xóa tài liệu thành công!");
+      // Cập nhật lại danh sách sau khi xóa
+      // eslint-disable-next-line no-unused-vars
+    } catch (error) {
+      message.error("Không thể xóa tài liệu!");
+    }
+  };
+
+
 
   const fetchDocuments = async (page) => {
     setLoading(true);
@@ -45,11 +77,11 @@ const DocumentList = () => {
         message.error("Không tìm thấy userId trong token!");
         return;
       }
-
       let response;
-      if (filterType === "all") {
-        // Gọi API lấy tất cả tài liệu
-        response = await getAllDocuments(page, pageSize, userId);
+
+     if (filterType === "all") {
+        
+        response = await getAllDocuments(page, pageSize, userId, ); 
       } else if (filterType === "sent") {
         // Gọi API lấy tài liệu đã gửi
         response = await getDocumentsByUserAndType(userId, "sent", page, pageSize);
@@ -57,7 +89,6 @@ const DocumentList = () => {
         // Gọi API lấy tài liệu đã nhận
         response = await getDocumentsByUserAndType(userId, "received", page, pageSize);
       }
-
       if (response.success) {
         setDocuments(response.data);
         setTotalDocuments(response.totalDocuments);
@@ -71,7 +102,23 @@ const DocumentList = () => {
     }
     setLoading(false);
   };
-
+  const handleSearch = () => {
+    setCurrentPage(1); // Reset về trang đầu tiên khi tìm kiếm
+    fetchDocuments(1); // Gọi lại API với các tham số lọc mới
+  };
+  const handleResetFilters = () => {
+    setFilters({
+      docType: "",
+      docCode: "",
+      shortDescription: "",
+      departments: [],
+      sentBy: "",
+      docNum: "",
+      deadlineDay: "",
+    });
+    setCurrentPage(1); // Reset về trang đầu tiên
+    fetchDocuments(1); // Gọi lại API
+  };
   const fetchUsers = async () => {
     try {
       const response = await getAllUsers();
@@ -113,56 +160,86 @@ const DocumentList = () => {
     setSelectedDocument(record); // Lưu thông tin văn bản được chọn
     setIsModalVisible(true); // Hiển thị modal
   };
+  const handleEdit = (documentId) => {
+          navigate(`/documents/edit/${documentId}`); // Điều hướng đến trang sửa tài liệu
+        };
 
+
+  
   // Cấu hình các cột của bảng
   const columns = [
-    { title: "Tên tài liệu", dataIndex: "shortDescription", key: "shortDescription" },
-    { title: "Loại tài liệu", dataIndex: "docType", key: "docType" },
     {
-      title: "Người ký",
-      dataIndex: ["signer", "name"],
-      key: "signer",
-      render: (signer) => signer || "Không có",
+      title: "STT",
+      dataIndex: "index",
+      key: "index",
+      render: (text, record, index) => index + 1,
     },
     {
-      title: "Chức vụ",
-      dataIndex: "position",
-      key: "position",
-      render: (position) => position?.positionName || "Không có",
+      title: "Số trang",
+      dataIndex: "numOfPages",
+      key: "numOfPages",
+      render: (numOfPages) => numOfPages || "Không có",
     },
     {
-      title: "Phòng ban",
-      dataIndex: "departments",
-      key: "departments",
-      render: (departments) =>
-        Array.isArray(departments) && departments.length > 0
-          ? departments.map((dept) => dept.departmentName).join(", ")
-          : "Không có",
-    },
-    {
-      title: "Người thực hiện",
-      dataIndex: "executors",
-      key: "executors",
-      render: (executors) =>
-        Array.isArray(executors) && executors.length > 0
-          ? executors.map((exec) => findExecutorName(exec.executorId)).join(", ")
-          : "Không có",
-    },
-    {
-      title: "Người được giao",
-      dataIndex: "assignedToUsers",
-      key: "assignedToUsers",
-      render: (assignedToUsers) =>
-        Array.isArray(assignedToUsers) && assignedToUsers.length > 0
-          ? assignedToUsers.map((user) => user.userId?.name).join(", ")
-          : "Không có",
-    },
-    {
-      title: "Ngày tạo",
+      title: "Ngày đến",
       dataIndex: "createdAt",
       key: "createdAt",
       render: (createdAt) => new Date(createdAt).toLocaleDateString(),
     },
+    {
+      title: "Thông tin văn bản",
+      dataIndex: "title",
+      key: "title",
+      render: (title, record) => (
+        <div>
+          <strong>{title}</strong>
+          <p className="text-gray-500">{record.description}</p>
+          <p className="text-gray-500" > Số ký hiệu: <span className="text-blue-500 font-bold">{record.docNum}/{record.docCode}</span></p>
+          <p className="text-gray-500" > Người gửi: <span className="text-black font-bold">{record.sentBy?.name}</span></p>
+          <p className="text-gray-500" > Ngày băn bản: <span className="text-black font-bold">{new Date(record.createdAt).toLocaleDateString()}</span></p>
+          <p className="text-gray-500 "> Trích yếu: <span className="text-black font-bold">{record.shortDescription}</span></p>
+        </div>
+      ),
+    },
+
+    {
+      title: "Loại tài liệu",
+      dataIndex: ["docVariant", "docVariantName"],
+      key: "docVariant",
+      render: (docVariant) => (
+        <Tag color="blue" style={{ backgroundColor: "#E6F7FF", color: "#096DD9", fontWeight: 500 }}>
+          {docVariant || "Không có"}
+        </Tag>
+      ),
+    },
+
+    {
+      title: "Độ khẩn",
+      dataIndex: "urgency",
+      key: "docVariant",
+      render: (urgency) => {
+        const urgencyColors = {
+          normal: { bg: "#E6F7FF", text: "#096DD9", label: "Bình thường" }, // Xanh dương
+          high: { bg: "#FFF7E6", text: "#D48806", label: "Khẩn" }, // Cam
+          immediately: { bg: "#FFE6E6", text: "#CF1322", label: "Hỏa tốc" }, // Đỏ
+        };
+    
+        const { bg, text, label } = urgencyColors[urgency] || {
+          bg: "#F5F5F5",
+          text: "#595959",
+          label: "Không có",
+        };
+
+      
+    
+        return (
+          <Tag style={{ backgroundColor: bg, color: text, fontWeight: 500 }}>
+            {label}
+          </Tag>
+        );
+      },
+    },
+
     {
       title: "Tệp đính kèm",
       dataIndex: "files",
@@ -173,7 +250,7 @@ const DocumentList = () => {
             {files.map((file) => (
               <li key={file.fileId}>
                 <a
-                  href={`https://drive.google.com/uc?id=${file.fileId}`}
+                  href={`https://drive.google.com/file/d/${file.fileId}/view`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -186,11 +263,90 @@ const DocumentList = () => {
           "Không có"
         ),
     },
+    
+    {
+      title: "Thao tác",
+      key: "action",
+      render: (text, record) => (
+        <span>
+        <Button type="primary" size="small" onClick={() => handleRowClick(record)}>
+                xem chi tiết
+              </Button>
+          {filterType === "sent" && ( // Chỉ hiện nếu filterType là "sent"
+            <>
+   <Button type="primary" size="small" onClick={() => handleEdit(record._id)}>
+                Sửa
+              </Button>
+              <Popconfirm
+                title="Bạn chắc chắn muốn xóa?"
+                onConfirm={() => handleDelete(record._id)}
+                okText="Có"
+                cancelText="Không"
+              >
+                <Button type="danger" size="small" className="ml-2">
+                  Xóa
+                </Button>
+              </Popconfirm>
+            </>
+          )}
+        </span>
+      ),
+    },
+
   ];
 
   return (
     <div className="p-4">
       <h2 className="text-xl font-bold mb-4">Danh sách tài liệu</h2>
+         {/* Form tìm kiếm và bộ lọc */}
+         <div className="mb-4">
+        <Input
+          placeholder="Số ký hiệu"
+          value={filters.docCode}
+          onChange={(e) => handleFilterChange("docCode", e.target.value)}
+          style={{ width: 200, marginRight: 8 }}
+        />
+        <Input
+          placeholder="Trích yếu"
+          value={filters.shortDescription}
+          onChange={(e) => handleFilterChange("shortDescription", e.target.value)}
+          style={{ width: 200, marginRight: 8 }}
+        />
+        <Select
+          placeholder="Loại văn bản"
+          value={filters.docType}
+          onChange={(value) => handleFilterChange("docType", value)}
+          style={{ width: 200, marginRight: 8 }}
+        >
+          <Option value="received">Văn bản đến</Option>
+          <Option value="sent">Văn bản đi</Option>
+        </Select>
+        <Select
+          placeholder="Phòng ban"
+          value={filters.departments}
+          onChange={(value) => handleFilterChange("departments", value)}
+          mode="multiple" 
+          style={{ width: 200, marginRight: 8 }}
+        >
+          {departments.map((dept) => (
+            <Option key={dept._id} value={dept._id}>
+              {dept.departmentName}
+            </Option>
+          ))}
+        </Select>
+        <DatePicker
+          placeholder="Hạn chót"
+          value={filters.deadlineDay}
+          onChange={(date) => handleFilterChange("deadlineDay", date)}
+          style={{ width: 200, marginRight: 8 }}  
+        />
+        <Button type="primary" onClick={handleSearch}>
+          Tìm kiếm
+        </Button>
+        <Button type="default" onClick={handleResetFilters} style={{ marginLeft: 8 }}>
+    Reset
+  </Button>
+      </div>
       <div className="mb-4">
         <Radio.Group
           value={filterType}
@@ -210,9 +366,7 @@ const DocumentList = () => {
             dataSource={documents}
             rowKey="_id"
             pagination={false}
-            onRow={(record) => ({
-              onClick: () => handleRowClick(record), // Thêm sự kiện click vào hàng
-            })}
+          
           />
           <Pagination
             className="mt-4 flex justify-end"
@@ -227,60 +381,104 @@ const DocumentList = () => {
 
       {/* Modal hiển thị chi tiết văn bản */}
       <Modal
-      title={<span className="text-xl font-bold text-gray-700">📄 Chi tiết văn bản</span>}
-      open={isModalVisible}
-      onCancel={() => setIsModalVisible(false)}
-      footer={null}
-      width={850}
-      className="rounded-lg"
+        title={<span className="text-xl font-bold text-gray-700">📄 Chi tiết văn bản</span>}
+        open={isModalVisible}
+        onCancel={() => setIsModalVisible(false)}
+        footer={null}
+        width={850}
+        className="rounded-lg"
+      >
+        {selectedDocument && (
+          <div className="space-y-4 p-2">
+            {/* Thông tin tổng quan */}
+            <Card className="shadow-md border border-gray-200 rounded-lg">
+
+              <p className="text-gray-600">Loại tài liệu: <Tag color="blue">{selectedDocument.docVariant.docVariantName}</Tag></p>
+            </Card>
+
+            {/* Grid hiển thị thông tin */}
+            <div className="grid grid-cols-2 gap-4">
+              <Card className="p-4 border border-gray-200 rounded-lg">
+                <p><strong>📌 Người gửi:</strong> {selectedDocument.sentBy?.name || "Không có"}</p>
+                <p><strong>✍️ Người ký:</strong> {selectedDocument.signer?.name || "Không có"}</p>
+                <p><strong>🏢 Phòng ban:</strong> {selectedDocument.departments.map((dept) => dept.departmentName).join(", ")}</p>
+                <p><strong>👥 Người thực hiện:</strong> {selectedDocument.executors.map((exec) => findExecutorName(exec.executorId)).join(", ")}</p>
+              </Card>
+
+              <Card className="p-4 border border-gray-200 rounded-lg">
+              <p><strong>📜 Năm:</strong> {selectedDocument.year}</p>
+                <p><strong>📜 Số trang:</strong> {selectedDocument.numOfPages}</p>
+                <p><strong>#️⃣ Số ký hiệu:</strong> {selectedDocument.docNum}/{selectedDocument.docCode}</p>
+                <p><strong>📅 Ngày tạo:</strong> {new Date(selectedDocument.createdAt).toLocaleDateString()}</p>
+                <p><strong>📆 Hạn chót:</strong> {new Date(selectedDocument.deadlineDay).toLocaleDateString()}</p>
+              </Card>
+            </div>
+
+            {/* Ý chính và ghi chú */}
+            <Card className="border border-gray-200 rounded-lg">
+              <p><strong>📖 Trích yếu </strong>{selectedDocument.shortDescription || "không có"}</p>
+              <p><strong>💡 Ý kiến bút phê chỉ của lãnh đạo:</strong> {selectedDocument.principalIdea || "Không có"}</p>
+              <p><strong>📝 Ghi chú:</strong> {selectedDocument.note || "Không có"}</p>
+            </Card>
+            {/* Độ khẩn */}
+            <Card
+  className={`border rounded-lg p-3 ${
+    selectedDocument.urgency
+      ? {
+          normal: "bg-blue-100 border-blue-500", // Màu xanh dương cho bình thường
+          high: "bg-orange-100 border-orange-500", // Màu cam cho khẩn
+          immediately: "bg-red-100 border-red-500", // Màu đỏ cho hỏa tốc
+        }[selectedDocument.urgency] || "bg-gray-100 border-gray-500"
+      : "bg-gray-100 border-gray-500"
+  }`}
+>
+  <p>
+    <strong>❗ Độ Khẩn: </strong>
+    <span
+      className={
+        selectedDocument.urgency
+          ? {
+              normal: "text-blue-700", // Màu chữ xanh dương
+              high: "text-orange-700", // Màu chữ cam
+              immediately: "text-red-700", // Màu chữ đỏ
+            }[selectedDocument.urgency] || "text-gray-700"
+          : "text-gray-700"
+      }
     >
-      {selectedDocument && (
-        <div className="space-y-4 p-2">
-          {/* Thông tin tổng quan */}
-          <Card className="shadow-md border border-gray-200 rounded-lg">
-            <h2 className="text-lg font-semibold text-gray-800">{selectedDocument.shortDescription}</h2>
-            <p className="text-gray-600">Loại tài liệu: <Tag color="blue">{selectedDocument.docType}</Tag></p>
-          </Card>
+      {selectedDocument.urgency
+        ? {
+            normal: "Bình thường",
+            high: "Khẩn",
+            immediately: "Hỏa tốc",
+          }[selectedDocument.urgency] || "Không có"
+        : "Không có"}
+    </span>
+  </p>
+</Card>
 
-          {/* Grid hiển thị thông tin */}
-          <div className="grid grid-cols-2 gap-4">
-            <Card className="p-4 border border-gray-200 rounded-lg">
-              <p><strong>📌 Người gửi:</strong> {selectedDocument.sentBy?.name || "Không có"}</p>
-              <p><strong>✍️ Người ký:</strong> {selectedDocument.signer?.name || "Không có"}</p>
-              <p><strong>🏢 Phòng ban:</strong> {selectedDocument.departments.map((dept) => dept.departmentName).join(", ")}</p>
-              <p><strong>👥 Người thực hiện:</strong> {selectedDocument.executors.map((exec) => findExecutorName(exec.executorId)).join(", ")}</p>
-            </Card>
 
-            <Card className="p-4 border border-gray-200 rounded-lg">
-              <p><strong>📅 Ngày tạo:</strong> {new Date(selectedDocument.createdAt).toLocaleDateString()}</p>
-              <p><strong>📆 Hạn chót:</strong> {new Date(selectedDocument.deadlineDay).toLocaleDateString()}</p>
-              <p><strong>📜 Số trang:</strong> {selectedDocument.numOfPages}</p>
-              <p><strong>🆔 Số văn bản:</strong> {selectedDocument.docNum}</p>
-            </Card>
+
+            {/* Danh sách tệp đính kèm */}
+            <Card className="border border-gray-200 rounded-lg">
+  <p className="text-lg font-semibold">📎 Tệp đính kèm:</p>
+  <ul className="list-disc pl-5 text-blue-600">
+    {selectedDocument.files.map((file) => (
+      <li key={file.fileId} className="hover:underline">
+        <a 
+          href={`https://drive.google.com/file/d/${file.fileId}/view`} 
+          target="_blank" 
+          rel="noopener noreferrer"
+        >
+          {file.fileName}
+        </a>
+      </li>
+    ))}
+  </ul>
+</Card>
+
           </div>
-
-          {/* Ý chính và ghi chú */}
-          <Card className="border border-gray-200 rounded-lg">
-            <p><strong>💡 Ý chính:</strong> {selectedDocument.principalIdea || "Không có"}</p>
-            <p><strong>📝 Ghi chú:</strong> {selectedDocument.note || "Không có"}</p>
-          </Card>
-
-          {/* Danh sách tệp đính kèm */}
-          <Card className="border border-gray-200 rounded-lg">
-            <p className="text-lg font-semibold">📎 Tệp đính kèm:</p>
-            <ul className="list-disc pl-5 text-blue-600">
-              {selectedDocument.files.map((file) => (
-                <li key={file.fileId} className="hover:underline">
-                  <a href={`https://drive.google.com/uc?id=${file.fileId}`} target="_blank" rel="noopener noreferrer">
-                    {file.fileName}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </div>
-      )}
-    </Modal>
+        )}
+      </Modal>
     </div>
   );
 };

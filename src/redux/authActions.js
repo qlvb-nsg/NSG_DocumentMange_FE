@@ -10,8 +10,8 @@ export const login = (email, password) => async (dispatch) => {
     const { name, accessToken } = response.data;
 
     // Lưu token vào cookie với thời gian hết hạn (1 ngày)
-    document.cookie = `accessToken=${accessToken}; path=/; max-age=${24 * 60 * 60}; Secure`;
-    document.cookie = `currentUser=${encodeURIComponent(name)}; path=/; max-age=${24 * 60 * 60}; Secure`;
+    document.cookie = `accessToken=${accessToken}; path=/; max-age=${ 60*15 }; Secure`;
+    document.cookie = `currentUser=${encodeURIComponent(name)}; path=/; max-age=${60*15}; Secure`;
 
     // Gửi dữ liệu đăng nhập thành công
     dispatch(loginSuccess({ name, accessToken }));
@@ -20,11 +20,13 @@ export const login = (email, password) => async (dispatch) => {
     const errorMessage = error.response?.data?.message || "Đăng nhập thất bại. Vui lòng thử lại!";
 
     // Nếu token hết hạn (401), xóa cookie và chuyển hướng về trang đăng nhập
-    if (status === 401) {
+    if (status === 403) {
       document.cookie = "accessToken=; path=/; max-age=0";
       document.cookie = "currentUser=; path=/; max-age=0";
 
+      window.location.reload();
       window.location.href = "/login";
+
     }
 
     dispatch(loginFailed(errorMessage));
