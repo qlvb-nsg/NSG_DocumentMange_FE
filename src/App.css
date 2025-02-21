@@ -7,6 +7,7 @@
     /* Đảm bảo container phủ toàn bộ chiều cao màn hình */
     width: 100%;
     min-height: 70rem; 
+    max-height: 70rem; 
     display: flex;
     align-items: center;
     justify-content: center;
@@ -16,15 +17,22 @@
 .login-form-wrapper {
     border-radius: 12px;
     width: 100%;
-    max-width: 400px;
-
-  
-   
+    max-width: 500px;
     position: absolute;
-    right: 15%;
+    right: 13%;
+    bottom: 35%
 }
+@media (max-width: 1644px) {
 
-@media (max-width: 1024px) {
+    .login-form-wrapper {
+        border-radius: 12px;
+        width: 100%;
+        max-width: 500px;
+        position: absolute;
+        right: 5%;
+    }
+}
+@media (max-width: 1000px) {
     .login-container {
         background: none; 
         background-color: #fff; 
