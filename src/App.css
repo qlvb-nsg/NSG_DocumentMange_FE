@@ -1,0 +1,51 @@
+
+.login-container {
+    /* Ảnh nền full màn hình theo kiểu cover */
+    background: url('./assets/login-bg.jpg') no-repeat center center;
+    background-size: cover;
+    
+    /* Đảm bảo container phủ toàn bộ chiều cao màn hình */
+    width: 100%;
+    min-height: 70rem; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.login-form-wrapper {
+    border-radius: 12px;
+    width: 100%;
+    max-width: 400px;
+
+  
+   
+    position: absolute;
+    right: 15%;
+}
+
+@media (max-width: 1024px) {
+    .login-container {
+        background: none; 
+        background-color: #fff; 
+    }
+    .login-form-wrapper {
+        position: static; 
+        margin: 0 auto;
+        background-color: rgba(255, 255, 255, 0.9); 
+        padding: 20px; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+    }
+}
+
+@media (max-width: 768px) {
+    .login-container {
+        padding-top: 50px;
+    }
+    .login-form-wrapper {
+        max-width: 90%;
+        background-color: rgba(255, 255, 255, 0.9); 
+        padding: 20px; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1); 
+    }
+}
