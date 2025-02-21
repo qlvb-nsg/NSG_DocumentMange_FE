@@ -15,6 +15,7 @@ import Dashboard from "./Page/Dashboard/Dashboard";
 // Documents
 import CreateDocument from "./Page/Documents/CreateDocument";
 import AllDocuments from "./Page/Documents/AllDocuments";
+import UpdateDocumentPage from "./Page/Documents/UpdateDocument";
 
 // DocVariant
 import DocVariantPage from "./Page/DocVariant/DocVariantPage"
@@ -80,6 +81,7 @@ function App() {
 
           <Route path="documents/create" element={<CreateDocument />} />
           <Route path="documents/all" element={<AllDocuments />} />
+          <Route path="/documents/edit/:documentId" element={<UpdateDocumentPage />} />
 
 
           <Route path="members" element={<Members />} />

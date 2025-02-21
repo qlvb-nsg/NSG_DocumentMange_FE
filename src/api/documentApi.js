@@ -1,4 +1,5 @@
 import axiosInstance from './axiosInstance';
+import Cookies from "js-cookie"; 
 
 export const uploadDocument = async (formData) => {
     const response = await axiosInstance.post(`/documents/upload`, formData, {
@@ -28,12 +29,12 @@ export const getNextDocNum = async (docVariantId, year) => {
 
 
 
-export const getDocumentsByType = async (docType, page = 1, limit = 10) => {
-    const response = await axiosInstance.get(`/documents/${docType}`, {
-        params: { page, limit },
-    });
-    return response.data;
-};  
+// export const getDocumentsByType = async (docType, page = 1, limit = 10) => {
+//     const response = await axiosInstance.get(`/documents/${docType}`, {
+//         params: { page, limit },
+//     });
+//     return response.data;
+// };  
 
 
 export const getDocumentsByUserAndType = async (userId, docType, page = 1, limit = 10) => {
@@ -47,6 +48,57 @@ export const getDocumentsByUserAndType = async (userId, docType, page = 1, limit
         return response.data;
     } catch (error) {
         console.error('Error fetching documents:', error);
+        throw error;
+    }
+};
+
+export const deleteDocument = async (documentId) => {
+    try {
+      const response = await axiosInstance.delete(`/documents/${documentId}`);
+      return response.data; // Trả về kết quả từ API
+    } catch (error) {
+      console.error("Error deleting document:", error.response?.data || error.message);
+      throw error; // Quăng lỗi để xử lý ở component
+    }
+  };
+
+  export const updateDocument = async (documentId, formData) => {
+    try {
+      const response = await axiosInstance.put(`/documents/${documentId}`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+        withCredentials: true, // Nếu cần gửi cookie xác thực
+      });
+  
+      return response.data; // Trả về kết quả từ API
+    } catch (error) {
+      console.error("Error updating document:", error.response?.data || error.message);
+      throw error;
+    }
+  };
+
+  export const getFilteredDocuments = async (params) => {
+    try {
+      const response = await axiosInstance.get("/documents/fillter", {
+        params,
+        headers: {
+          Authorization: `Bearer ${Cookies.get("accessToken")}`,
+        },
+      });
+      return response.data; 
+    } catch (error) {
+      console.error("Error fetching filtered documents:", error);
+      throw error;
+    }
+  };
+
+  export const getDocumentById = async (documentId) => {
+    try {
+        const response = await axiosInstance.get(`/documents/${documentId}`);
+        return response.data;
+    } catch (error) {
+        console.error("Lỗi khi gọi API:", error.response ? error.response.data : error.message);
         throw error;
     }
 };
