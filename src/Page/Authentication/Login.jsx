@@ -1,14 +1,14 @@
 /* eslint-disable no-unused-vars */
 import React, { useState, useEffect } from "react";
 import { Form, Input, Button, message } from "antd";
-import { LockOutlined, UserOutlined } from "@ant-design/icons";
+import { LockOutlined, UserOutlined, LoginOutlined, UnlockOutlined } from "@ant-design/icons";
 import Header from "./Header";
-import LOGONSG from "../../assets/LOGONSG.png";
-import { useDispatch } from "react-redux"; 
-import { login } from "../../redux/authActions"; 
-import { useNavigate } from "react-router-dom"; 
+import { useDispatch } from "react-redux";
+import { login } from "../../redux/authActions";
+import { useNavigate } from "react-router-dom";
+import "../../../src/App.css";
+import Logo from "../../assets/Logo.webp"
 
-// Hàm lấy giá trị từ cookie
 const getCookie = (name) => {
     const cookies = document.cookie.split("; ");
     const cookie = cookies.find((row) => row.startsWith(`${name}=`));
@@ -19,28 +19,27 @@ const Login = () => {
     const dispatch = useDispatch();
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
-    
-    // Lấy accessToken từ cookie
     const accessToken = getCookie("accessToken");
 
-    // Kiểm tra nếu đã đăng nhập thì điều hướng về dashboard
     useEffect(() => {
         if (accessToken) {
             navigate("/dashboard");
         }
     }, [accessToken, navigate]);
 
-    const onFinish = async (values) => {    
+    const onFinish = async (values) => {
         const { email, password } = values;
-
         setLoading(true);
         try {
-            await dispatch(login(email, password));  
+            await dispatch(login(email, password));
             message.success("Đăng nhập thành công!");
-            navigate("/dashboard"); 
+            navigate("/dashboard");
         } catch (error) {
-            const errorMessage = error?.response?.data?.message || error.message || "Đăng nhập thất bại. Vui lòng kiểm tra lại!";
-            message.error(errorMessage); 
+            const errorMessage =
+                error?.response?.data?.message ||
+                error.message ||
+                "Đăng nhập thất bại. Vui lòng kiểm tra lại!";
+            message.error(errorMessage);
         } finally {
             setLoading(false);
         }
@@ -49,75 +48,82 @@ const Login = () => {
     return (
         <>
             <Header />
-            <div className="flex items-center justify-center min-h-[80vh]">
-                <div className="flex flex-col bg-white rounded-lg shadow-lg overflow-hidden w-[100%] max-w-2xl">
-                    <div className="flex bg-blue-500 items-center justify-center p-6">
-                        <img
-                            src={LOGONSG}
-                            alt="Login Illustration"    
-                            className="min-w-3.5 h-auto object-contain"
-                        />
-                    </div>
+            <div className="login-container flex justify-center items-center min-h-screen bg-gray-100">
+                <div className="login-form-wrapper  bg-white border-4 placeholder: border-cyan-800 shadow-lg rounded-lg p-8 w-full max-w-md flex flex-col items-center">
+                    {/* Logo (Nằm trên viền của khung) */}
 
-                    <div className="p-8">
-                        <h2 className="text-3xl font-bold text-center text-gray-700 mb-6">
-                            Đăng Nhập
-                        </h2>
-                        <Form
-                            name="login_form"
-                            onFinish={onFinish}
-                            layout="vertical"
-                            autoComplete="off"
-                            className="p-10"
-                        >
-                            <Form.Item
-                                name="email"
-                                rules={[
-                                    { required: true, message: "Vui lòng nhập email!" },
-                                    { type: "email", message: "Email không hợp lệ!" }
-                                ]}
-                            >
-                                <Input
-                                    prefix={<UserOutlined className="text-gray-400" />}
-                                    placeholder="Email"
-                                    className="rounded-lg"
-                                    autoComplete="email" 
-                                />
-                            </Form.Item>
+                    <div className="relative flex justify-center items-center bottom-20">
+                        {/* Viền nửa trên */}
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-12 border-t-4 border-l-4 border-r-4 border-cyan-800 rounded-t-full"></div>
 
-                            <Form.Item
-                                name="password"
-                                rules={[
-                                    { required: true, message: "Vui lòng nhập mật khẩu!" },
-                                    { min: 6, message: "Mật khẩu phải có ít nhất 6 ký tự!" }
-                                ]}
-                            >
-                                <Input.Password
-                                    prefix={<LockOutlined className="text-gray-400" />}
-                                    placeholder="Mật khẩu"
-                                    className="rounded-lg"
-                                    autoComplete="current-password" 
-                                />
-                            </Form.Item>
-
-                            <Form.Item className="mx-24">
-                                <Button
-                                    type="primary"
-                                    htmlType="submit"
-                                    className="w-[100%] mx-auto bg-blue-500 hover:bg-blue-600 border-none rounded-lg"
-                                    loading={loading}
-                                >
-                                    Đăng Nhập
-                                </Button>
-                            </Form.Item>
-                        </Form>
-
-                        <div className="text-center mt-4">
-                            <a href="/reset-password" className="text-blue-500 hover:underline">
-                            Quên mật khẩu ? 
-                            </a>
+                        {/* Logo */}
+                        <div className="bg-white p-2 sm:bottom-2 rounded-full shadow-md">
+                            <img
+                                src={Logo}
+                                alt="Logo"
+                                className="w-20 h-20 object-contain"
+                            />
                         </div>
                     </div>
+        
+                    <Form
+                        name="login_form"
+                        onFinish={onFinish}
+                        layout="vertical"
+                        autoComplete="off"
+                        className="w-full"
+                    >
+                        <Form.Item
+                            name="email"
+                            rules={[
+                                { required: true, message: "Vui lòng nhập email!" },
+                                { type: "email", message: "Email không hợp lệ!" }
+                            ]}
+                        >
+                            <Input
+                                prefix={<UserOutlined className="text-gray-400 text-lg" />}
+                                placeholder="Email"
+                                className="rounded-md border border-cyan-800 px-4 py-3 text-lg"
+                                autoComplete="email"
+                            />
+                        </Form.Item>
+
+                        <Form.Item
+                            name="password"
+                            rules={[
+                                { required: true, message: "Vui lòng nhập mật khẩu!" },
+                                { min: 6, message: "Mật khẩu phải có ít nhất 6 ký tự!" }
+                            ]}
+                        >
+                            <Input.Password
+                                prefix={<LockOutlined className="text-gray-400 text-lg" />}
+                                placeholder="Mật khẩu"
+                                className="rounded-md border border-cyan-800 px-4 py-3 text-lg"
+                                autoComplete="current-password"
+                            />
+                        </Form.Item>
+
+                        <div className="flex flex-col gap-4">
+                            <Button
+                                type="primary"
+                                htmlType="submit"
+                                className="w-full bg-cyan-800 hover:bg-cyan-700 border-none rounded-md flex items-center justify-center text-white py-3 text-lg"
+                                loading={loading}
+                                icon={<LoginOutlined />}
+                            >
+                                Đăng Nhập
+                            </Button>
+
+                            <Button
+                                type="link"
+                                className="text-cyan-800 hover:text-cyan-600 flex items-center justify-center text-lg"
+                                icon={<UnlockOutlined />}
+                                onClick={() => navigate("/reset-password")}
+                            >
+                                Quên mật khẩu?
+                            </Button>
+                        </div>
+                    </Form>
                 </div>
             </div>
         </>
