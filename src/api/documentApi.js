@@ -10,17 +10,29 @@ export const uploadDocument = async (formData) => {
     return response.data;
 };
 
-export const getAllDocuments = async (page = 1, limit = 10, sentBy) => {
-    if (!sentBy) {
-        throw new Error("sentBy is required");
-    }
+export const getAllDocuments = async (page = 1, limit = 10, userId) => {
+  try {
+      // Kiểm tra userId có tồn tại không
+      if (!userId) {
+          throw new Error("userId is required");
+      }
 
-    const response = await axiosInstance.get(`/documents`, {
-        params: { page, limit, sentBy },
-    });
+      // Gửi request tới backend với các query parameters
+      const response = await axiosInstance.get('/documents', {
+          params: { 
+              page, 
+              limit, 
+              userId 
+          },
+      });
 
-    return response.data;
+      return response.data;
+  } catch (error) {
+      console.error("Error fetching documents:", error);
+      throw new Error(error.response?.data?.message || "Error fetching documents");
+  }
 };
+
 
 export const getNextDocNum = async (docVariantId, year) => {
     const response = await axiosInstance.get(`/documents/nextdocnum/${docVariantId}/${year}`);

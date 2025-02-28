@@ -97,7 +97,7 @@ const DocumentForm = () => {
   const handleSubmit = async (values) => {
     setLoading(true);
     try {
-      const docType = "sent";
+     
       const formData = new FormData();
       const selectedSigner = signers.find(signer => signer._id === values.signer);
       const positionId = selectedSigner?.position?._id;
@@ -107,7 +107,7 @@ const DocumentForm = () => {
         throw new Error("Thông tin người ký không hợp lệ");
       }
       const sentBy = getUserIdFromToken();
-      formData.append('docType', docType);
+      formData.append('docType', values.docType);
       formData.append('docVariant', values.docVariant);
       formData.append('year', values.year);
       formData.append('deadlineDay', values.deadlineDay?.format("YYYY-MM-DD"));
@@ -158,6 +158,15 @@ const DocumentForm = () => {
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
         <Row gutter={16}>
      
+        <Col span={8}>
+            <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true }]}>
+              <Select>
+                <Option value="sent">Văn bản đi</Option>
+                <Option value="received">Văn bản đến</Option>
+              </Select>
+            </Form.Item>
+          </Col>
+
           <Col span={8}>
             <Form.Item name="docVariant" label="Loại văn bản" rules={[{ required: true }]}>
               <Select onChange={handleGetNextDocNum}>
@@ -262,22 +271,22 @@ const DocumentForm = () => {
 
         <Row gutter={16}>
   <Col span={12}>
-    <Form.Item name="executors" label="Nơi nhận hoặc đơn vị nhận ">
+    <Form.Item name="executors" label="Đơn vị chủ trì ">
       <Select
         mode="multiple"
         showSearch // Bật tìm kiếm
         placeholder="Tìm kiếm theo tên hoặc phòng ban"
         filterOption={(input, option) =>
-          option.children.toLowerCase().includes(input.toLowerCase()) // Lọc theo tên hiển thị
+          option?.label?.toLowerCase().includes(input.toLowerCase())
         }
       >
         {users.map(user => (
-          <Option key={`user|${user._id}`} value={`user|${user._id}`}>
+          <Option key={`User|${user._id}`} value={`User|${user._id}`}>
             {user.name}
           </Option>
         ))}
         {departments.map(department => (
-          <Option key={`department|${department._id}`} value={`department|${department._id}`}>
+          <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
             {department.departmentName}
           </Option>
         ))}
@@ -285,7 +294,7 @@ const DocumentForm = () => {
     </Form.Item>
   </Col>
   <Col span={12}>
-    <Form.Item name="assignedToUsers" label="Nơi nhận">
+    <Form.Item name="assignedToUsers" label=" Đơn vị nhận">
       <Select
         mode="multiple"
         showSearch // Tùy chọn: thêm tìm kiếm cho ô này nếu muốn
@@ -329,7 +338,7 @@ const DocumentForm = () => {
         </Form.Item>
 
         <Form.Item name="files" label="File đính kèm">
-          <Upload  fileList={fileList} onChange={handleFileChange} beforeUpload={() => false}>
+          <Upload multiple  fileList={fileList} onChange={handleFileChange} beforeUpload={() => false}>
             <Button icon={<UploadOutlined />}>Chọn file</Button>
           </Upload>
         </Form.Item>
