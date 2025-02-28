@@ -48,7 +48,7 @@ const Login = () => {
     return (
         <>
             <Header />
-            <div className="login-container flex justify-center items-center min-h-screen bg-gray-100">
+            <div className="login-container flex justify-center items-center min-h-screen  bg-gray-100">
                 <div className="login-form-wrapper  bg-white border-4 placeholder: border-cyan-800 shadow-lg rounded-lg p-8 w-full max-w-md flex flex-col items-center">
                     {/* Logo (Nằm trên viền của khung) */}
 
@@ -71,9 +71,11 @@ const Login = () => {
                         onFinish={onFinish}
                         layout="vertical"
                         autoComplete="off"
-                        className="w-full"
+                        className="w-full pb-10 "
                     >
-                        <Form.Item
+                        
+                        <Form.Item 
+                
                             name="email"
                             rules={[
                                 { required: true, message: "Vui lòng nhập email!" },
@@ -107,7 +109,7 @@ const Login = () => {
                             <Button
                                 type="primary"
                                 htmlType="submit"
-                                className="w-full bg-cyan-800 hover:bg-cyan-700 border-none rounded-md flex items-center justify-center text-white py-3 text-lg"
+                                className="w-full bg-blue-500 hover:bg-cyan-800 border-none rounded-md flex items-center justify-center text-white py-3 text-lg"
                                 loading={loading}
                                 icon={<LoginOutlined />}
                             >
