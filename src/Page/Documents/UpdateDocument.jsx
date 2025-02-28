@@ -17,6 +17,8 @@ const UpdateDocumentPage = () => {
     const [form] = Form.useForm();
     const [loading, setLoading] = useState(false);
     const [fileList, setFileList] = useState([]);
+    const [existingFiles, setExistingFiles] = useState([]);
+    const [newFiles, setNewFiles] = useState([]);
     const [signers, setSigners] = useState([]);
     // eslint-disable-next-line no-unused-vars
     const [positions, setPositions] = useState([]);
@@ -26,7 +28,7 @@ const UpdateDocumentPage = () => {
     const [nextDocNum, setNextDocNum] = useState(null);
 
     useEffect(() => {
-        const fetchData = async () => {
+        const fetchDataAndDocument = async () => {
             try {
                 const [usersRes, positionsRes, departmentsRes, docVariantsRes] = await Promise.all([
                     getAllUsers(),
@@ -39,55 +41,57 @@ const UpdateDocumentPage = () => {
                 setPositions(positionsRes?.AllPosition || []);
                 setDepartments(departmentsRes?.AllDepartment || []);
                 setDocVariants(docVariantsRes || []);
-            } catch (error) {
-                console.error('Error fetching data:', error);
-                message.error('Không thể tải dữ liệu');
-            }
-        };
 
-        fetchData();
-    }, []);
+                if (documentId) {
+                    const response = await getDocumentById(documentId);
+                    console.log("API Response:", response);
+                    console.log("doc.files:", response.data.files);
+                    console.log("doc.assignedToUsers:", response.data.assignedToUsers);
 
-    useEffect(() => {
-        const fetchDocument = async () => {
-            try {
-                const response = await getDocumentById(documentId);
-                console.log("API Response:", response); // Kiểm tra phản hồi từ API
+                    if (!response || !response.success || !response.data) {
+                        throw new Error("Không tìm thấy tài liệu hoặc dữ liệu không hợp lệ");
+                    }
+                    const doc = response.data;
 
-                if (!response || !response.success || !response.data) {
-                    throw new Error("Không tìm thấy tài liệu hoặc dữ liệu không hợp lệ");
+                    form.setFieldsValue({
+                        docType: doc.docType,
+                        docVariant: doc.docVariant?._id,
+                        year: doc.year,
+                        deadlineDay: doc.deadlineDay ? dayjs(doc.deadlineDay) : null,
+                        docNum: doc.docNum,
+                        docCode: doc.docCode,
+                        signer: doc.signer?._id,
+                        position: doc.position?.positionName,
+                        departments: doc.departments?.[0]?.departmentName,
+                        principalIdea: doc.principalIdea,
+                        numOfPages: doc.numOfPages,
+                        shortDescription: doc.shortDescription,
+                        note: doc.note,
+                        urgency: doc.urgency,
+                        executors: doc.executors?.map(executor => `${executor.executorType}|${executor.executorId}`),
+                        assignedToUsers: doc.assignedToUsers?.map(user => user.userId._id), // Sửa ở đây
+                    });
+
+                    const formattedFiles = (doc.files || []).map((file, index) => {
+                        return {
+                            uid: `existing-${index}`,
+                            name: file.fileName || 'unknown',
+                            status: 'done',
+                            url: file.url || `/uploads/${file.fileId}`,
+                            fileId: file.fileId,
+                        };
+                    });
+
+                    setExistingFiles(formattedFiles);
+                    setFileList(formattedFiles);
                 }
-                const doc = response.data; // Dữ liệu tài liệu nằm trong response.data
-                console.log("Document Data:", doc); 
-
-                // Đặt giá trị vào form
-                form.setFieldsValue({
-                    docVariant: doc.docVariant?._id,
-                    year: doc.year,
-                    deadlineDay: doc.deadlineDay ? dayjs(doc.deadlineDay) : null,
-                    docNum: doc.docNum,
-                    docCode: doc.docCode,
-                    signer: doc.signer?._id,
-                    position: doc.position?.positionName,
-                    departments: doc.departments?.[0]?.departmentName,
-                    principalIdea: doc.principalIdea,
-                    numOfPages: doc.numOfPages,
-                    shortDescription: doc.shortDescription,
-                    note: doc.note,
-                    urgency: doc.urgency,
-                    executors: doc.executors?.map(executor => `${executor.executorType}|${executor.executorId}`),
-                    assignedToUsers: doc.assignedToUsers?.map(user => user.userId),
-                });
-
-                // Cập nhật fileList nếu có file đính kèm
-                setFileList(doc.files || []);
             } catch (error) {
-                console.error("Lỗi khi lấy tài liệu:", error);
+                console.error("Lỗi khi tải dữ liệu:", error);
                 message.error(error.message);
             }
         };
 
-        if (documentId) fetchDocument();
+        fetchDataAndDocument();
     }, [documentId, form]);
 
     const handleSignerChange = (signerId) => {
@@ -100,8 +104,10 @@ const UpdateDocumentPage = () => {
         }
     };
 
-    const handleFileChange = ({ fileList }) => {
-        setFileList(fileList);
+    const handleFileChange = ({ fileList: newFileList }) => {
+        setFileList(newFileList);
+        const newUploadedFiles = newFileList.filter(file => !file.url);
+        setNewFiles(newUploadedFiles);
     };
 
     const handleGetNextDocNum = async () => {
@@ -139,7 +145,7 @@ const UpdateDocumentPage = () => {
                 throw new Error("Thông tin người ký không hợp lệ");
             }
 
-            // Thêm các trường dữ liệu vào formData
+            formData.append('docType', values.docType);
             formData.append('docVariant', values.docVariant);
             formData.append('year', values.year);
             formData.append('deadlineDay', values.deadlineDay?.format("YYYY-MM-DD"));
@@ -154,26 +160,27 @@ const UpdateDocumentPage = () => {
             formData.append('note', values.note);
             formData.append('urgency', values.urgency);
 
-            // Xử lý executors
             const executors = values.executors.map(executor => {
                 const [type, id] = executor.split('|');
                 return { executorId: id, executorType: type };
             });
             formData.append('executors', JSON.stringify(executors));
 
-            // Xử lý assignedToUsers
             const assignedToUsers = values.assignedToUsers.map(userId => ({
                 userId,
                 status: "received",
             }));
             formData.append('assignedToUsers', JSON.stringify(assignedToUsers));
 
-            // Thêm file đính kèm
-            fileList.forEach(file => {
-                formData.append('files', file.originFileObj || file);
+            formData.append('existingFiles', JSON.stringify(existingFiles.map(file => ({
+                fileId: file.fileId,
+                fileName: file.name,
+            }))));
+
+            newFiles.forEach(file => {
+                formData.append('files', file.originFileObj);
             });
 
-            // Gọi API cập nhật tài liệu
             await updateDocument(documentId, formData);
             message.success('Cập nhật tài liệu thành công!');
             navigate("/documents/all");
@@ -190,6 +197,14 @@ const UpdateDocumentPage = () => {
             <h1 className="text-2xl font-semibold text-gray-800 mb-6">Cập nhật văn bản</h1>
             <Form form={form} layout="vertical" onFinish={handleUpdate}>
                 <Row gutter={16}>
+                    <Col span={8}>
+                        <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true }]}>
+                            <Select>
+                                <Option value="sent">Văn bản đi</Option>
+                                <Option value="received">Văn bản đến</Option>
+                            </Select>
+                        </Form.Item>
+                    </Col>
                     <Col span={8}>
                         <Form.Item name="docVariant" label="Loại văn bản">
                             <Select onChange={handleGetNextDocNum}>
@@ -212,27 +227,42 @@ const UpdateDocumentPage = () => {
                         </Form.Item>
                     </Col>
                 </Row>
-
                 <Row gutter={6}>
                     <Col span={8}>
                         <Form.Item name="deadlineDay" label="Hạn xử lý">
                             <DatePicker style={{ width: '100%' }} />
                         </Form.Item>
                     </Col>
-                    <Col span={5} className='flex flex-row items-center justify-normal mx-2'>
-                        <Form.Item name="docNum" label="Số thứ tự">
-                            <InputNumber disabled placeholder="Nhập số thứ tự" min={0} value={nextDocNum} />
+                    <div className="flex items-center gap-2">
+                        <Form.Item
+                            name="docNum"
+                            label="Số thứ tự"
+                            rules={[{ required: true, message: "Vui lòng nhập số thứ tự!" }]}
+                        >
+                            <InputNumber
+                                disabled
+                                placeholder="Tự động"
+                                min={0}
+                                value={nextDocNum}
+                                onChange={(value) => setNextDocNum(value)}
+                                style={{ width: "100px" }}
+                            />
                         </Form.Item>
-                        <p className='mx-2 font-bold'>/</p>
-                    </Col>
-                    <Col span={5} className='flex flex-row items-center right-60 '>
-                        <Form.Item name="docCode" label="Số Ký hiệu văn bản">
-                            <Input placeholder="Số ký hiệu băn bản" />
+                        <span className="font-bold text-lg mx-1">/</span>
+                        <Form.Item
+                            name="docCode"
+                            label="Số Ký hiệu văn bản"
+                            rules={[{ required: true, message: "Vui lòng nhập số ký hiệu!" }]}
+                        >
+                            <Input
+                                placeholder="Số ký hiệu văn bản"
+                                style={{ width: "150px" }}
+                            />
                         </Form.Item>
-                        <Button type="default" onClick={handleGetNextDocNum} className='ml-4'>
+                        <Button type="default" onClick={handleGetNextDocNum} className="ml-2">
                             Lấy số thứ tự tiếp theo
                         </Button>
-                    </Col>
+                    </div>
                 </Row>
                 <Col span={24}>
                     <Form.Item name="shortDescription" label="Trích yếu">
@@ -262,27 +292,40 @@ const UpdateDocumentPage = () => {
                         </Form.Item>
                     </Col>
                 </Row>
-
                 <Row gutter={16}>
                     <Col span={12}>
-                        <Form.Item name="executors" label="Đơn vị tham mưu văn bản">
-                            <Select mode="multiple">
+                        <Form.Item name="executors" label="Đơn vị chủ trì">
+                            <Select
+                                mode="multiple"
+                                showSearch
+                                placeholder="Tìm kiếm theo tên hoặc phòng ban"
+                                filterOption={(input, option) =>
+                                    option.children.toLowerCase().includes(input.toLowerCase())
+                                }
+                            >
                                 {users.map(user => (
                                     <Option key={`User|${user._id}`} value={`User|${user._id}`}>
-                                        {`User: ${user.name}`}
+                                        {user.name}
                                     </Option>
                                 ))}
                                 {departments.map(department => (
                                     <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                                        {`Department: ${department.departmentName}`}
+                                        {department.departmentName}
                                     </Option>
                                 ))}
                             </Select>
                         </Form.Item>
                     </Col>
                     <Col span={12}>
-                        <Form.Item name="assignedToUsers" label="Người được giao">
-                            <Select mode="multiple">
+                        <Form.Item name="assignedToUsers" label="Đơn vị nhận">
+                            <Select
+                                mode="multiple"
+                                showSearch
+                                placeholder="Tìm kiếm theo tên"
+                                filterOption={(input, option) =>
+                                    option.children.toLowerCase().includes(input.toLowerCase())
+                                }
+                            >
                                 {users.map(user => (
                                     <Option key={user._id} value={user._id}>
                                         {user.name}
@@ -307,17 +350,14 @@ const UpdateDocumentPage = () => {
                         </Select>
                     </Form.Item>
                 </div>
-
                 <Form.Item name="note" label="Ghi chú">
                     <Input.TextArea rows={4} />
                 </Form.Item>
-
                 <Form.Item name="files" label="File đính kèm">
-                    <Upload fileList={fileList} onChange={handleFileChange} beforeUpload={() => false}>
+                    <Upload multiple fileList={fileList} onChange={handleFileChange} beforeUpload={() => false}>
                         <Button icon={<UploadOutlined />}>Chọn file</Button>
                     </Upload>
                 </Form.Item>
-
                 <Button type="primary" htmlType="submit" loading={loading}>
                     Cập nhật
                 </Button>

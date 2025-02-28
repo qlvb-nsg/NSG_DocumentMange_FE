@@ -402,7 +402,8 @@ const DocumentList = () => {
                 <p><strong>📌 Người gửi:</strong> {selectedDocument.sentBy?.name || "Không có"}</p>
                 <p><strong>✍️ Người ký:</strong> {selectedDocument.signer?.name || "Không có"}</p>
                 <p><strong>🏢 Phòng ban:</strong> {selectedDocument.departments.map((dept) => dept.departmentName).join(", ")}</p>
-                <p><strong>👥 Người thực hiện:</strong> {selectedDocument.executors.map((exec) => findExecutorName(exec.executorId)).join(", ")}</p>
+                <p><strong>👥 dơn vị chủ trì:</strong> {selectedDocument.executors.map((exec) => findExecutorName(exec.executorId)).join(", ")}</p>
+                <p><strong>👥 Người nhận:</strong> {selectedDocument.assignedToUsers.map((exec) => findExecutorName(exec.userId._id)).join(", ")}</p>
               </Card>
 
               <Card className="p-4 border border-gray-200 rounded-lg">

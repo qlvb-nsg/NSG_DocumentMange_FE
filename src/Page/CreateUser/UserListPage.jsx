@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { Table, message, Typography, Spin } from "antd";
+import { Form,Button, Table, message, Typography, Spin } from "antd";
 import { getAllUsers } from "../../api/auth"; // Import API
+import { Link } from "react-router-dom";
 
 const { Title } = Typography;
 
@@ -68,7 +69,24 @@ const UserListPage = () => {
       <Title level={3} style={{ textAlign: "center", color: "#2C3E50" }}>
         Danh Sách Người Dùng
       </Title>
-
+      <Form.Item>
+                <Link to="/CreateUser">
+                  <Button
+                  type="primary"
+     
+                    style={{
+                      width: '20%',
+                      borderColor: '#2C3E50',
+                      borderRadius: '6px',
+                      padding: '12px 0',
+                      fontSize: '16px',
+                      fontWeight: '600',
+                    }}
+                  >
+                   Tạo tài khoản
+                  </Button>
+                </Link>
+              </Form.Item>
       {loading ? (
         <div style={{ textAlign: "center", marginTop: "20px" }}>
           <Spin size="large" />

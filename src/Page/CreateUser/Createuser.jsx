@@ -3,7 +3,7 @@ import { Form, Input, Button, message, Select, Spin, Row, Col, Typography, Divid
 import { createUser } from '../../api/auth';  
 import { getAllPositions } from '../../api/PositionAPI';
 import { getAllDepartments } from '../../api/DepartmentAPI';
-import { Link } from "react-router-dom";
+
 
 const { Title } = Typography;
 
@@ -188,24 +188,7 @@ const CreateUserPage = () => {
                   Tạo Người Dùng
                 </Button>
               </Form.Item>
-              <Form.Item>
-                <Link to="/Listusers">
-                  <Button
-                    type="default"
-                    style={{
-                      width: '100%',
-                      borderColor: '#2C3E50',
-                      borderRadius: '6px',
-                      padding: '12px 0',
-                      fontSize: '16px',
-                      fontWeight: '600',
-                      color: '#2C3E50'
-                    }}
-                  >
-                    Danh Sách Các User
-                  </Button>
-                </Link>
-              </Form.Item>
+             
             </Form>
           </div>
         </Col>
