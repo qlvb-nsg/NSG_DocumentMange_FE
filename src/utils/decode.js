@@ -7,7 +7,7 @@ export const isAdmin = () => {
 
   try {
     const decodedToken = jwtDecode(token); 
-    return decodedToken.role === 'admin';
+    return decodedToken.role === 'admin' || decodedToken.role === 'manager';
   // eslint-disable-next-line no-unused-vars
   } catch (error) {
     return false;

@@ -1,24 +1,49 @@
 import { useState, useEffect } from "react";
-import { Form,Button, Table, message, Typography, Spin } from "antd";
-import { getAllUsers } from "../../api/auth"; // Import API
+import { Select, Form, Button, Table, message, Typography, Spin, Modal, Input } from "antd";
+import { getAllUsers, updateUserInfo, deleteUser } from "../../api/auth";
 import { Link } from "react-router-dom";
+import Cookies from "js-cookie";
+import { jwtDecode } from "jwt-decode";
 
 const { Title } = Typography;
 
 const UserListPage = () => {
-  const [users, setUsers] = useState([]); // State lưu danh sách người dùng
-  const [loading, setLoading] = useState(true); // State hiển thị loading
+  const [users, setUsers] = useState([]); // Danh sách người dùng
+  const [loading, setLoading] = useState(true); // Trạng thái loading
+  const [isModalVisible, setIsModalVisible] = useState(false); // Hiển thị modal
+  const [selectedUser, setSelectedUser] = useState(null); // Người dùng được chọn để chỉnh sửa
+  const [form] = Form.useForm(); // Form instance
+  const [currentUserRole, setCurrentUserRole] = useState(""); // Role của user hiện tại
 
-  // Gọi API lấy danh sách người dùng
+  // Danh sách vai trò
+  const roles = [
+    { _id: "manager", name: "Manager" },
+    { _id: "staff", name: "Staff" },
+  ];
+
+  // Lấy role của user từ token
+  useEffect(() => {
+    const token = Cookies.get("accessToken");
+    if (token) {
+      try {
+        const decodedToken = jwtDecode(token);
+        setCurrentUserRole(decodedToken.role || "");
+      } catch (error) {
+        console.error("Lỗi khi decode token:", error);
+        setCurrentUserRole("");
+      }
+    }
+  }, []);
+
+  // Lấy danh sách người dùng từ API
   useEffect(() => {
     const fetchUsers = async () => {
       try {
         const response = await getAllUsers();
-        console.log("User List:", response); 
-        setUsers(response.users || []); // Cập nhật danh sách nếu API trả về đúng định dạng
+        setUsers(response.users || []);
       } catch (error) {
         message.error("Lỗi khi tải danh sách người dùng!");
-        console.error("Error fetching users:", error);
+        console.error("Lỗi lấy dữ liệu người dùng:", error);
       } finally {
         setLoading(false);
       }
@@ -27,7 +52,76 @@ const UserListPage = () => {
     fetchUsers();
   }, []);
 
-  // Cấu hình cột hiển thị trong bảng
+  // Xóa người dùng
+  const handleDelete = async (userId) => {
+    Modal.confirm({
+      title: "Bạn có chắc chắn muốn xóa người dùng này?",
+      okText: "Xóa",
+      cancelText: "Hủy",
+      okType: "danger",
+      onOk: async () => {
+        try {
+          const response = await deleteUser(userId);
+          if (response.success) {
+            setUsers(users.filter((user) => user._id !== userId)); // Cập nhật UI
+            message.success("Xóa người dùng thành công!");
+          } else {
+            message.error(response.message || "Lỗi khi xóa người dùng!");
+          }
+        } catch (error) {
+          message.error("Lỗi khi xóa người dùng!");
+          console.error("Lỗi khi xóa:", error);
+        }
+      },
+    });
+  };
+
+  // Mở modal chỉnh sửa
+  const handleEdit = (user) => {
+    setSelectedUser(user);
+    form.setFieldsValue({
+      name: user.name,
+      email: user.email,
+      mobile: user.mobile,
+      role: user.role,
+    });
+    setIsModalVisible(true);
+  };
+
+  // Cập nhật thông tin người dùng
+  const handleUpdate = async (values) => {
+    if (!selectedUser) return;
+    try {
+      const updatedData = {
+        name: values.name,
+        email: values.email,
+        mobile: values.mobile,
+        role: values.role,
+      };
+      const response = await updateUserInfo(selectedUser._id, updatedData);
+      if (response.success) {
+        setUsers(
+          users.map((user) =>
+            user._id === selectedUser._id ? { ...user, ...updatedData } : user
+          )
+        );
+        message.success("Cập nhật thông tin người dùng thành công!");
+        setIsModalVisible(false);
+        form.resetFields();
+      } else {
+        message.error(response.message || "Lỗi khi cập nhật thông tin người dùng!");
+      }
+    } catch (error) {
+      message.error("Lỗi khi cập nhật thông tin người dùng!");
+      console.error("Lỗi khi cập nhật:", error);
+    }
+  };
+  // Kiểm tra quyền chỉnh sửa/xóa
+  const hasPermission = () => {
+    return currentUserRole === "admin" || currentUserRole === "manager";
+  };
+
+  // Cấu hình bảng
   const columns = [
     {
       title: "Tên Người Dùng",
@@ -38,6 +132,7 @@ const UserListPage = () => {
       title: "Email",
       dataIndex: "email",
       key: "email",
+      render: (email) => email || "Chưa có",
     },
     {
       title: "Số Điện Thoại",
@@ -45,61 +140,76 @@ const UserListPage = () => {
       key: "mobile",
     },
     {
-      title: "Vị Trí",
-      dataIndex: ["position", "positionName"], // Nếu API có populate vị trí
-      key: "position",
-      render: (position) => (position ? position : "Chưa có"),
-    },
-    {
-      title: "Phòng Ban",
-      dataIndex: ["department", "departmentName"], // Nếu API có populate phòng ban
-      key: "department",
-      render: (department) => (department ? department : "Chưa có"),
-    },
-    {
       title: "Vai Trò",
       dataIndex: "role",
       key: "role",
-      render: (role) => (role ? role : "Chưa có"),
+      render: (role) => role || "Chưa có",
+    },
+    {
+      title: "Hành Động",
+      key: "action",
+      render: (_, record) =>
+        hasPermission() && (
+          <>
+            <Button type="link" onClick={() => handleEdit(record)}>Sửa</Button>
+            <Button type="link" danger onClick={() => handleDelete(record._id)}>Xóa</Button>
+          </>
+        ),
     },
   ];
 
   return (
-    <div style={{ padding: "20px", backgroundColor: "#f9f9f9", minHeight: "100vh" }}>
+    <div style={{ padding: 20, backgroundColor: "#f9f9f9", minHeight: "100vh" }}>
       <Title level={3} style={{ textAlign: "center", color: "#2C3E50" }}>
         Danh Sách Người Dùng
       </Title>
       <Form.Item>
-                <Link to="/CreateUser">
-                  <Button
-                  type="primary"
-     
-                    style={{
-                      width: '20%',
-                      borderColor: '#2C3E50',
-                      borderRadius: '6px',
-                      padding: '12px 0',
-                      fontSize: '16px',
-                      fontWeight: '600',
-                    }}
-                  >
-                   Tạo tài khoản
-                  </Button>
-                </Link>
-              </Form.Item>
+        <Link to="/CreateUser">
+          <Button type="primary" style={{ width: "20%", borderRadius: 6 }}>
+            Tạo tài khoản
+          </Button>
+        </Link>
+      </Form.Item>
       {loading ? (
-        <div style={{ textAlign: "center", marginTop: "20px" }}>
+        <div style={{ textAlign: "center", marginTop: 20 }}>
           <Spin size="large" />
         </div>
       ) : (
-        <Table
-          columns={columns}
-          dataSource={users}
-          rowKey="_id" // Đảm bảo mỗi hàng có key duy nhất
-          bordered
-          pagination={{ pageSize: 5 }}
-        />
+        <Table columns={columns} dataSource={users} rowKey="_id" bordered pagination={{ pageSize: 5 }} />
       )}
+
+      {/* Modal chỉnh sửa */}
+      <Modal
+        title="Chỉnh sửa thông tin"
+        open={isModalVisible}
+        onCancel={() => setIsModalVisible(false)}
+        footer={null}
+      >
+        <Form form={form} onFinish={handleUpdate} layout="vertical">
+          <Form.Item name="name" label="Tên" rules={[{ required: true, message: "Vui lòng nhập tên!" }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="email" label="Email">
+            <Input disabled />
+          </Form.Item>
+          <Form.Item name="mobile" label="Số Điện Thoại">
+            <Input />
+          </Form.Item>
+          <Form.Item name="role" label="Vai Trò" rules={[{ required: true, message: "Vui lòng chọn vai trò!" }]}>
+            <Select placeholder="Chọn vai trò">
+              {roles.map((role) => (
+                <Select.Option key={role._id} value={role._id}>
+                  {role.name}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item>
+            <Button type="primary" htmlType="submit">Cập nhật</Button>
+            <Button style={{ marginLeft: 8 }} onClick={() => setIsModalVisible(false)}>Hủy</Button>
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 };

@@ -81,14 +81,24 @@ export const getUserInfo = async (userId) => {
     throw error;
   }
 };
+
 // Cập nhật thông tin người dùng
-export const updateUserInfo = async (userId) => {
+export const updateUserInfo = async (userId, updatedData) => {
   try {
-    const response = await axiosInstance.post(`/authen/update/${userId}`);
-    return response.data;
+      const response = await axiosInstance.post(`/authen/update/${userId}`, updatedData);
+      return response.data;
   } catch (error) {
-    console.error('Error updating user info:', error);
-    throw error;
+      console.error('Error updating user info:', error);
+      throw error.response?.data?.message || 'Failed to update user info';
   }
 };
 
+export const deleteUser = async (userId) => {
+  try {
+      const response = await axiosInstance.delete(`/authen/delete/${userId}`);
+      return response.data;
+  } catch (error) {
+      console.error("Error deleting user:", error.response?.data || error.message);
+      throw error;
+  }
+};
