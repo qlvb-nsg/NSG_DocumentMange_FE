@@ -188,28 +188,50 @@ const DocumentForm = () => {
 
         </Row>
 
-        <Row gutter={6}>
-          <Col span={8}>
-            <Form.Item name="deadlineDay" label="Hạn xử lý" rules={[{ required: true }]}>
-              <DatePicker style={{ width: '100%' }} />
-            </Form.Item>
-          </Col>
-          <Col span={5} className='flex flex-row items-center justify-normal mx-2'>
-            <Form.Item name="docNum" label="Số thứ tự" rules={[{ required: true }]}>
-              <InputNumber disabled placeholder="Nhập số thứ tự hoặc lấy tự động" min={0} value={nextDocNum} onChange={(e) => setNextDocNum(e.target.value)} />
-            </Form.Item>
-            <p className='mx-2 font-bold'>/</p>
-          </Col>
-          <Col span={5 } className='flex flex-row items-center right-60 '>
-            <Form.Item name="docCode" label="Số Ký hiệu văn bản" rules={[{ required: true }]}>
-              <Input placeholder="Số ký hiệu băn bản" />
-            </Form.Item>
-            <Button type="default" onClick={handleGetNextDocNum} className='ml-4'>Lấy số thứ tự tiếp theo</Button>
-          </Col>
-        </Row>
+        <Row gutter={16} align="middle">
+  <Col span={8}>
+    <Form.Item name="deadlineDay" label="Hạn xử lý" rules={[{ required: true, message: "Vui lòng chọn hạn xử lý!" }]}>
+      <DatePicker style={{ width: "100%" }} />
+    </Form.Item>
+  </Col>
+  <Row gutter={16} align="middle">
+  <Col span={16}> {/* Gộp tất cả vào một Col */}
+    <div className="flex items-center gap-2"> {/* Dùng gap thay vì mặc định */}
+      <Form.Item
+        name="docNum"
+        label="Số thứ tự"
+        rules={[{ required: true, message: "Vui lòng nhập số thứ tự!" }]}
+      >
+        <InputNumber
+          disabled
+          placeholder="Tự động"
+          min={0}
+          value={nextDocNum}
+          onChange={(value) => setNextDocNum(value)}
+          style={{ width: "100px" }} 
+        />
+      </Form.Item>
+      <span className="font-bold text-lg mx-1">/</span> {/* Giảm khoảng cách */}
+      <Form.Item
+        name="docCode"
+        label="Số Ký hiệu văn bản"
+        rules={[{ required: true, message: "Vui lòng nhập số ký hiệu!" }]}
+      >
+        <Input
+          placeholder="Số ký hiệu văn bản"
+          style={{ width: "150px" }} 
+        />
+      </Form.Item>
+      <Button type="default" onClick={handleGetNextDocNum} className="ml-2">
+        Lấy số thứ tự tiếp theo
+      </Button>
+    </div>
+  </Col>
+</Row>
+</Row>
         <Col span={24}>
             <Form.Item name="shortDescription" label="Trích yếu">
-              <Input.TextArea rows={20} />
+              <Input.TextArea rows={5} />
             </Form.Item>
           </Col>
         <Row gutter={12}>
@@ -239,34 +261,48 @@ const DocumentForm = () => {
         </Row>
 
         <Row gutter={16}>
-          <Col span={12}>
-            <Form.Item name="executors" label="Đơn vị tham mưu văn bản">
-              <Select mode="multiple">
-                {users.map(user => (
-                  <Option key={`User|${user._id}`} value={`User|${user._id}`}>
-                    {`User: ${user.name}`}
-                  </Option>
-                ))}
-                {departments.map(department => (
-                  <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                    {`Department: ${department.departmentName}`}
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item name="assignedToUsers" label="Người được giao">
-              <Select mode="multiple">
-                {users.map(user => (
-                  <Option key={user._id} value={user._id}>
-                    {user.name}
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-          </Col>
-        </Row>
+  <Col span={12}>
+    <Form.Item name="executors" label="Nơi nhận hoặc đơn vị nhận ">
+      <Select
+        mode="multiple"
+        showSearch // Bật tìm kiếm
+        placeholder="Tìm kiếm theo tên hoặc phòng ban"
+        filterOption={(input, option) =>
+          option.children.toLowerCase().includes(input.toLowerCase()) // Lọc theo tên hiển thị
+        }
+      >
+        {users.map(user => (
+          <Option key={`user|${user._id}`} value={`user|${user._id}`}>
+            {user.name}
+          </Option>
+        ))}
+        {departments.map(department => (
+          <Option key={`department|${department._id}`} value={`department|${department._id}`}>
+            {department.departmentName}
+          </Option>
+        ))}
+      </Select>
+    </Form.Item>
+  </Col>
+  <Col span={12}>
+    <Form.Item name="assignedToUsers" label="Nơi nhận">
+      <Select
+        mode="multiple"
+        showSearch // Tùy chọn: thêm tìm kiếm cho ô này nếu muốn
+        placeholder="Tìm kiếm theo tên  "
+        filterOption={(input, option) =>
+          option.children.toLowerCase().includes(input.toLowerCase()) // Lọc theo tên
+        }
+      >
+        {users.map(user => (
+          <Option key={user._id} value={user._id}>
+            {user.name}
+          </Option>
+        ))}
+      </Select>
+    </Form.Item>
+  </Col>
+</Row>
         <div className="flex flex-wrap gap-4">
   {/* Ý kiến bút phê */}
   <Form.Item className="w-1/5" name="principalIdea" label="Ý kiến bút phê chỉ của lãnh đạo">
@@ -293,7 +329,7 @@ const DocumentForm = () => {
         </Form.Item>
 
         <Form.Item name="files" label="File đính kèm">
-          <Upload fileList={fileList} onChange={handleFileChange} beforeUpload={() => false}>
+          <Upload  fileList={fileList} onChange={handleFileChange} beforeUpload={() => false}>
             <Button icon={<UploadOutlined />}>Chọn file</Button>
           </Upload>
         </Form.Item>
