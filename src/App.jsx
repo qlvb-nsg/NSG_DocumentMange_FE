@@ -16,6 +16,10 @@ import Dashboard from "./Page/Dashboard/Dashboard";
 import CreateDocument from "./Page/Documents/CreateDocument";
 import AllDocuments from "./Page/Documents/AllDocuments";
 import UpdateDocumentPage from "./Page/Documents/UpdateDocument";
+//reply
+ import AllRepliedDoc from "./Page/Reply/getAllRepliedDoc";
+ import Replylist from "./Page/Reply/replyDoc";
+ import EditRepliedDoc from "./Page/Reply/EditRepliedDoc";
 
 // DocVariant
 import DocVariantPage from "./Page/DocVariant/DocVariantPage"
@@ -85,6 +89,10 @@ function App() {
 
 
           <Route path="members" element={<Members />} />
+
+          <Route path="replyDoc" element={<Replylist />} />
+          <Route path="getAllRepliedDoc" element={<AllRepliedDoc />} />
+          <Route path="/repliedDocs/edit/:id" element={<EditRepliedDoc />} />
 
           <Route element={<ProtectedRoute />}>
           <Route path="DepartmentForm" element={<DepartmentForm />} />

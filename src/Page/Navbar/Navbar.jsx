@@ -39,7 +39,18 @@ function Sidebar() {
       children: [
     
         { key: "/documents/all", label: <Link to="/documents/all">Tất cả văn bản </Link> },
-        { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
+        
+      ],
+    },
+    {
+      key: "/reply",
+      icon: <FileTextOutlined />,
+      label: "trả lời văn bản", 
+      children: [
+    
+        { key: "/replyDoc", label: <Link to="/replyDoc">Trình ký văn bản </Link> },
+        { key: "/getAllRepliedDoc", label: <Link to="/getAllRepliedDoc">Tất cả trình ký </Link> },
+        
       ],
     },
     {
@@ -57,6 +68,7 @@ function Sidebar() {
         { key: "/MenberManager/Position", label: <Link to="/Position">Quản lý Chức vụ</Link> },
         { key: "/MenberManager/Listusers", label: <Link to="/Listusers">Quản lý người dùng </Link> },
         { key: "/MenberManager/DocVariantPage", label: <Link to="/DocVariantPage">Quản lý loại văn bản </Link> },
+        { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
       ],
     }] : []),
   ];
