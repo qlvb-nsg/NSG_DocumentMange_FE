@@ -69,7 +69,8 @@ const UpdateDocumentPage = () => {
                         note: doc.note,
                         urgency: doc.urgency,
                         executors: doc.executors?.map(executor => `${executor.executorType}|${executor.executorId}`),
-                        assignedToUsers: doc.assignedToUsers?.map(user => user.userId._id), // Sửa ở đây
+                        assignedToUsers: doc.assignedToUsers?.map(user => user.userId._id), 
+                        createAt: doc.createAt ? dayjs(doc.createAt) : null,
                     });
 
                     const formattedFiles = (doc.files || []).map((file, index) => {
@@ -136,62 +137,62 @@ const UpdateDocumentPage = () => {
     const handleUpdate = async (values) => {
         setLoading(true);
         try {
-            const formData = new FormData();
-            const selectedSigner = signers.find(signer => signer._id === values.signer);
-            const positionId = selectedSigner?.position?._id;
-            const departmentId = selectedSigner?.department?._id;
-
-            if (!positionId || !departmentId) {
-                throw new Error("Thông tin người ký không hợp lệ");
-            }
-
-            formData.append('docType', values.docType);
-            formData.append('docVariant', values.docVariant);
-            formData.append('year', values.year);
-            formData.append('deadlineDay', values.deadlineDay?.format("YYYY-MM-DD"));
-            formData.append('docNum', nextDocNum || values.docNum);
-            formData.append('docCode', values.docCode);
-            formData.append('signer', values.signer);
-            formData.append('position', positionId);
-            formData.append('departments', JSON.stringify([departmentId]));
-            formData.append('principalIdea', values.principalIdea);
-            formData.append('numOfPages', values.numOfPages);
-            formData.append('shortDescription', values.shortDescription);
-            formData.append('note', values.note);
-            formData.append('urgency', values.urgency);
-
-            const executors = values.executors.map(executor => {
-                const [type, id] = executor.split('|');
-                return { executorId: id, executorType: type };
-            });
-            formData.append('executors', JSON.stringify(executors));
-
-            const assignedToUsers = values.assignedToUsers.map(userId => ({
-                userId,
-                status: "received",
-            }));
-            formData.append('assignedToUsers', JSON.stringify(assignedToUsers));
-
-            formData.append('existingFiles', JSON.stringify(existingFiles.map(file => ({
-                fileId: file.fileId,
-                fileName: file.name,
-            }))));
-
-            newFiles.forEach(file => {
-                formData.append('files', file.originFileObj);
-            });
-
-            await updateDocument(documentId, formData);
-            message.success('Cập nhật tài liệu thành công!');
-            navigate("/documents/all");
+          const formData = new FormData();
+          const selectedSigner = signers.find(signer => signer._id === values.signer);
+          const positionId = selectedSigner?.position?._id;
+          const departmentId = selectedSigner?.department?._id;
+      
+          if (!positionId || !departmentId) {
+            throw new Error("Thông tin người ký không hợp lệ");
+          }
+      
+          formData.append('docType', values.docType);
+          formData.append('docVariant', values.docVariant);
+          formData.append('year', values.year);
+          formData.append('deadlineDay', values.deadlineDay?.format("YYYY-MM-DD"));
+          formData.append('docNum', nextDocNum || values.docNum);
+          formData.append('docCode', values.docCode);
+          formData.append('signer', values.signer);
+          formData.append('position', positionId);
+          formData.append('departments', departmentId); // Send as single ID, not stringified
+          formData.append('principalIdea', values.principalIdea);
+          formData.append('numOfPages', values.numOfPages);
+          formData.append('shortDescription', values.shortDescription);
+          formData.append('note', values.note);
+          formData.append('urgency', values.urgency);
+          formData.append('createAt', values.createAt?.format("YYYY-MM-DD"));
+      
+          const executors = values.executors.map(executor => {
+            const [type, id] = executor.split('|');
+            return { executorId: id, executorType: type };
+          });
+          formData.append('executors', JSON.stringify(executors));
+      
+          const assignedToUsers = values.assignedToUsers.map(userId => ({
+            userId,
+            status: "received",
+          }));
+          formData.append('assignedToUsers', JSON.stringify(assignedToUsers));
+      
+          formData.append('existingFiles', JSON.stringify(existingFiles.map(file => ({
+            fileId: file.fileId,
+            fileName: file.name,
+          }))));
+      
+          newFiles.forEach(file => {
+            formData.append('files', file.originFileObj);
+          });
+      
+          await updateDocument(documentId, formData);
+          message.success('Cập nhật tài liệu thành công!');
+          navigate("/documents/all");
         } catch (error) {
-            console.error('Error updating document:', error);
-            message.error(`Lỗi khi cập nhật tài liệu: ${error.message}`);
+          console.error('Error updating document:', error);
+          message.error(`Lỗi khi cập nhật tài liệu: ${error.message}`);
         } finally {
-            setLoading(false);
+          setLoading(false);
         }
-    };
-
+      };
     return (
         <>
             <h1 className="text-2xl font-semibold text-gray-800 mb-6">Cập nhật văn bản</h1>
@@ -228,6 +229,11 @@ const UpdateDocumentPage = () => {
                     </Col>
                 </Row>
                 <Row gutter={6}>
+                <Col span={8}>
+            <Form.Item name="createAt" label="Ngày văn bản" rules={[{ required: true, message: "Vui lòng chọn ngày văn bản!" }]}>
+              <DatePicker style={{ width: "100%" }} />
+            </Form.Item>
+          </Col>
                     <Col span={8}>
                         <Form.Item name="deadlineDay" label="Hạn xử lý">
                             <DatePicker style={{ width: '100%' }} />
@@ -240,7 +246,7 @@ const UpdateDocumentPage = () => {
                             rules={[{ required: true, message: "Vui lòng nhập số thứ tự!" }]}
                         >
                             <InputNumber
-                                disabled
+                                
                                 placeholder="Tự động"
                                 min={0}
                                 value={nextDocNum}
@@ -266,7 +272,7 @@ const UpdateDocumentPage = () => {
                 </Row>
                 <Col span={24}>
                     <Form.Item name="shortDescription" label="Trích yếu">
-                        <Input.TextArea rows={20} />
+                        <Input.TextArea rows={3} />
                     </Form.Item>
                 </Col>
                 <Row gutter={12}>
@@ -294,27 +300,27 @@ const UpdateDocumentPage = () => {
                 </Row>
                 <Row gutter={16}>
                     <Col span={12}>
-                        <Form.Item name="executors" label="Đơn vị chủ trì">
-                            <Select
-                                mode="multiple"
-                                showSearch
-                                placeholder="Tìm kiếm theo tên hoặc phòng ban"
-                                filterOption={(input, option) =>
-                                    option.children.toLowerCase().includes(input.toLowerCase())
-                                }
-                            >
-                                {users.map(user => (
-                                    <Option key={`User|${user._id}`} value={`User|${user._id}`}>
-                                        {user.name}
-                                    </Option>
-                                ))}
-                                {departments.map(department => (
-                                    <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                                        {department.departmentName}
-                                    </Option>
-                                ))}
-                            </Select>
-                        </Form.Item>
+                    <Form.Item name="executors" label="Đơn vị nhận">
+  <Select
+    mode="multiple"
+    showSearch
+    placeholder="Tìm kiếm theo tên hoặc phòng ban"
+    filterOption={(input, option) =>
+      option?.children?.toLowerCase().includes(input.toLowerCase())
+    }
+  >
+    {users.map(user => (
+      <Option key={`User|${user._id}`} value={`User|${user._id}`}>
+        {user.name}
+      </Option>
+    ))}
+    {departments.map(department => (
+      <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
+        {department.departmentName}
+      </Option>
+    ))}
+  </Select>
+</Form.Item>
                     </Col>
                     <Col span={12}>
                         <Form.Item name="assignedToUsers" label="Đơn vị nhận">
