@@ -68,7 +68,7 @@ const RepliedDocList = () => {
     setLoading(true);
     try {
       let response;
-      if (userRole === "manager") {
+      if (userRole === "manager" || userRole === "admin") {
         response = await fetchAllRepliedDocs(currentPage, pageSize);
       } else {
         response = await fetchRepliedDocsByUserId(userId, currentPage, pageSize);
@@ -174,22 +174,26 @@ const RepliedDocList = () => {
       key: "action",
       render: (text, record) => (
         <div className="flex gap-2">
-          <Button size="small" type="primary" onClick={() => handleViewDetail(record)}>
-            Xem chi tiết
-          </Button>
-          {(userRole === "admin" || userRole === "manager" || record.replyBy === userId) && (
+          {userRole === "staff" && (
             <>
-              <Button size="small" onClick={() => navigate(`/repliedDocs/edit/${record._id}`)}>
-                Sửa
+              <Button size="small" type="primary" onClick={() => handleViewDetail(record)}>
+                Xem chi tiết
               </Button>
-              <Popconfirm title="Bạn chắc chắn muốn xóa?" onConfirm={() => handleDelete(record._id)}>
-                <Button size="small" danger>
-                  Xóa
-                </Button>
-              </Popconfirm>
+              {(record.replyBy === userId) && (
+                <>
+                  <Button size="small" onClick={() => navigate(`/repliedDocs/edit/${record._id}`)}>
+                    Sửa
+                  </Button>
+                  <Popconfirm title="Bạn chắc chắn muốn xóa?" onConfirm={() => handleDelete(record._id)}>
+                    <Button size="small" danger>
+                      Xóa
+                    </Button>
+                  </Popconfirm>
+                </>
+              )}
             </>
           )}
-          {userRole === "manager" && record.status === "pending" && (
+          {(userRole === "manager" || userRole === "admin") && record.status === "pending" && (
             <>
               <Button size="small" type="primary" onClick={() => handleUpdateStatus(record._id, "approve")}>
                 Duyệt
