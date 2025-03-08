@@ -16,10 +16,10 @@ const DocumentList = () => {
   const [totalDocuments, setTotalDocuments] = useState(0);
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [filterType, setFilterType] = useState("received"); // Mặc định là "received" cho staff
+  const [filterType, setFilterType] = useState("received");
   const [selectedDocument, setSelectedDocument] = useState(null); 
   const [isModalVisible, setIsModalVisible] = useState(false); 
-  const [userRole, setUserRole] = useState(null); // Lưu vai trò người dùng
+  const [userRole, setUserRole] = useState(null);
   const navigate = useNavigate();
 
   const [filters, setFilters] = useState({
@@ -35,9 +35,8 @@ const DocumentList = () => {
   const pageSize = 10;
 
   useEffect(() => {
-    fetchUserRole(); // Lấy vai trò người dùng khi component mount
+    fetchUserRole();
     fetchDocuments(currentPage);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, filterType]);
 
   useEffect(() => {
@@ -45,12 +44,11 @@ const DocumentList = () => {
     fetchDepartments();
   }, [currentPage, filterType, filters]);
 
-  // Lấy vai trò người dùng từ token
   const fetchUserRole = () => {
     const accessToken = Cookies.get("accessToken");
     if (accessToken) {
       const decodedToken = jwtDecode(accessToken);
-      setUserRole(decodedToken.role); // Giả sử role nằm trong token
+      setUserRole(decodedToken.role);
     }
   };
 
@@ -62,7 +60,7 @@ const DocumentList = () => {
     try {
       const result = await deleteDocument(documentId);
       message.success(result.message || "Xóa tài liệu thành công!");
-      fetchDocuments(currentPage); // Cập nhật lại danh sách sau khi xóa
+      fetchDocuments(currentPage);
     // eslint-disable-next-line no-unused-vars
     } catch (error) {
       message.error("Không thể xóa tài liệu!");
@@ -88,13 +86,9 @@ const DocumentList = () => {
       }
 
       let response;
-
-      // Logic lọc dữ liệu theo vai trò
       if (role === "staff") {
-        // Staff chỉ được xem văn bản đến
         response = await getDocumentsByUserAndType(userId, "received", page, pageSize, filters);
       } else {
-        // Admin và Manager có thể xem theo filterType
         if (filterType === "all") {
           response = await getAllDocuments(page, pageSize, userId, filters);
         } else if (filterType === "sent") {
@@ -175,6 +169,10 @@ const DocumentList = () => {
 
   const handleEdit = (documentId) => {
     navigate(`/documents/edit/${documentId}`);
+  };
+
+  const handleReply = (documentId) => {
+    navigate(`/replyDoc`, { state: { documentId } }); // Chuyển hướng với documentId
   };
 
   const columns = [
@@ -262,7 +260,7 @@ const DocumentList = () => {
       title: "Thao tác",
       key: "action",
       render: (text, record) => (
-        <span>
+        <span className="flex gap-2">
           <Button type="primary" size="small" onClick={() => handleRowClick(record)}>
             Xem chi tiết
           </Button>
@@ -277,12 +275,15 @@ const DocumentList = () => {
                 okText="Có"
                 cancelText="Không"
               >
-                <Button type="danger" size="small" className="ml-2">
+                <Button type="danger" size="small">
                   Xóa
                 </Button>
               </Popconfirm>
             </>
           )}
+          <Button type="default" size="small" onClick={() => handleReply(record._id)}>
+            Trình ký văn bản
+          </Button>
         </span>
       ),
     },
@@ -291,7 +292,6 @@ const DocumentList = () => {
   return (
     <div className="p-4">
       <h2 className="text-xl font-bold mb-4">Danh sách tài liệu</h2>
-      {/* Form tìm kiếm và bộ lọc */}
       <div className="mb-4">
         <Input
           placeholder="Số ký hiệu"
@@ -341,7 +341,6 @@ const DocumentList = () => {
         </Button>
       </div>
 
-      {/* Chỉ hiển thị Radio.Group nếu không phải staff */}
       {userRole !== "staff" && (
         <div className="mb-4">
           <Radio.Group value={filterType} onChange={(e) => setFilterType(e.target.value)}>
@@ -373,7 +372,6 @@ const DocumentList = () => {
         </>
       )}
 
-      {/* Modal hiển thị chi tiết văn bản */}
       <Modal
         title={<span className="text-xl font-bold text-gray-700">📄 Chi tiết văn bản</span>}
         open={isModalVisible}

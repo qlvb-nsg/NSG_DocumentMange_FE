@@ -71,6 +71,10 @@ export const deleteRepliedDoc = async (docId, replyBy) => {
   }
 };
 
+export const getRepliedDocById = async (repliedDocId) => {
+  const response = await axiosInstance.get(`/replyDoc/${repliedDocId}`);
+  return response.data;
+};
 
 export const updateRepliedDoc = async (id, formData) => {
     try {

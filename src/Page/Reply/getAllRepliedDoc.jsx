@@ -1,27 +1,31 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Button, message, Modal, Tag, Popconfirm, Input, Upload, Form, Pagination } from "antd";
-import { UploadOutlined } from "@ant-design/icons";
+import { Table, Button, message, Tag, Popconfirm, Pagination, Modal, Card } from "antd";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import {
   fetchAllRepliedDocs,
   fetchRepliedDocsByUserId,
-  createRepliedDoc,
   processRepliedDoc,
   deleteRepliedDoc,
 } from "../../api/repliedDocApi";
+import { getAllUsers } from "../../api/auth";
+import { getAllDocVariants } from "../../api/docVariantApi";
+import { getAllDocuments } from "../../api/documentApi";
 
 const RepliedDocList = () => {
   const [repliedDocs, setRepliedDocs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalDocs, setTotalDocs] = useState(0);
-  const [isModalVisible, setIsModalVisible] = useState(false);
   const [userRole, setUserRole] = useState(null);
   const [userId, setUserId] = useState(null);
+  const [selectedDoc, setSelectedDoc] = useState(null);
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [users, setUsers] = useState([]);
+  const [docVariants, setDocVariants] = useState([]);
+  const [documents, setDocuments] = useState([]);
   const navigate = useNavigate();
-  const [form] = Form.useForm();
   const pageSize = 10;
 
   useEffect(() => {
@@ -30,16 +34,32 @@ const RepliedDocList = () => {
       const decodedToken = jwtDecode(token);
       setUserRole(decodedToken.role);
       setUserId(decodedToken.userId);
-      console.log(decodedToken);
     }
   }, []);
-  
+
   useEffect(() => {
     if (userRole && userId) {
       fetchRepliedDocs();
+      fetchAdditionalData();
     }
   }, [currentPage, userRole, userId]);
-  
+
+  const fetchAdditionalData = async () => {
+    try {
+      const [usersRes, docVariantsRes, documentsRes] = await Promise.all([
+        getAllUsers(),
+        getAllDocVariants(),
+        getAllDocuments(1, 100, userId),
+      ]);
+      setUsers(usersRes.users || []);
+      setDocVariants(docVariantsRes || []);
+      setDocuments(documentsRes.data || []);
+    // eslint-disable-next-line no-unused-vars
+    } catch (error) {
+      message.error("Không thể tải dữ liệu bổ sung!");
+    }
+  };
+
   const fetchRepliedDocs = async () => {
     if (!userRole || !userId) {
       setLoading(false);
@@ -60,29 +80,6 @@ const RepliedDocList = () => {
       message.error("Không thể tải danh sách văn bản trình ký!");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleCreateReplyDoc = async (values) => {
-    const formData = new FormData();
-    Object.keys(values).forEach((key) => {
-      if (key === "files") {
-        values[key].forEach((file) => formData.append("files", file.originFileObj));
-      } else {
-        formData.append(key, values[key]);
-      }
-    });
-    formData.append("replyBy", userId);
-
-    try {
-      await createRepliedDoc(formData);
-      message.success("Tạo văn bản trình ký thành công!");
-      fetchRepliedDocs();
-      form.resetFields();
-      setIsModalVisible(false);
-    // eslint-disable-next-line no-unused-vars
-    } catch (error) {
-      message.error("Không thể tạo văn bản trình ký!");
     }
   };
 
@@ -108,11 +105,41 @@ const RepliedDocList = () => {
     }
   };
 
+  const handleViewDetail = (record) => {
+    setSelectedDoc(record);
+    setIsModalVisible(true);
+  };
+
+  const getUserName = (userId) => {
+    const user = users.find(u => u._id === userId);
+    return user ? user.name : userId;
+  };
+
+  const getDocVariantName = (variantId) => {
+    const variant = docVariants.find(v => v._id === variantId);
+    return variant ? variant.docVariantName : variantId;
+  };
+
+  const getRepliedDocInfo = (docId) => {
+    const doc = documents.find(d => d._id === docId);
+    return doc ? (doc.shortDescription || doc.docCode) : docId;
+  };
+
   const columns = [
     { title: "STT", render: (text, record, index) => (currentPage - 1) * pageSize + index + 1 },
-    { title: "Người trình ký", dataIndex: "replyBy", key: "replyBy", render: (replyBy) => replyBy || "N/A" },
+    {
+      title: "Người trình ký",
+      dataIndex: "replyBy",
+      key: "replyBy",
+      render: (replyBy) => getUserName(replyBy),
+    },
     { title: "Trích yếu", dataIndex: "shortDescription", key: "shortDescription" },
-    { title: "Ngày trình ký", dataIndex: "replyAt", key: "replyAt", render: (date) => new Date(date).toLocaleDateString() },
+    {
+      title: "Ngày trình ký",
+      dataIndex: "replyAt",
+      key: "replyAt",
+      render: (date) => new Date(date).toLocaleDateString(),
+    },
     {
       title: "Trạng thái",
       dataIndex: "status",
@@ -146,27 +173,28 @@ const RepliedDocList = () => {
       title: "Thao tác",
       key: "action",
       render: (text, record) => (
-        <div>
-          {/* Chỉ hiển thị nút Sửa và Xóa nếu không phải là manager */}
-          {userRole !== "manager" && (
+        <div className="flex gap-2">
+          <Button size="small" type="primary" onClick={() => handleViewDetail(record)}>
+            Xem chi tiết
+          </Button>
+          {(userRole === "admin" || userRole === "manager" || record.replyBy === userId) && (
             <>
               <Button size="small" onClick={() => navigate(`/repliedDocs/edit/${record._id}`)}>
                 Sửa
               </Button>
               <Popconfirm title="Bạn chắc chắn muốn xóa?" onConfirm={() => handleDelete(record._id)}>
-                <Button size="small" danger className="ml-2">
+                <Button size="small" danger>
                   Xóa
                 </Button>
               </Popconfirm>
             </>
           )}
-          {/* Nút Duyệt và Từ chối chỉ dành cho manager khi trạng thái là pending */}
           {userRole === "manager" && record.status === "pending" && (
             <>
-              <Button size="small" type="primary" className="ml-2" onClick={() => handleUpdateStatus(record._id, "approve")}>
+              <Button size="small" type="primary" onClick={() => handleUpdateStatus(record._id, "approve")}>
                 Duyệt
               </Button>
-              <Button size="small" danger className="ml-2" onClick={() => handleUpdateStatus(record._id, "reject")}>
+              <Button size="small" danger onClick={() => handleUpdateStatus(record._id, "reject")}>
                 Từ chối
               </Button>
             </>
@@ -189,34 +217,83 @@ const RepliedDocList = () => {
         onChange={(page) => setCurrentPage(page)}
       />
 
-      <Modal title="Tạo văn bản trình ký" open={isModalVisible} onCancel={() => setIsModalVisible(false)} footer={null}>
-        <Form form={form} layout="vertical" onFinish={handleCreateReplyDoc}>
-          <Form.Item name="shortDescription" label="Trích yếu" rules={[{ required: true, message: "Vui lòng nhập trích yếu" }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item name="replyAt" label="Ngày trình ký" rules={[{ required: true, message: "Vui lòng chọn ngày" }]}>
-            <Input type="date" />
-          </Form.Item>
-          <Form.Item name="docVariant" label="Loại văn bản">
-            <Input />
-          </Form.Item>
-          <Form.Item name="repliedDoc" label="Văn bản liên quan">
-            <Input />
-          </Form.Item>
-          <Form.Item name="representFor" label="Đại diện cho">
-            <Input />
-          </Form.Item>
-          <Form.Item name="files" label="Tệp đính kèm" valuePropName="fileList" getValueFromEvent={(e) => e.fileList}>
-            <Upload multiple listType="text" beforeUpload={() => false}>
-              <Button icon={<UploadOutlined />}>Chọn tệp</Button>
-            </Upload>
-          </Form.Item>
-          <Form.Item>
-            <Button type="primary" htmlType="submit">
-              Tạo
-            </Button>
-          </Form.Item>
-        </Form>
+      <Modal
+        title={<span className="text-xl font-bold text-gray-700">📄 Chi tiết văn bản trình ký</span>}
+        open={isModalVisible}
+        onCancel={() => setIsModalVisible(false)}
+        footer={null}
+        width={850}
+        className="rounded-lg"
+      >
+        {selectedDoc && (
+          <div className="space-y-4 p-2">
+            <Card className="shadow-md border border-gray-200 rounded-lg">
+              <p className="text-gray-600">
+                <strong>Loại văn bản:</strong> <Tag color="blue">{getDocVariantName(selectedDoc.docVariant)}</Tag>
+              </p>
+            </Card>
+            <div className="grid grid-cols-2 gap-4">
+              <Card className="p-4 border border-gray-200 rounded-lg">
+                <p><strong>📌 Người trình ký:</strong> {getUserName(selectedDoc.replyBy)}</p>
+                <p><strong>👥 Đơn vị đại diện:</strong></p>
+                {selectedDoc.representFor && selectedDoc.representFor.length > 0 ? (
+                  <ul className="list-disc pl-5">
+                    {selectedDoc.representFor.map(item => (
+                      <li key={item._id}>
+                        {item.representForType === "User" ? "Người dùng" : "Phòng ban"}: {getUserName(item.representForId)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Không có</p>
+                )}
+              </Card>
+              <Card className="p-4 border border-gray-200 rounded-lg">
+                <p><strong>📜 Văn bản trả lời:</strong> {getRepliedDocInfo(selectedDoc.repliedDoc)}</p>
+                <p><strong>#️⃣ Mã văn bản:</strong> {documents.find(d => d._id === selectedDoc.repliedDoc)?.docCode || "Không có"}</p>
+                <p><strong>📅 Ngày trình ký:</strong> {new Date(selectedDoc.replyAt).toLocaleDateString()}</p>
+                <p><strong>📅 Ngày tạo:</strong> {new Date(selectedDoc.createdAt).toLocaleDateString()}</p>
+              </Card>
+            </div>
+            <Card className="border border-gray-200 rounded-lg">
+              <p><strong>📖 Trích yếu:</strong> {selectedDoc.shortDescription || "Không có"}</p>
+            </Card>
+            <Card className="border border-gray-200 rounded-lg">
+              <p><strong>📎 Tệp đính kèm:</strong></p>
+              <ul className="list-disc pl-5 text-blue-600">
+                {selectedDoc.files && selectedDoc.files.length > 0 ? (
+                  selectedDoc.files.map((file) => (
+                    <li key={file.fileId} className="hover:underline">
+                      <a href={`https://drive.google.com/file/d/${file.fileId}/view`} target="_blank" rel="noopener noreferrer">
+                        {file.fileName}
+                      </a>
+                    </li>
+                  ))
+                ) : (
+                  <li>Không có</li>
+                )}
+              </ul>
+            </Card>
+            <Card className={`border rounded-lg p-3 ${
+              selectedDoc.status === "approved" ? "bg-green-100 border-green-500" :
+              selectedDoc.status === "rejected" ? "bg-red-100 border-red-500" :
+              "bg-blue-100 border-blue-500"
+            }`}>
+              <p>
+                <strong>❗ Trạng thái:</strong>{" "}
+                <span className={
+                  selectedDoc.status === "approved" ? "text-green-700" :
+                  selectedDoc.status === "rejected" ? "text-red-700" :
+                  "text-blue-700"
+                }>
+                  {selectedDoc.status === "approved" ? "Đã duyệt" :
+                   selectedDoc.status === "rejected" ? "Đã từ chối" :
+                   "Chờ duyệt"}
+                </span>
+              </p>
+            </Card>
+          </div>
+        )}
       </Modal>
     </div>
   );
