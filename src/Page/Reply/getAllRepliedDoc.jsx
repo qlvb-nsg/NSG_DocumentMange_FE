@@ -196,6 +196,10 @@ const RepliedDocList = () => {
           )}
           {(userRole === "manager" || userRole === "admin") && record.status === "pending" && (
             <>
+             <Button size="small" type="primary" onClick={() => handleViewDetail(record)}>
+                Xem chi tiết
+              </Button>
+              
               <Button size="small" type="primary" onClick={() => handleUpdateStatus(record._id, "approve")}>
                 Duyệt
               </Button>
