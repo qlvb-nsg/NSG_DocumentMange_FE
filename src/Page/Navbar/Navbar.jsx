@@ -12,17 +12,27 @@ import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
 
 function Sidebar() {
-  const isAdmin = () => {
+  const getUserRole = () => {
     const token = Cookies.get('accessToken'); 
-    if (!token) return false;
+    if (!token) return null;
 
     try {
       const decodedToken = jwtDecode(token); 
-      return decodedToken.role === "admin" || decodedToken.role === "manager";
+      return decodedToken.role; // Returns the role (e.g., "admin", "staff", "manager")
     // eslint-disable-next-line no-unused-vars
     } catch (error) {
-      return false;
+      return null;
     }
+  };
+
+  const isAdmin = () => {
+    const role = getUserRole();
+    return role === "admin" || role === "manager";
+  };
+
+  const isStaff = () => {
+    const role = getUserRole();
+    return role === "staff";
   };
 
   const menuItems = [
@@ -31,26 +41,23 @@ function Sidebar() {
       icon: <DashboardOutlined />,
       label: <Link to="/">Dashboard</Link>,
     },
-    
     {
       key: "/documents",
       icon: <FileTextOutlined />,
       label: "Văn bản", 
       children: [
-    
         { key: "/documents/all", label: <Link to="/documents/all">Tất cả văn bản </Link> },
-        
       ],
     },
     {
       key: "/reply",
       icon: <FileTextOutlined />,
-      label: "trả lời văn bản", 
+      label: "Trả lời văn bản", 
       children: [
-    
-        { key: "/replyDoc", label: <Link to="/replyDoc">Trình ký văn bản </Link> },
+        ...(isStaff() ? [
+          { key: "/replyDoc", label: <Link to="/replyDoc">Trình ký văn bản </Link> },
+        ] : []),
         { key: "/getAllRepliedDoc", label: <Link to="/getAllRepliedDoc">Tất cả trình ký </Link> },
-        
       ],
     },
     {
@@ -58,7 +65,7 @@ function Sidebar() {
       icon: <TeamOutlined />,
       label: <Link to="/members">Thông tin cá nhân</Link>,
     },
-    // Chỉ hiển thị menu "Quản lý thành viên" nếu người dùng là admin
+    // Chỉ hiển thị menu "Quản lý thành viên" nếu người dùng là admin hoặc manager
     ...(isAdmin() ? [{
       key: "/MenberManager",
       icon: <AppstoreAddOutlined />,

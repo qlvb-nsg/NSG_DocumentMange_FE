@@ -172,7 +172,7 @@ const DocumentList = () => {
   };
 
   const handleReply = (documentId) => {
-    navigate(`/replyDoc`, { state: { documentId } }); // Chuyển hướng với documentId
+    navigate(`/replyDoc`, { state: { documentId } });
   };
 
   const columns = [
@@ -204,7 +204,7 @@ const DocumentList = () => {
           <p className="text-gray-500">{record.description}</p>
           <p className="text-gray-500"> Số ký hiệu: <span className="text-blue-500 font-bold">{record.docNum}/{record.docCode}</span></p>
           <p className="text-gray-500"> Người gửi: <span className="text-black font-bold">{record.sentBy?.name}</span></p>
-          <p className="text-gray-500"> Ngày bản bản: <span className="text-black font-bold">{new Date(record.createdAt).toLocaleDateString()}</span></p>
+          <p className="text-gray-500"> Ngày ban hành: <span className="text-black font-bold">{new Date(record.createdAt).toLocaleDateString()}</span></p>
           <p className="text-gray-500"> Trích yếu: <span className="text-black font-bold">{record.shortDescription}</span></p>
         </div>
       ),
@@ -281,9 +281,11 @@ const DocumentList = () => {
               </Popconfirm>
             </>
           )}
-          <Button type="default" size="small" onClick={() => handleReply(record._id)}>
-            Trình ký văn bản
-          </Button>
+          {userRole === "staff" && (
+            <Button type="default" size="small" onClick={() => handleReply(record._id)}>
+              Trình ký văn bản
+            </Button>
+          )}
         </span>
       ),
     },
