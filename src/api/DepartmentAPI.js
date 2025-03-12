@@ -10,7 +10,16 @@ export const createDepartment = async (departmentData) => {
         throw error;
     }
 };
-
+//Api gọi lấy thông tin của 1 Department
+export const getUsersByDepartment = async (departmentId) => {
+    try {
+        const response = await axiosInstance.get(`/departments/${departmentId}`);
+        return response.data;
+    } catch (error) {
+        console.error("Lỗi khi lấy danh sách user:", error);
+        throw error;
+    }
+};
 // API gọi lấy tất cả các Department
 export const getAllDepartments = async () => {
     try {

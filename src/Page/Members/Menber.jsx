@@ -1,87 +1,225 @@
-import { Input, Button, Collapse } from "antd";
+import { useState, useEffect } from "react";
+import { Input, Button, Collapse, message, Form } from "antd";
+import Cookies from "js-cookie";
+import { jwtDecode } from "jwt-decode";
+import { getUserInfo, updateUserInfo } from "../../api/auth";
 
 const { Panel } = Collapse;
 
 const Member = () => {
+    const [form] = Form.useForm();
+    const [loading, setLoading] = useState(false);
+    const [userData, setUserData] = useState(null);
 
+    // Hàm lấy userId từ token
+    const getUserIdFromToken = () => {
+        const token = Cookies.get("accessToken");
+        if (!token) {
+            message.error("Không tìm thấy token, vui lòng đăng nhập lại");
+            return null;
+        }
 
-  return (
-    <div className="h-screen bg-gray-100 flex justify-center items-center p-6">
-      <div className="bg-white rounded-lg shadow-md w-full h-full p-8 overflow-y-auto">
-        <h2 className="text-2xl font-semibold text-gray-800 mb-6">
-          Quản lý thông tin cá nhân
-        </h2>
+        try {
+            const decodedToken = jwtDecode(token);
+            return decodedToken.userId || decodedToken.id || decodedToken.sub;
+        } catch (error) {
+            message.error("Token không hợp lệ");
+            console.error("Error decoding token:", error);
+            return null;
+        }
+    };
 
-        <div className="flex flex-wrap">
-      
+    // Hàm lấy thông tin người dùng
+    const fetchUserInfo = async (userId) => {
+        if (!userId) return;
 
-          {/* Phần thông tin bên phải */}
-          <div className="flex-1">
-            <Collapse defaultActiveKey={["1", "2"]} className="mb-6">
-              {/* Thông tin tài khoản */}
-              <Panel header="Thông tin tài khoản" key="1">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-medium mb-2">
-                      Tên hiển thị <span className="text-red-500">*</span>
-                    </label>
-                    <Input />
-                  </div>
-                  <div>
-                    <label className="block font-medium mb-2">Tài khoản</label>
-                    <Input disabled />
-                  </div>
-                  <div>
-                    <label className="block font-medium mb-2">
-                      Chức vụ/Vị trí công tác
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <Input defaultValue="" />
-                  </div>
-                  <div>
-                    <label className="block font-medium mb-2">
-                      Số điện thoại<span className="text-red-500">*</span>
-                    </label>
-                    <Input defaultValue="" />
-                  </div>
-                  <div>
-                    <label className="block font-medium mb-2">
-                      Email<span className="text-red-500">*</span>
-                    </label>
-                    <Input defaultValue="" />
-                  </div>
-                  <div className=" flex flex-row items-center"> 
-                  <div className="mx-2">
-                    <label className="block mx-2 font-medium mb-2">
-                      Mật khẩu<span className="text-red-500">*</span>
-                    </label>
-                    <Input defaultValue="" />
-                  </div>
-                  <div className="mx-2">
-                    <label className="block font-medium mb-2">
-                      Nhập lại mật khẩu<span className="text-red-500">*</span>
-                    </label>
-                    <Input defaultValue="" />
-                  </div>
-                  </div>
-                </div>
-              </Panel>
-            </Collapse>
+        try {
+            setLoading(true);
+            const response = await getUserInfo(userId);
+            if (response.success) {
+                setUserData(response.data);
+                // Gán giá trị vào form
+                form.setFieldsValue({
+                    name: response.data.name,
+                    email: response.data.email,
+                    mobile: response.data.mobile,
+                    positionName: response.data.position?.positionName || "Chưa xác định", // Sử dụng positionName
+                    departmentName: response.data.department?.departmentName || "Chưa xác định", // Sử dụng departmentName
+                    password: "",
+                    confirmPassword: "",
+                });
+            } else {
+                message.error(response.message || "Không lấy được thông tin người dùng");
+            }
+        } catch (error) {
+            message.error("Lỗi khi lấy thông tin người dùng");
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
-            {/* Nút lưu và hủy */}
-            <div className="flex justify-end gap-4">
-              <Button type="primary" className="bg-blue-500" size="large">
-                Lưu
-              </Button>
-              <Button danger size="large">
-                Hủy
-              </Button>
+    // Hàm cập nhật thông tin người dùng
+    const handleUpdate = async (values) => {
+        const userId = getUserIdFromToken();
+        if (!userId) return;
+
+        try {
+            setLoading(true);
+            const updatedData = {
+                name: values.name,
+                email: values.email,
+                mobile: values.mobile,
+                password: values.password || undefined,
+            };
+
+            const response = await updateUserInfo(userId, updatedData);
+            if (response.success) {
+                message.success("Cập nhật thông tin thành công!");
+                fetchUserInfo(userId);
+            } else {
+                message.error(response.message || "Cập nhật thông tin thất bại");
+            }
+        } catch (error) {
+            message.error(error || "Lỗi khi cập nhật thông tin");
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Lấy thông tin khi component mount
+    useEffect(() => {
+        const userId = getUserIdFromToken();
+        if (userId) {
+            fetchUserInfo(userId);
+        }
+    }, []);
+
+    // Reset form khi nhấn Hủy
+    const handleCancel = () => {
+        form.resetFields();
+        const userId = getUserIdFromToken();
+        if (userId) {
+            fetchUserInfo(userId);
+        }
+    };
+
+    return (
+        <div className="h-screen bg-gray-100 flex justify-center items-center p-6">
+            <div className="bg-white rounded-lg shadow-md w-full h-full p-8 overflow-y-auto">
+                <h2 className="text-2xl font-semibold text-gray-800 mb-6">
+                    Quản lý thông tin cá nhân
+                </h2>
+
+                <Form form={form} layout="vertical" onFinish={handleUpdate}>
+                    <div className="flex flex-wrap">
+                        <div className="flex-1">
+                            <Collapse defaultActiveKey={["1"]} className="mb-6">
+                                <Panel header="Thông tin tài khoản" key="1">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <Form.Item
+                                            label="Tên hiển thị"
+                                            name="name"
+                                            rules={[{ required: true, message: "Vui lòng nhập tên!" }]}
+                                        >
+                                            <Input placeholder="Nhập tên hiển thị" disabled={loading} />
+                                        </Form.Item>
+
+                                        <Form.Item
+                                            label="Tài khoản (Email)"
+                                            name="email"
+                                            rules={[
+                                                { required: true, message: "Vui lòng nhập email!" },
+                                                { type: "email", message: "Email không hợp lệ!" },
+                                            ]}
+                                        >
+                                            <Input placeholder="Nhập email" disabled={loading} />
+                                        </Form.Item>
+
+                                        <Form.Item
+                                            label="Chức vụ/Vị trí công tác"
+                                            name="positionName" // Đổi tên thành positionName để khớp với dữ liệu
+                                        >
+                                            <Input disabled value={userData?.position?.positionName || "Chưa xác định"} />
+                                        </Form.Item>
+
+                                        <Form.Item
+                                            label="Số điện thoại"
+                                            name="mobile"
+                                            rules={[
+                                                { required: true, message: "Vui lòng nhập số điện thoại!" },
+                                                { pattern: /^[0-9]{10}$/, message: "Số điện thoại phải có 10 chữ số!" },
+                                            ]}
+                                        >
+                                            <Input placeholder="Nhập số điện thoại" disabled={loading} />
+                                        </Form.Item>
+
+                                        <Form.Item
+                                            label="Phòng ban"
+                                            name="departmentName" // Đổi tên thành departmentName để khớp với dữ liệu
+                                        >
+                                            <Input disabled value={userData?.department?.departmentName || "Chưa xác định"} />
+                                        </Form.Item>
+
+                                        <div className="flex flex-row items-center gap-2">
+                                            <Form.Item
+                                                label="Mật khẩu"
+                                                name="password"
+                                                rules={[
+                                                    { min: 6, message: "Mật khẩu phải có ít nhất 6 ký tự!" },
+                                                ]}
+                                            >
+                                                <Input.Password placeholder="Nhập mật khẩu mới" disabled={loading} />
+                                            </Form.Item>
+
+                                            <Form.Item
+                                                label="Nhập lại mật khẩu"
+                                                name="confirmPassword"
+                                                dependencies={["password"]}
+                                                rules={[
+                                                    ({ getFieldValue }) => ({
+                                                        validator(_, value) {
+                                                            if (!value || getFieldValue("password") === value) {
+                                                                return Promise.resolve();
+                                                            }
+                                                            return Promise.reject(new Error("Mật khẩu không khớp!"));
+                                                        },
+                                                    }),
+                                                ]}
+                                            >
+                                                <Input.Password placeholder="Nhập lại mật khẩu" disabled={loading} />
+                                            </Form.Item>
+                                        </div>
+                                    </div>
+                                </Panel>
+                            </Collapse>
+
+                            <div className="flex justify-end gap-4">
+                                <Button
+                                    type="primary"
+                                    htmlType="submit"
+                                    className="bg-blue-500"
+                                    size="large"
+                                    loading={loading}
+                                >
+                                    Lưu
+                                </Button>
+                                <Button
+                                    danger
+                                    size="large"
+                                    onClick={handleCancel}
+                                    disabled={loading}
+                                >
+                                    Hủy
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                </Form>
             </div>
-          </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 };
 
 export default Member;

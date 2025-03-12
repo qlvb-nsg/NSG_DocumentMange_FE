@@ -88,7 +88,7 @@ const RepliedDocList = () => {
   const handleUpdateStatus = async (docId, action) => {
     try {
       await processRepliedDoc(docId, action);
-      message.success(`Đã ${action === "approve" ? "duyệt" : "từ chối"} văn bản!`);
+      message.success(`Đã ${action === "approve" ? "Chấp nhận" : "từ chối"} văn bản!`);
       fetchRepliedDocs();
     // eslint-disable-next-line no-unused-vars
     } catch (error) {
@@ -148,7 +148,7 @@ const RepliedDocList = () => {
       key: "status",
       render: (status) => (
         <Tag color={status === "approved" ? "green" : status === "rejected" ? "red" : "blue"}>
-          {status === "approved" ? "Đã duyệt" : status === "rejected" ? "Đã từ chối" : "Chờ duyệt"}
+          {status === "approved" ? "Đã chấp nhận" : status === "rejected" ? "Đã từ chối" : "Chờ chấp nhận"}
         </Tag>
       ),
     },
@@ -195,17 +195,33 @@ const RepliedDocList = () => {
           )}
           {(userRole === "manager" || userRole === "admin") && record.status === "pending" && (
             <>
-              <Button size="small" type="primary" onClick={() => handleUpdateStatus(record._id, "approve")}>
-                Duyệt
-              </Button>
-              <Button size="small" danger onClick={() => handleUpdateStatus(record._id, "reject")}>
-                Từ chối
-              </Button>
+             <Button 
+  size="small" 
+  style={{ backgroundColor: "#16a34a", borderColor: "#15803d" }} 
+  type="primary"
+  onClick={() => handleUpdateStatus(record._id, "approve")}
+>
+  Chấp nhận
+</Button>
+<Button 
+  size="small" 
+  danger 
+  style={{ backgroundColor: "#dc2626", borderColor: "#b91c1c", color: "#fff" }} 
+  onClick={() => handleUpdateStatus(record._id, "reject")}
+>
+  Từ chối
+</Button>
             </>
           )}
-            <Button size="small" type="primary" onClick={() => handleViewDetail(record)}>
-                Xem chi tiết
-              </Button>
+      <Button 
+  size="small" 
+  style={{ backgroundColor: "#2563eb", borderColor: "#1d4ed8" }} 
+  type="primary"
+  onClick={() => handleViewDetail(record)}
+>
+  Xem chi tiết
+</Button>
+
         </div>
       ),
     },

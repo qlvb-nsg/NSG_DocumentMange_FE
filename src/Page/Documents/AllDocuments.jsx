@@ -37,6 +37,7 @@ const DocumentList = () => {
   useEffect(() => {
     fetchUserRole();
     fetchDocuments(currentPage);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, filterType]);
 
   useEffect(() => {
