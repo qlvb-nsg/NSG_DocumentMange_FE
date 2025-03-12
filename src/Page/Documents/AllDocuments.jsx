@@ -347,9 +347,9 @@ const DocumentList = () => {
       {userRole !== "staff" && (
         <div className="mb-4">
           <Radio.Group value={filterType} onChange={(e) => setFilterType(e.target.value)}>
-            <Radio.Button className="mr-4" value="all">Tất cả</Radio.Button>
-            <Radio.Button className="mx-4" value="sent">Văn bản đi</Radio.Button>
-            <Radio.Button className="mx-4" value="received">Văn bản đến</Radio.Button>
+            <Radio.Button className="mr-2" value="all">Tất cả</Radio.Button>
+            <Radio.Button className="mx-2" value="sent">Văn bản đi</Radio.Button>
+            <Radio.Button className="mx-2" value="received">Văn bản đến</Radio.Button>
           </Radio.Group>
         </div>
       )}

@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Button, message, Tag, Pagination, Modal, Card } from "antd";
+import { Table, Button, message, Tag, Pagination, Modal, Card, Input,Badge } from "antd";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
-import dayjs from 'dayjs';
+import dayjs from "dayjs";
 import {
   fetchAllRepliedDocs,
   fetchRepliedDocsByUserId,
   processRepliedDoc,
-  // deleteRepliedDoc
 } from "../../api/repliedDocApi";
 import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
@@ -26,6 +25,8 @@ const RepliedDocList = () => {
   const [users, setUsers] = useState([]);
   const [docVariants, setDocVariants] = useState([]);
   const [documents, setDocuments] = useState([]);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [isRejectModalVisible, setIsRejectModalVisible] = useState(false);
   const navigate = useNavigate();
   const pageSize = 10;
 
@@ -43,7 +44,7 @@ const RepliedDocList = () => {
       fetchRepliedDocs();
       fetchAdditionalData();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, userRole, userId]);
 
   const fetchAdditionalData = async () => {
@@ -85,27 +86,42 @@ const RepliedDocList = () => {
     }
   };
 
-  const handleUpdateStatus = async (docId, action) => {
+  const handleApprove = async (repliedDocId) => {
+    setLoading(true);
     try {
-      await processRepliedDoc(docId, action);
-      message.success(`Đã ${action === "approve" ? "Chấp nhận" : "từ chối"} văn bản!`);
+      const response = await processRepliedDoc(repliedDocId, "approve");
+      message.success(response.message || "Đã phê duyệt văn bản thành công!");
       fetchRepliedDocs();
-    // eslint-disable-next-line no-unused-vars
     } catch (error) {
-      message.error("Không thể cập nhật trạng thái!");
+      message.error(error.message || "Lỗi khi phê duyệt tài liệu!");
+    } finally {
+      setLoading(false);
     }
   };
 
-  // const handleDelete = async (docId) => {
-  //   try {
-  //     await deleteRepliedDoc(docId, userId);
-  //     message.success("Xóa văn bản thành công!");
-  //     fetchRepliedDocs();
-  //   // eslint-disable-next-line no-unused-vars
-  //   } catch (error) {
-  //     message.error("Không thể xóa văn bản!");
-  //   }
-  // };
+  const handleOpenRejectModal = (repliedDocId) => {
+    setSelectedDoc(repliedDocs.find((doc) => doc._id === repliedDocId));
+    setIsRejectModalVisible(true);
+  };
+
+  const handleReject = async () => {
+    if (!rejectionReason) {
+      message.error("Vui lòng nhập lý do từ chối!");
+      return;
+    }
+    setLoading(true);
+    try {
+      const response = await processRepliedDoc(selectedDoc._id, "reject", rejectionReason);
+      message.success(response.message || "Đã từ chối văn bản thành công!");
+      setRejectionReason("");
+      setIsRejectModalVisible(false);
+      fetchRepliedDocs();
+    } catch (error) {
+      message.error(error.message || "Lỗi khi từ chối tài liệu!");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleViewDetail = (record) => {
     setSelectedDoc(record);
@@ -113,18 +129,18 @@ const RepliedDocList = () => {
   };
 
   const getUserName = (userId) => {
-    const user = users.find(u => u._id === userId);
+    const user = users.find((u) => u._id === userId);
     return user ? user.name : userId;
   };
 
   const getDocVariantName = (variantId) => {
-    const variant = docVariants.find(v => v._id === variantId);
+    const variant = docVariants.find((v) => v._id === variantId);
     return variant ? variant.docVariantName : variantId;
   };
 
   const getRepliedDocInfo = (docId) => {
-    const doc = documents.find(d => d._id === docId);
-    return doc ? (doc.shortDescription || doc.docCode) : docId;
+    const doc = documents.find((d) => d._id === docId);
+    return doc ? doc.shortDescription || doc.docCode : docId;
   };
 
   const columns = [
@@ -140,18 +156,28 @@ const RepliedDocList = () => {
       title: "Ngày trình ký",
       dataIndex: "replyAt",
       key: "replyAt",
-      render: (date) => date ? dayjs(date).format('DD/MM/YYYY HH:mm') : 'Chưa có',
+      render: (date) => (date ? dayjs(date).format("DD/MM/YYYY HH:mm") : "Chưa có"),
     },
     {
       title: "Trạng thái",
       dataIndex: "status",
       key: "status",
-      render: (status) => (
-        <Tag color={status === "approved" ? "green" : status === "rejected" ? "red" : "blue"}>
-          {status === "approved" ? "Đã chấp nhận" : status === "rejected" ? "Đã từ chối" : "Chờ chấp nhận"}
-        </Tag>
+      render: (_, record) => (
+        <div>
+          <Tag color={record.status === "approved" ? "green" : record.status === "rejected" ? "red" : "blue"}>
+            {record.status === "approved" ? "Đã chấp nhận" : record.status === "rejected" ? "Đã từ chối" : "Chờ chấp nhận"}
+          </Tag>
+          <div style={{ fontSize: "12px", color: "#666", marginTop: "4px" }}>
+            {record.status === "approved" && record.approvalTime
+              ? `${dayjs(record.approvalTime).format("DD/MM/YYYY HH:mm")}`
+              : record.status === "rejected" && record.rejectionTime
+              ? `${dayjs(record.rejectionTime).format("DD/MM/YYYY HH:mm")}`
+              : "Chưa có thời gian"}
+          </div>
+        </div>
       ),
     },
+    
     {
       title: "Tệp đính kèm",
       dataIndex: "files",
@@ -176,52 +202,39 @@ const RepliedDocList = () => {
       key: "action",
       render: (text, record) => (
         <div className="flex gap-2">
-          {userRole === "staff" && (
-            <>
-            
-              {(record.replyBy === userId) && (
-                <>
-                  <Button size="small" onClick={() => navigate(`/repliedDocs/edit/${record._id}`)}>
-                    Cập nhật lại
-                  </Button>
-                  {/* <Popconfirm title="Bạn chắc chắn muốn xóa?" onConfirm={() => handleDelete(record._id)}>
-                    <Button size="small" danger>
-                      Xóa
-                    </Button>
-                  </Popconfirm> */}
-                </>
-              )}
-            </>
+          {userRole === "staff" && record.replyBy === userId && (
+            <Button size="small" onClick={() => navigate(`/repliedDocs/edit/${record._id}`)}>
+              Cập nhật lại
+            </Button>
           )}
           {(userRole === "manager" || userRole === "admin") && record.status === "pending" && (
             <>
-             <Button 
-  size="small" 
-  style={{ backgroundColor: "#16a34a", borderColor: "#15803d" }} 
-  type="primary"
-  onClick={() => handleUpdateStatus(record._id, "approve")}
->
-  Chấp nhận
-</Button>
-<Button 
-  size="small" 
-  danger 
-  style={{ backgroundColor: "#dc2626", borderColor: "#b91c1c", color: "#fff" }} 
-  onClick={() => handleUpdateStatus(record._id, "reject")}
->
-  Từ chối
-</Button>
+              <Button
+                size="small"
+                style={{ backgroundColor: "#16a34a", borderColor: "#15803d" }}
+                type="primary"
+                onClick={() => handleApprove(record._id)}
+              >
+                Chấp nhận
+              </Button>
+              <Button
+                size="small"
+                danger
+                style={{ backgroundColor: "#dc2626", borderColor: "#b91c1c", color: "#fff" }}
+                onClick={() => handleOpenRejectModal(record._id)}
+              >
+                Từ chối
+              </Button>
             </>
           )}
-      <Button 
-  size="small" 
-  style={{ backgroundColor: "#2563eb", borderColor: "#1d4ed8" }} 
-  type="primary"
-  onClick={() => handleViewDetail(record)}
->
-  Xem chi tiết
-</Button>
-
+          <Button
+            size="small"
+            style={{ backgroundColor: "#2563eb", borderColor: "#1d4ed8" }}
+            type="primary"
+            onClick={() => handleViewDetail(record)}
+          >
+            Xem chi tiết
+          </Button>
         </div>
       ),
     },
@@ -240,83 +253,150 @@ const RepliedDocList = () => {
         onChange={(page) => setCurrentPage(page)}
       />
 
+      {/* Modal chi tiết */}
       <Modal
-        title={<span className="text-xl font-bold text-gray-700">📄 Chi tiết văn bản trình ký</span>}
-        open={isModalVisible}
-        onCancel={() => setIsModalVisible(false)}
-        footer={null}
-        width={850}
-        className="rounded-lg"
-      >
-        {selectedDoc && (
-          <div className="space-y-4 p-2">
-            <Card className="shadow-md border border-gray-200 rounded-lg">
-              <p className="text-gray-600">
-                <strong>Loại văn bản:</strong> <Tag color="blue">{getDocVariantName(selectedDoc.docVariant)}</Tag>
-              </p>
-            </Card>
-            <div className="grid grid-cols-2 gap-4">
-              <Card className="p-4 border border-gray-200 rounded-lg">
-                <p><strong>📌 Người trình ký:</strong> {getUserName(selectedDoc.replyBy)}</p>
-                <p><strong>👥 Đơn vị đại diện:</strong></p>
-                {selectedDoc.representFor && selectedDoc.representFor.length > 0 ? (
-                  <ul className="list-disc pl-5">
-                    {selectedDoc.representFor.map(item => (
-                      <li key={item._id}>
-                        {item.representForType === "User" ? "Người dùng" : "Phòng ban"}: {getUserName(item.representForId)}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>Không có</p>
-                )}
-              </Card>
-              <Card className="p-4 border border-gray-200 rounded-lg">
-                <p><strong>📜 Văn bản trả lời:</strong> {getRepliedDocInfo(selectedDoc.repliedDoc)}</p>
-                <p><strong>#️⃣ Mã văn bản:</strong> {documents.find(d => d._id === selectedDoc.repliedDoc)?.docCode || "Không có"}</p>
-          <p>  <strong>📅 Ngày trả lời:</strong> {selectedDoc.replyAt ? dayjs(selectedDoc.replyAt).format('DD/MM/YYYY HH:mm') : 'Chưa có'}</p>
-           <p> <strong>📅 Ngày tạo:</strong> {selectedDoc.createdAt ? dayjs(selectedDoc.createdAt).format('DD/MM/YYYY HH:mm') : 'Chưa có'}</p>
-              </Card>
-            </div>
-            <Card className="border border-gray-200 rounded-lg">
-              <p><strong>📖 Trích yếu:</strong> {selectedDoc.shortDescription || "Không có"}</p>
-            </Card>
-            <Card className="border border-gray-200 rounded-lg">
-              <p><strong>📎 Tệp đính kèm:</strong></p>
-              <ul className="list-disc pl-5 text-blue-600">
-                {selectedDoc.files && selectedDoc.files.length > 0 ? (
-                  selectedDoc.files.map((file) => (
-                    <li key={file.fileId} className="hover:underline">
-                      <a href={`https://drive.google.com/file/d/${file.fileId}/view`} target="_blank" rel="noopener noreferrer">
-                        {file.fileName}
-                      </a>
-                    </li>
-                  ))
-                ) : (
-                  <li>Không có</li>
-                )}
-              </ul>
-            </Card>
-            <Card className={`border rounded-lg p-3 ${
-              selectedDoc.status === "approved" ? "bg-green-100 border-green-500" :
-              selectedDoc.status === "rejected" ? "bg-red-100 border-red-500" :
-              "bg-blue-100 border-blue-500"
-            }`}>
+      title={<span className="text-xl font-semibold text-gray-800">📄 Chi tiết văn bản trình ký</span>}
+      open={isModalVisible}
+      onCancel={() => setIsModalVisible(false)}
+      footer={null}
+      width={850}
+      className="rounded-lg"
+    >
+      {selectedDoc && (
+        <div className="space-y-4 p-2">
+          {/* Thông tin chung */}
+          <Card className="shadow-md border border-gray-200 rounded-lg p-4">
+            <p className="text-gray-600">
+              <strong>Loại văn bản:</strong>{" "}
+              <Tag color="blue">{getDocVariantName(selectedDoc.docVariant)}</Tag>
+            </p>
+          </Card>
+
+          {/* Người trình ký & Văn bản trả lời */}
+          <div className="grid grid-cols-2 gap-4">
+            <Card className="p-4 border border-gray-200 rounded-lg">
               <p>
-                <strong>❗ Trạng thái:</strong>{" "}
-                <span className={
-                  selectedDoc.status === "approved" ? "text-green-700" :
-                  selectedDoc.status === "rejected" ? "text-red-700" :
-                  "text-blue-700"
-                }>
-                  {selectedDoc.status === "approved" ? "Đã duyệt" :
-                   selectedDoc.status === "rejected" ? "Đã từ chối" :
-                   "Chờ duyệt"}
-                </span>
+                <strong>📌 Người trình ký:</strong> {getUserName(selectedDoc.replyBy)}
+              </p>
+              <p>
+                <strong>👥 Đơn vị đại diện:</strong>
+              </p>
+              {selectedDoc.representFor && selectedDoc.representFor.length > 0 ? (
+                <ul className="list-disc pl-5">
+                  {selectedDoc.representFor.map((item) => (
+                    <li key={item._id}>
+                      {item.representForType === "User" ? "Người dùng" : "Phòng ban"}:{" "}
+                      {getUserName(item.representForId)}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Không có</p>
+              )}
+            </Card>
+            <Card className="p-4 border border-gray-200 rounded-lg">
+              <p>
+                <strong>📜 Văn bản trả lời:</strong> {getRepliedDocInfo(selectedDoc.repliedDoc)}
+              </p>
+              <p>
+                <strong>#️⃣ Mã văn bản:</strong>{" "}
+                {documents.find((d) => d._id === selectedDoc.repliedDoc)?.docCode || "Không có"}
+              </p>
+              <p>
+                <strong>📅 Ngày trả lời:</strong>{" "}
+                {selectedDoc.replyAt ? dayjs(selectedDoc.replyAt).format("DD/MM/YYYY HH:mm") : "Chưa có"}
+              </p>
+              <p>
+                <strong>📅 Ngày tạo:</strong>{" "}
+                {selectedDoc.createdAt ? dayjs(selectedDoc.createdAt).format("DD/MM/YYYY HH:mm") : "Chưa có"}
               </p>
             </Card>
           </div>
-        )}
+
+          {/* Trích yếu */}
+          <Card className="border border-gray-200 rounded-lg p-4">
+            <p>
+              <strong>📖 Trích yếu:</strong> {selectedDoc.shortDescription || "Không có"}
+            </p>
+          </Card>
+
+          {/* Tệp đính kèm */}
+          <Card className="border border-gray-200 rounded-lg p-4">
+            <p>
+              <strong>📎 Tệp đính kèm:</strong>
+            </p>
+            <ul className="list-disc pl-5 text-blue-600">
+              {selectedDoc.files && selectedDoc.files.length > 0 ? (
+                selectedDoc.files.map((file) => (
+                  <li key={file.fileId} className="hover:underline">
+                    <a
+                      href={`https://drive.google.com/file/d/${file.fileId}/view`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {file.fileName}
+                    </a>
+                  </li>
+                ))
+              ) : (
+                <li>Không có</li>
+              )}
+            </ul>
+          </Card>
+
+          {/* Trạng thái văn bản */}
+          <Card
+            className={`border rounded-lg p-3 ${
+              selectedDoc.status === "approved"
+                ? "bg-green-100 border-green-500"
+                : selectedDoc.status === "rejected"
+                ? "bg-red-100 border-red-500"
+                : "bg-blue-100 border-blue-500"
+            }`}
+          >
+            <p>
+              <strong>❗ Trạng thái:</strong>{" "}
+              <Badge
+                color={selectedDoc.status === "approved" ? "green" : selectedDoc.status === "rejected" ? "red" : "blue"}
+                text={
+                  selectedDoc.status === "approved"
+                    ? "Đã chấp nhận"
+                    : selectedDoc.status === "rejected"
+                    ? "Đã từ chối"
+                    : "Chờ chấp nhận"
+                }
+              />
+            </p>
+          </Card>
+
+          {/* Lý do từ chối */}
+          {selectedDoc.status === "rejected" && selectedDoc.rejectionReason && (
+            <Card className="border border-gray-200 rounded-lg p-4 bg-red-50">
+              <p className="text-red-700">
+                <strong>❌ Lý do từ chối:</strong> {selectedDoc.rejectionReason}
+              </p>
+            </Card>
+          )}
+        </div>
+      )}
+    </Modal>
+
+      {/* Modal từ chối */}
+      <Modal
+        title="Từ chối văn bản"
+        open={isRejectModalVisible}
+        onOk={handleReject}
+        onCancel={() => setIsRejectModalVisible(false)}
+        okText="Xác nhận từ chối"
+        cancelText="Hủy"
+        okButtonProps={{ danger: true }}
+      >
+        <Input.TextArea
+          value={rejectionReason}
+          onChange={(e) => setRejectionReason(e.target.value)}
+          placeholder="Nhập lý do từ chối"
+          rows={4}
+        />
       </Modal>
     </div>
   );
