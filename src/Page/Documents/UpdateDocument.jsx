@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Form, Input, InputNumber, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse, Tag, Progress, Modal } from "antd";
+import { Form, Input, InputNumber, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse, Tag, Modal } from "antd";
 import { UploadOutlined, InfoCircleOutlined, SaveOutlined } from "@ant-design/icons";
 import { useParams, useNavigate } from "react-router-dom";
 import { getDocumentById, updateDocument, getNextDocNum } from "../../api/documentApi";
@@ -29,7 +29,6 @@ const UpdateDocumentPage = () => {
   const [docVariants, setDocVariants] = useState([]);
   const [nextDocNum, setNextDocNum] = useState(null);
   const [previewFile, setPreviewFile] = useState(null);
-  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const fetchDataAndDocument = async () => {
@@ -107,7 +106,6 @@ const UpdateDocumentPage = () => {
     setFileList(newFileList);
     const newUploadedFiles = newFileList.filter(file => !file.url);
     setNewFiles(newUploadedFiles);
-    setProgress(newUploadedFiles.length > 0 ? 50 : 0);
   };
 
   const handlePreview = (file) => {
@@ -138,26 +136,26 @@ const UpdateDocumentPage = () => {
 
   const handleUpdate = async (values) => {
     setLoading(true);
-    setProgress(10);
     try {
       const formData = new FormData();
       const selectedSigner = signers.find(signer => signer._id === values.signer);
       const positionId = selectedSigner?.position?._id;
       const departmentId = selectedSigner?.department?._id;
 
-      if (!positionId || !departmentId) {
-        throw new Error("Thông tin người ký không hợp lệ");
-      }
+      // if (!positionId || !departmentId) {
+      //   throw new Error("Thông tin người ký không hợp lệ");
+      // }
 
+      
       formData.append('docType', values.docType);
       formData.append('docVariant', values.docVariant);
       formData.append('year', values.year);
-      formData.append('deadlineDay', values.deadlineDay?.format("YYYY-MM-DD") || '');
+      formData.append("deadlineDay", values.deadlineDay?.format("YYYY-MM-DD") || "");
       formData.append('docNum', nextDocNum || values.docNum);
       formData.append('docCode', values.docCode);
       formData.append('signer', values.signer);
       formData.append('position', positionId);
-      formData.append('departments', departmentId);
+      formData.append("departments", JSON.stringify([departmentId]));
       formData.append('principalIdea', values.principalIdea || '');
       formData.append('numOfPages', values.numOfPages);
       formData.append('shortDescription', values.shortDescription || '');
@@ -182,18 +180,14 @@ const UpdateDocumentPage = () => {
         fileName: file.name,
       }))));
 
-      setProgress(30);
       newFiles.forEach(file => formData.append('files', file.originFileObj));
-      setProgress(70);
 
       await updateDocument(documentId, formData);
-      setProgress(100);
       message.success('Cập nhật tài liệu thành công!', 3);
       navigate("/documents/all");
     } catch (error) {
       console.error('Error updating document:', error);
       message.error(`Lỗi: ${error.message}`, 3);
-      setProgress(0);
     } finally {
       setLoading(false);
     }
@@ -261,8 +255,8 @@ const UpdateDocumentPage = () => {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
-                  <Form.Item name="deadlineDay" label="Hạn xử lý" tooltip="Ngày hết hạn xử lý (tuỳ chọn)">
-                    <DatePicker style={{ width: '100%' }} placeholder="Chọn ngày" className="input-shadow" />
+                <Form.Item name="deadlineDay" label="Hạn xử lý">
+                    <DatePicker style={{ width: "100%" }} placeholder="Chọn ngày" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
@@ -399,15 +393,6 @@ const UpdateDocumentPage = () => {
                         Chọn tệp (hỗ trợ nhiều tệp)
                       </Button>
                     </Upload>
-                    {fileList.length > 0 && (
-                      <Progress
-                        percent={progress}
-                        size="small"
-                        className="mt-3"
-                        status={progress === 100 ? 'success' : 'active'}
-                        strokeColor={{ '0%': '#108ee9', '100%': '#87d068' }}
-                      />
-                    )}
                   </Form.Item>
                 </Col>
               </Row>
@@ -423,9 +408,8 @@ const UpdateDocumentPage = () => {
               size="large"
               icon={<SaveOutlined />}
               className="btn-submit"
-              disabled={progress > 0 && progress < 100}
             >
-              Cập nhật văn bản (Ctrl+S)
+              Cập nhật văn bản 
             </Button>
           </div>
         </Form>
