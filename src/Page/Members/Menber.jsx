@@ -94,6 +94,7 @@ const Member = () => {
         if (userId) {
             fetchUserInfo(userId);
         }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Reset form khi nhấn Hủy

@@ -48,13 +48,38 @@ export const createRepliedDoc = async (formData) => {
 };
 
 // Cập nhật trạng thái văn bản
-export const processRepliedDoc = async (repliedDocId, action) => {
+export const processRepliedDoc = async (repliedDocId, action, rejectionReason = null) => {
   try {
-    const response = await axiosInstance.post("/replyDoc/processReplyDoc", { repliedDocId, action });
+    // Kiểm tra tham số đầu vào
+    if (!repliedDocId || !action) {
+      throw new Error("repliedDocId và action là bắt buộc!");
+    }
+    if (!["approve", "reject"].includes(action)) {
+      throw new Error("Action không hợp lệ. Chỉ chấp nhận 'approve' hoặc 'reject'.");
+    }
+
+    // Tạo payload cho request
+    const payload = {
+      repliedDocId,
+      action,
+    };
+
+    // Nếu action là "reject" và có rejectionReason, thêm vào payload
+    if (action === "reject" && rejectionReason) {
+      payload.rejectionReason = rejectionReason;
+    }
+
+    // Gửi yêu cầu POST đến API
+    const response = await axiosInstance.post("/replyDoc/processReplyDoc", payload);
+
+    // Trả về dữ liệu từ response
     return response.data;
   } catch (error) {
-    console.error("lỗi không thể cập nhật trạng thái văn bản:", error.response?.data || error.message);
-    throw error;
+    // Xử lý lỗi chi tiết
+    const errorMessage =
+      error.response?.data?.message || error.message || "Lỗi không thể cập nhật trạng thái văn bản!";
+    console.error("Lỗi trong processRepliedDoc:", errorMessage, error.response?.data || error);
+    throw new Error(errorMessage); // Ném lỗi để xử lý ở nơi gọi hàm
   }
 };
 
