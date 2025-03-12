@@ -6,7 +6,7 @@ import { Table, Button, Popconfirm } from "antd";
 const DocVariantTable = ({ data, onEdit, onDelete }) => {
     const columns = [
         {
-            title: "Tên Document Variant",
+            title: "Tên loại văn bản",
             dataIndex: "docVariantName",
             key: "docVariantName",
         },

@@ -20,23 +20,23 @@ const DocVariantModal = ({ visible, onClose, onSave, editingVariant }) => {
             onSave(values.docVariantName);
         // eslint-disable-next-line no-unused-vars
         } catch (error) {
-            message.error("Vui lòng nhập tên document variant");
+            message.error("Vui lòng nhập loại văn bản");
         }
     };
 
     return (
-        <Modal title={editingVariant ? "Sửa Document Variant" : "Thêm Document Variant"} 
+        <Modal title={editingVariant ? "Sửa loại văn bản" : "Thêm loại văn bản"} 
             visible={visible} 
             onCancel={onClose} 
             onOk={handleSave}
         >
             <Form form={form} layout="vertical">
                 <Form.Item
-                    label="Tên Document Variant"
+                    label="Tên loại văn bản"
                     name="docVariantName"
                     rules={[{ required: true, message: "Vui lòng nhập tên!" }]}
                 >
-                    <Input placeholder="Nhập tên document variant..." />
+                    <Input placeholder="Nhập tên loại văn bản..." />
                 </Form.Item>
             </Form>
         </Modal>
