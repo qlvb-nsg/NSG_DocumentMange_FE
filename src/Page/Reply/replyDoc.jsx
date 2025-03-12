@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse, Progress } from 'antd';
+import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse } from 'antd';
 import { UploadOutlined, InfoCircleOutlined, SaveOutlined } from '@ant-design/icons';
 import { useLocation } from 'react-router-dom';
 import { getAllUsers } from '../../api/auth';
@@ -24,7 +24,6 @@ const ReplyDocForm = () => {
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
   const location = useLocation();
-  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const token = Cookies.get('accessToken');
@@ -83,7 +82,6 @@ const ReplyDocForm = () => {
 
   const handleFileChange = ({ fileList }) => {
     setFileList(fileList);
-    setProgress(fileList.length > 0 ? 50 : 0);
   };
 
   const handleSubmit = async (values) => {
@@ -93,7 +91,6 @@ const ReplyDocForm = () => {
     }
 
     setLoading(true);
-    setProgress(10);
     try {
       const formDataToSend = new FormData();
       formDataToSend.append('replyBy', userId);
@@ -109,20 +106,20 @@ const ReplyDocForm = () => {
       });
       formDataToSend.append('representFor', JSON.stringify(representFor));
 
-      setProgress(30);
+
       fileList.forEach(file => formDataToSend.append('files', file.originFileObj));
-      setProgress(70);
+
 
       const response = await createRepliedDoc(formDataToSend);
-      setProgress(100);
+
       message.success(response.message || 'Tạo văn bản trả lời thành công', 3);
       form.resetFields();
       setFileList([]);
-      setProgress(0);
+
     } catch (err) {
       console.error('Lỗi khi gửi repliedDoc:', err);
       message.error(err.response?.data?.message || 'Đã xảy ra lỗi khi gửi văn bản trả lời', 3);
-      setProgress(0);
+
     } finally {
       setLoading(false);
     }
@@ -198,7 +195,7 @@ const ReplyDocForm = () => {
                       value={dayjs()} // Luôn hiển thị ngày giờ hiện tại
                       format="YYYY-MM-DD HH:mm"
                       style={{ width: '100%' }}
-                      disabled // Không cho chỉnh sửa
+                      disabled 
                       className="input-shadow"
                     />
                   </Form.Item>
@@ -218,11 +215,11 @@ const ReplyDocForm = () => {
                       className="input-shadow"
                     >
                       {users.map(user => (
-                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name} (Cá nhân)</Option>
+                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name} </Option>
                       ))}
                       {departments.map(department => (
                         <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                          {department.departmentName} (Phòng ban)
+                          {department.departmentName}
                         </Option>
                       ))}
                     </Select>
@@ -256,15 +253,6 @@ const ReplyDocForm = () => {
                         Chọn tệp (hỗ trợ nhiều tệp)
                       </Button>
                     </Upload>
-                    {fileList.length > 0 && (
-                      <Progress
-                        percent={progress}
-                        size="small"
-                        className="mt-3"
-                        status={progress === 100 ? 'success' : 'active'}
-                        strokeColor={{ '0%': '#108ee9', '100%': '#87d068' }}
-                      />
-                    )}
                   </Form.Item>
                 </Col>
               </Row>
@@ -279,7 +267,7 @@ const ReplyDocForm = () => {
               size="large"
               icon={<SaveOutlined />}
               className="btn-submit"
-              disabled={progress > 0 && progress < 100}
+        
             >
               Lưu văn bản trả lời 
             </Button>
