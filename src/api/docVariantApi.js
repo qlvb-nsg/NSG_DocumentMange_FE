@@ -6,7 +6,7 @@ export const getAllDocVariants = async () => {
         const response = await axiosInstance.get(`/docVariants/getAll`);
         return response.data.allDocVariants;
     } catch (error) {
-        console.error("Lỗi khi lấy danh sách document variants:", error);
+        console.error("Lỗi khi lấy danh sách loại văn bản:", error);
         return [];
     }
 };
@@ -16,7 +16,7 @@ export const createDocVariant = async (docVariantName) => {
         const response = await axiosInstance.post(`/docVariants/create`, { docVariantName });
         return response.data;
     } catch (error) {
-        console.error("Lỗi khi tạo document variant:", error);
+        console.error("Lỗi khi tạo loại văn bản:", error);
         return { error: error.response?.data?.message || "Lỗi không xác định" };
     }
 };
@@ -26,7 +26,7 @@ export const updateDocVariant = async (docVariantID, docVariantName) => {
         const response = await axiosInstance.post(`/docVariants/update`, { docVariantID, docVariantName });
         return response.data;
     } catch (error) {
-        console.error("Lỗi khi cập nhật document variant:", error);
+        console.error("Lỗi khi cập nhật loại văn bản:", error);
         return { error: error.response?.data?.message || "Lỗi không xác định" };
     }
 };
@@ -36,7 +36,7 @@ export const deleteDocVariant = async (docVariantID) => {
         const response = await axiosInstance.post(`/docVariants/delete`, { docVariantID });
         return response.data;
     } catch (error) {
-        console.error("Lỗi khi xóa document variant:", error);
+        console.error("Lỗi khi xóa loại văn bản:", error);
         return { error: error.response?.data?.message || "Lỗi không xác định" };
     }
 };

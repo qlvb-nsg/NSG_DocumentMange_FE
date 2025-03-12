@@ -66,7 +66,7 @@ const DocVariantPage = () => {
     return (
         <div className="p-5">
             <div className="flex justify-between items-center mb-4">
-                <h1 className="text-xl font-bold">Quản lý Document Variant</h1>
+                <h1 className="text-xl font-bold">Quản lý Quản lý loại văn bản</h1>
                 <Button type="primary" onClick={handleAdd}>
                     Thêm Mới
                 </Button>
