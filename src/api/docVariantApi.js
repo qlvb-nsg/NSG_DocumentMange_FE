@@ -40,3 +40,12 @@ export const deleteDocVariant = async (docVariantID) => {
         return { error: error.response?.data?.message || "Lỗi không xác định" };
     }
 };
+export const getTotalsByYear = async (year) => {
+    try {
+        const response = await axiosInstance.get('/docVariants/' + year);
+        return response.data;
+    } catch (error) {
+        console.error("Lỗi khi lấy tổng số văn bản theo năm:", error);
+        return { error: error.message };
+    }
+};

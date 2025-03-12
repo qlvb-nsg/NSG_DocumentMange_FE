@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Modal, Input, Form, message } from "antd";
 
 // eslint-disable-next-line react/prop-types
-const DocVariantModal = ({ visible, onClose, onSave, editingVariant }) => {
+const DocVariantModal = ({ visible, onClose, onSave, editingVariant, loading }) => {
     const [form] = Form.useForm();
 
     useEffect(() => {
@@ -17,18 +17,22 @@ const DocVariantModal = ({ visible, onClose, onSave, editingVariant }) => {
     const handleSave = async () => {
         try {
             const values = await form.validateFields();
-            onSave(values.docVariantName);
+            await onSave(values.docVariantName);
+            form.resetFields();
         // eslint-disable-next-line no-unused-vars
         } catch (error) {
-            message.error("Vui lòng nhập loại văn bản");
+            message.error("Vui lòng nhập loại văn bản hợp lệ");
         }
     };
 
     return (
-        <Modal title={editingVariant ? "Sửa loại văn bản" : "Thêm loại văn bản"} 
-            visible={visible} 
-            onCancel={onClose} 
+        <Modal
+            title={editingVariant ? "Sửa loại văn bản" : "Thêm loại văn bản"}
+            open={visible}
+            onCancel={onClose}
             onOk={handleSave}
+            okButtonProps={{ loading }}
+            cancelButtonProps={{ disabled: loading }}
         >
             <Form form={form} layout="vertical">
                 <Form.Item
@@ -36,7 +40,7 @@ const DocVariantModal = ({ visible, onClose, onSave, editingVariant }) => {
                     name="docVariantName"
                     rules={[{ required: true, message: "Vui lòng nhập tên!" }]}
                 >
-                    <Input placeholder="Nhập tên loại văn bản..." />
+                    <Input placeholder="Nhập tên loại văn bản..." disabled={loading} />
                 </Form.Item>
             </Form>
         </Modal>

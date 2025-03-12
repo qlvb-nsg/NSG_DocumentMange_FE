@@ -72,7 +72,7 @@ const Login = () => {
                         onFinish={onFinish}
                         layout="vertical"
                         autoComplete="off"
-                        className="w-full pb-10 "
+                        className="w-full pb-10 mt-[-40px] "
                     >
                         
                         <Form.Item 
