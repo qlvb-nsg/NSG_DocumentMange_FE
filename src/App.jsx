@@ -25,8 +25,9 @@ import UpdateDocumentPage from "./Page/Documents/UpdateDocument";
 import DocVariantPage from "./Page/DocVariant/DocVariantPage"
 
 
-
+//menber
 import Members from "./Page/Members/Menber";
+import UnitInformation from "./Page/Members/UnitInformation";
 
 // Login
 import Login from "./Page/Authentication/Login";
@@ -89,6 +90,7 @@ function App() {
 
 
           <Route path="members" element={<Members />} />
+          <Route path="UnitInformation" element={<UnitInformation />} />
 
           <Route path="replyDoc" element={<Replylist />} />
           <Route path="getAllRepliedDoc" element={<AllRepliedDoc />} />

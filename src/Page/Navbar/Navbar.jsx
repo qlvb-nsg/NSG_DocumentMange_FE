@@ -52,7 +52,7 @@ function Sidebar() {
     {
       key: "/reply",
       icon: <FileTextOutlined />,
-      label: "Trả lời văn bản", 
+      label: "Văn bản trình ký", 
       children: [
         ...(isStaff() ? [
           { key: "/replyDoc", label: <Link to="/replyDoc">Trình ký văn bản </Link> },
@@ -78,6 +78,11 @@ function Sidebar() {
         { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
       ],
     }] : []),
+    {
+      key: "/UnitInformation",
+      icon: <TeamOutlined />,
+      label: <Link to="/UnitInformation">Thông tin đơn vị</Link>,
+    },
   ];
 
   return (

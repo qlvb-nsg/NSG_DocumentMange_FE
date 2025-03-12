@@ -50,37 +50,19 @@ const Member = () => {
                     </label>
                     <Input defaultValue="" />
                   </div>
-                </div>
-              </Panel>
-
-              {/* Thông tin đơn vị */}
-              <Panel header="Thông tin đơn vị" key="2">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-medium mb-2">Đơn vị</label>
-                    <Input defaultValue="" />
-                  </div>
-                  <div>
-                    <label className="block font-medium mb-2">Email SSO</label>
-                    <Input defaultValue="" />
-                  </div>
-                  <div>
-                    <label className="block font-medium mb-2">
-                      Số điện thoại cơ quan/đơn vị
+                  <div className=" flex flex-row items-center"> 
+                  <div className="mx-2">
+                    <label className="block mx-2 font-medium mb-2">
+                      Mật khẩu<span className="text-red-500">*</span>
                     </label>
                     <Input defaultValue="" />
                   </div>
-                  <div>
+                  <div className="mx-2">
                     <label className="block font-medium mb-2">
-                      Địa chỉ cơ quan/đơn vị
+                      Nhập lại mật khẩu<span className="text-red-500">*</span>
                     </label>
                     <Input defaultValue="" />
                   </div>
-                  <div>
-                    <label className="block font-medium mb-2">
-                      Website cơ quan/đơn vị
-                    </label>
-                    <Input defaultValue="https://namsaigon.edu.vn" />
                   </div>
                 </div>
               </Panel>

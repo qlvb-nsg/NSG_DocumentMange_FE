@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Button, message, Tag, Popconfirm, Pagination, Modal, Card } from "antd";
+import { Table, Button, message, Tag, Pagination, Modal, Card } from "antd";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
+import dayjs from 'dayjs';
 import {
   fetchAllRepliedDocs,
   fetchRepliedDocsByUserId,
   processRepliedDoc,
-  deleteRepliedDoc,
+  // deleteRepliedDoc
 } from "../../api/repliedDocApi";
 import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
@@ -95,16 +96,16 @@ const RepliedDocList = () => {
     }
   };
 
-  const handleDelete = async (docId) => {
-    try {
-      await deleteRepliedDoc(docId, userId);
-      message.success("Xóa văn bản thành công!");
-      fetchRepliedDocs();
-    // eslint-disable-next-line no-unused-vars
-    } catch (error) {
-      message.error("Không thể xóa văn bản!");
-    }
-  };
+  // const handleDelete = async (docId) => {
+  //   try {
+  //     await deleteRepliedDoc(docId, userId);
+  //     message.success("Xóa văn bản thành công!");
+  //     fetchRepliedDocs();
+  //   // eslint-disable-next-line no-unused-vars
+  //   } catch (error) {
+  //     message.error("Không thể xóa văn bản!");
+  //   }
+  // };
 
   const handleViewDetail = (record) => {
     setSelectedDoc(record);
@@ -139,7 +140,7 @@ const RepliedDocList = () => {
       title: "Ngày trình ký",
       dataIndex: "replyAt",
       key: "replyAt",
-      render: (date) => new Date(date).toLocaleDateString(),
+      render: (date) => date ? dayjs(date).format('DD/MM/YYYY HH:mm') : 'Chưa có',
     },
     {
       title: "Trạng thái",
@@ -177,19 +178,17 @@ const RepliedDocList = () => {
         <div className="flex gap-2">
           {userRole === "staff" && (
             <>
-              <Button size="small" type="primary" onClick={() => handleViewDetail(record)}>
-                Xem chi tiết
-              </Button>
+            
               {(record.replyBy === userId) && (
                 <>
                   <Button size="small" onClick={() => navigate(`/repliedDocs/edit/${record._id}`)}>
-                    Sửa
+                    Cập nhật lại
                   </Button>
-                  <Popconfirm title="Bạn chắc chắn muốn xóa?" onConfirm={() => handleDelete(record._id)}>
+                  {/* <Popconfirm title="Bạn chắc chắn muốn xóa?" onConfirm={() => handleDelete(record._id)}>
                     <Button size="small" danger>
                       Xóa
                     </Button>
-                  </Popconfirm>
+                  </Popconfirm> */}
                 </>
               )}
             </>
@@ -208,6 +207,9 @@ const RepliedDocList = () => {
               </Button>
             </>
           )}
+            <Button size="small" type="primary" onClick={() => handleViewDetail(record)}>
+                Xem chi tiết
+              </Button>
         </div>
       ),
     },
@@ -260,8 +262,8 @@ const RepliedDocList = () => {
               <Card className="p-4 border border-gray-200 rounded-lg">
                 <p><strong>📜 Văn bản trả lời:</strong> {getRepliedDocInfo(selectedDoc.repliedDoc)}</p>
                 <p><strong>#️⃣ Mã văn bản:</strong> {documents.find(d => d._id === selectedDoc.repliedDoc)?.docCode || "Không có"}</p>
-                <p><strong>📅 Ngày trình ký:</strong> {new Date(selectedDoc.replyAt).toLocaleDateString()}</p>
-                <p><strong>📅 Ngày tạo:</strong> {new Date(selectedDoc.createdAt).toLocaleDateString()}</p>
+          <p>  <strong>📅 Ngày trả lời:</strong> {selectedDoc.replyAt ? dayjs(selectedDoc.replyAt).format('DD/MM/YYYY HH:mm') : 'Chưa có'}</p>
+           <p> <strong>📅 Ngày tạo:</strong> {selectedDoc.createdAt ? dayjs(selectedDoc.createdAt).format('DD/MM/YYYY HH:mm') : 'Chưa có'}</p>
               </Card>
             </div>
             <Card className="border border-gray-200 rounded-lg">
