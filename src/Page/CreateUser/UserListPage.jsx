@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Select, Form, Button, Table, message, Typography, Spin, Modal, Input } from "antd";
+import { Select, Form, Button, Table, message, Typography, Spin, Modal, Input,Space } from "antd";
 import { getAllUsers, updateUserInfo, deleteUser } from "../../api/auth";
 import { Link } from "react-router-dom";
 import Cookies from "js-cookie";
@@ -140,6 +140,20 @@ const UserListPage = () => {
       key: "mobile",
     },
     {
+      title: "Chức vụ",
+      dataIndex: ["position", "positionName"],
+      key: "position",
+      render: (positionName) => positionName || "Không có",
+      width: 180,
+    },
+    {
+      title: "Phòng ban",
+      dataIndex: ["department", "departmentName"],
+      key: "department",
+      render: (departmentName) => departmentName || "Không có",
+      width: 200,
+    },
+    {
       title: "Vai Trò",
       dataIndex: "role",
       key: "role",
@@ -151,8 +165,10 @@ const UserListPage = () => {
       render: (_, record) =>
         hasPermission() && (
           <>
-            <Button type="link" onClick={() => handleEdit(record)}>Sửa</Button>
-            <Button type="link" danger onClick={() => handleDelete(record._id)}>Xóa</Button>
+             <Space size="small">
+            <Button type="primary" onClick={() => handleEdit(record)}>Sửa</Button>
+            <Button type="default" danger onClick={() => handleDelete(record._id)}>Xóa</Button>
+          </Space>
           </>
         ),
     },
