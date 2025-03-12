@@ -1,26 +1,23 @@
-body {
-    zoom: 1.1625; /* Tăng 6.25% (tương đương 1px trên 16px) */
-}
 .login-container {
-    /* Ảnh nền full màn hình theo kiểu cover */
     background: url('./assets/Background.jpg') no-repeat center center;
-    background-size:cover;
+    background-size: cover;
     width: 100%;
-    min-height: 58rem; 
+    min-height: 46.3vw; /* Đảm bảo tối thiểu bằng chiều cao màn hình */
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
+    position: relative; 
     overflow: hidden;
+    background-attachment: fixed;
 }
 
-.login-form-wrapper {
+
+.login-form-wrapper {   
     border-radius: 12px;
     width: 100%;
     max-width: 500px;
     position: absolute;
-    right: 13%;
-    bottom: 30%;
+    right: 13%; 
 }
 @media (max-width: 1644px) {
 
@@ -29,7 +26,6 @@ body {
         width: 100%;
         max-width: 500px;
         position: absolute;
-        right: 5%;
     }
 }
 @media (max-width: 1000px) {

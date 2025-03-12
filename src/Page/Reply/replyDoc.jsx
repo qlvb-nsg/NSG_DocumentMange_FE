@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col } from 'antd';
-import { UploadOutlined } from '@ant-design/icons';
-import { useLocation } from 'react-router-dom'; // Thêm useLocation để lấy state
-import moment from 'moment';
+import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse, Progress } from 'antd';
+import { UploadOutlined, InfoCircleOutlined, SaveOutlined } from '@ant-design/icons';
+import { useLocation } from 'react-router-dom';
 import { getAllUsers } from '../../api/auth';
 import { getAllDepartments } from '../../api/DepartmentAPI';
 import { getAllDocVariants } from '../../api/docVariantApi';
@@ -10,8 +9,10 @@ import { getDocumentsByUserAndType } from '../../api/documentApi';
 import { createRepliedDoc } from '../../api/repliedDocApi';
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
+import dayjs from 'dayjs';
 
 const { Option } = Select;
+const { Panel } = Collapse;
 
 const ReplyDocForm = () => {
   const [form] = Form.useForm();
@@ -22,7 +23,8 @@ const ReplyDocForm = () => {
   const [documents, setDocuments] = useState([]);
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const location = useLocation(); // Lấy state từ navigate
+  const location = useLocation();
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const token = Cookies.get('accessToken');
@@ -56,7 +58,6 @@ const ReplyDocForm = () => {
         setDocVariants(docVariantsRes || []);
         setDocuments(documentsRes.data || []);
 
-        // Nếu có documentId từ state, điền thông tin vào form
         const documentId = location.state?.documentId;
         if (documentId) {
           const selectedDoc = documentsRes.data.find(doc => doc._id === documentId);
@@ -66,9 +67,11 @@ const ReplyDocForm = () => {
               docVariant: selectedDoc.docVariant?._id,
               shortDescription: `Trả lời văn bản: ${selectedDoc.shortDescription || selectedDoc.docCode}`,
               representFor: selectedDoc.assignedToUsers.map(user => `User|${user.userId._id || user.userId}`),
-              replyAt: moment(), // Mặc định là thời gian hiện tại
+              replyAt: dayjs(), // Ngày giờ hiện tại
             });
           }
+        } else {
+          form.setFieldsValue({ replyAt: dayjs() }); // Đặt mặc định ngay cả khi không có documentId
         }
       } catch (error) {
         console.error('Lỗi khi tải dữ liệu:', error);
@@ -78,7 +81,10 @@ const ReplyDocForm = () => {
     fetchData();
   }, [userId, form, location.state]);
 
-  const handleFileChange = ({ fileList }) => setFileList(fileList);
+  const handleFileChange = ({ fileList }) => {
+    setFileList(fileList);
+    setProgress(fileList.length > 0 ? 50 : 0);
+  };
 
   const handleSubmit = async (values) => {
     if (!userId) {
@@ -87,6 +93,7 @@ const ReplyDocForm = () => {
     }
 
     setLoading(true);
+    setProgress(10);
     try {
       const formDataToSend = new FormData();
       formDataToSend.append('replyBy', userId);
@@ -94,7 +101,7 @@ const ReplyDocForm = () => {
       formDataToSend.append('docVariant', values.docVariant);
       formDataToSend.append('repliedDoc', values.repliedDoc);
       formDataToSend.append('shortDescription', values.shortDescription);
-      formDataToSend.append('replyAt', values.replyAt?.format('YYYY-MM-DD HH:mm') || new Date().toISOString());
+      formDataToSend.append('replyAt', values.replyAt.format('YYYY-MM-DD HH:mm')); // Gửi ngày giờ hiện tại
 
       const representFor = values.representFor.map(item => {
         const [type, id] = item.split('|');
@@ -102,17 +109,20 @@ const ReplyDocForm = () => {
       });
       formDataToSend.append('representFor', JSON.stringify(representFor));
 
-      fileList.forEach(file => {
-        formDataToSend.append('files', file.originFileObj);
-      });
+      setProgress(30);
+      fileList.forEach(file => formDataToSend.append('files', file.originFileObj));
+      setProgress(70);
 
       const response = await createRepliedDoc(formDataToSend);
-      message.success(response.message || 'Tạo văn bản trả lời thành công');
+      setProgress(100);
+      message.success(response.message || 'Tạo văn bản trả lời thành công', 3);
       form.resetFields();
       setFileList([]);
+      setProgress(0);
     } catch (err) {
       console.error('Lỗi khi gửi repliedDoc:', err);
-      message.error(err.response?.data?.message || 'Đã xảy ra lỗi khi gửi văn bản trả lời');
+      message.error(err.response?.data?.message || 'Đã xảy ra lỗi khi gửi văn bản trả lời', 3);
+      setProgress(0);
     } finally {
       setLoading(false);
     }
@@ -126,103 +136,157 @@ const ReplyDocForm = () => {
   };
 
   return (
-    <>
-      <h1 className="text-2xl font-semibold text-gray-800 mb-6">Tạo văn bản trả lời</h1>
-      <Form
-        form={form}
-        layout="vertical"
-        onFinish={handleSubmit}
-        initialValues={{ representFor: [], replyAt: null }}
+    <div className="p-8 bg-gradient-to-br from-gray-50 via-white to-gray-100 min-h-screen transition-all duration-500">
+      <Card
+        title={
+          <Space>
+            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Tạo văn bản trả lời</h1>
+            <Tooltip title="Điền thông tin để tạo văn bản trả lời (Ctrl+S để lưu)">
+              <InfoCircleOutlined className="text-gray-600 hover:text-blue-500 transition-colors duration-300" />
+            </Tooltip>
+          </Space>
+        }
+        bordered={false}
+        className="shadow-xl rounded-2xl overflow-hidden transform transition-transform hover:shadow-2xl"
       >
-        <Row gutter={16}>
-          <Col span={8}>
-            <Form.Item
-              name="docVariant"
-              label="Loại văn bản"
-              rules={[{ required: true, message: 'Vui lòng chọn loại văn bản!' }]}
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleSubmit}
+          initialValues={{ representFor: [], replyAt: dayjs() }}
+          className="form-custom"
+          onKeyDown={(e) => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); form.submit(); } }}
+        >
+          <Collapse defaultActiveKey={['1']} expandIconPosition="right" ghost className="custom-collapse">
+            <Panel header={<span className="font-semibold text-lg text-gray-800">Thông tin văn bản trả lời</span>} key="1">
+              <Row gutter={[24, 16]}>
+                <Col xs={24} md={8}>
+                  <Form.Item
+                    name="docVariant"
+                    label="Loại văn bản"
+                    rules={[{ required: true, message: 'Vui lòng chọn loại văn bản!' }]}
+                  >
+                    <Select placeholder="Chọn loại văn bản" className="input-shadow">
+                      {docVariants.map(variant => (
+                        <Option key={variant._id} value={variant._id}>{variant.docVariantName}</Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={8}>
+                  <Form.Item
+                    name="repliedDoc"
+                    label="Trả lời văn bản"
+                    rules={[{ required: true, message: 'Vui lòng chọn văn bản trả lời!' }]}
+                  >
+                    <Select placeholder="Chọn văn bản trả lời" onChange={handleRepliedDocChange} className="input-shadow">
+                      {documents.map(doc => (
+                        <Option key={doc._id} value={doc._id}>
+                          {doc.shortDescription || doc.docCode || doc._id}
+                        </Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={8}>
+                  <Form.Item
+                    name="replyAt"
+                    label="Thời gian trả lời"
+                    rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian trả lời!' }]}
+                  >
+                    <DatePicker
+                      value={dayjs()} // Luôn hiển thị ngày giờ hiện tại
+                      format="YYYY-MM-DD HH:mm"
+                      style={{ width: '100%' }}
+                      disabled // Không cho chỉnh sửa
+                      className="input-shadow"
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24}>
+                  <Form.Item
+                    name="representFor"
+                    label="Đơn vị/Người nhận văn bản"
+                    rules={[{ required: true, message: 'Vui lòng chọn ít nhất một đơn vị đại diện!' }]}
+                    tooltip="Chọn đơn vị hoặc cá nhân nhận văn bản trả lời"
+                  >
+                    <Select
+                      mode="multiple"
+                      showSearch
+                      placeholder="Tìm kiếm theo tên hoặc phòng ban"
+                      filterOption={(input, option) => option?.children?.toLowerCase().includes(input.toLowerCase())}
+                      className="input-shadow"
+                    >
+                      {users.map(user => (
+                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name} (Cá nhân)</Option>
+                      ))}
+                      {departments.map(department => (
+                        <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
+                          {department.departmentName} (Phòng ban)
+                        </Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col xs={24}>
+                  <Form.Item
+                    name="shortDescription"
+                    label="Trích yếu"
+                    rules={[{ required: true, message: 'Vui lòng nhập trích yếu!' }]}
+                    tooltip="Tóm tắt nội dung văn bản trả lời"
+                  >
+                    <Input.TextArea rows={4} placeholder="Nhập trích yếu" className="input-shadow resize-none" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24}>
+                  <Form.Item name="files" label="File đính kèm" tooltip="Tải lên tệp liên quan (nếu có)">
+                    <Upload
+                      multiple
+                      fileList={fileList}
+                      onChange={handleFileChange}
+                      beforeUpload={() => false}
+                      className="upload-custom"
+                    >
+                      <Button
+                        icon={<UploadOutlined />}
+                        type="dashed"
+                        block
+                        className="input-shadow hover:bg-gray-50 transition-colors"
+                      >
+                        Chọn tệp (hỗ trợ nhiều tệp)
+                      </Button>
+                    </Upload>
+                    {fileList.length > 0 && (
+                      <Progress
+                        percent={progress}
+                        size="small"
+                        className="mt-3"
+                        status={progress === 100 ? 'success' : 'active'}
+                        strokeColor={{ '0%': '#108ee9', '100%': '#87d068' }}
+                      />
+                    )}
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Panel>
+          </Collapse>
+
+          <div className="mt-8 text-right">
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={loading}
+              size="large"
+              icon={<SaveOutlined />}
+              className="btn-submit"
+              disabled={progress > 0 && progress < 100}
             >
-              <Select placeholder="Chọn loại văn bản">
-                {docVariants.map(variant => (
-                  <Option key={variant._id} value={variant._id}>{variant.docVariantName}</Option>
-                ))}
-              </Select>
-            </Form.Item>
-          </Col>
-          <Col span={8}>
-            <Form.Item
-              name="repliedDoc"
-              label="Trả lời văn bản"
-              rules={[{ required: true, message: 'Vui lòng chọn văn bản trả lời!' }]}
-            >
-              <Select placeholder="Chọn văn bản trả lời" onChange={handleRepliedDocChange}>
-                {documents.map(doc => (
-                  <Option key={doc._id} value={doc._id}>
-                    {doc.shortDescription || doc.docCode || doc._id}
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-          </Col>
-        </Row>
-        <Row gutter={16}>
-          <Col span={24}>
-            <Form.Item
-              name="representFor"
-              label="Đơn vị đại diện"
-              rules={[{ required: true, message: 'Vui lòng chọn ít nhất một đơn vị đại diện!' }]}
-            >
-              <Select
-                mode="multiple"
-                showSearch
-                placeholder="Tìm kiếm theo tên hoặc phòng ban"
-                filterOption={(input, option) => option?.children?.toLowerCase().includes(input.toLowerCase())}
-              >
-                {users.map(user => (
-                  <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name}</Option>
-                ))}
-                {departments.map(department => (
-                  <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                    {department.departmentName}
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-          </Col>
-        </Row>
-        <Row gutter={16}>
-          <Col span={24}>
-            <Form.Item
-              name="shortDescription"
-              label="Trích yếu"
-              rules={[{ required: true, message: 'Vui lòng nhập trích yếu!' }]}
-            >
-              <Input.TextArea rows={4} placeholder="Nhập trích yếu" />
-            </Form.Item>
-          </Col>
-        </Row>
-        <Row gutter={16}>
-          <Col span={8}>
-            <Form.Item
-              name="replyAt"
-              label="Thời gian trả lời"
-              rules={[{ required: true, message: 'Vui lòng chọn thời gian trả lời!' }]}
-            >
-              <DatePicker showTime format="YYYY-MM-DD HH:mm" style={{ width: '100%' }} />
-            </Form.Item>
-          </Col>
-        </Row>
-        <Form.Item name="files" label="File đính kèm">
-          <Upload multiple fileList={fileList} onChange={handleFileChange} beforeUpload={() => false}>
-            <Button icon={<UploadOutlined />}>Chọn file</Button>
-          </Upload>
-        </Form.Item>
-        <Form.Item>
-          <Button type="primary" htmlType="submit" loading={loading}>
-            Lưu
-          </Button>
-        </Form.Item>
-      </Form>
-    </>
+              Lưu văn bản trả lời 
+            </Button>
+          </div>
+        </Form>
+      </Card>
+    </div>
   );
 };
 

@@ -283,7 +283,7 @@ const DocumentList = () => {
           )}
           {userRole === "staff" && (
             <Button type="default" size="small" onClick={() => handleReply(record._id)}>
-              Trình ký văn bản
+              Trả lời văn bản
             </Button>
           )}
         </span>
@@ -346,9 +346,9 @@ const DocumentList = () => {
       {userRole !== "staff" && (
         <div className="mb-4">
           <Radio.Group value={filterType} onChange={(e) => setFilterType(e.target.value)}>
-            <Radio.Button value="all">Tất cả</Radio.Button>
-            <Radio.Button value="sent">Văn bản đi</Radio.Button>
-            <Radio.Button value="received">Văn bản đến</Radio.Button>
+            <Radio.Button className="mr-4" value="all">Tất cả</Radio.Button>
+            <Radio.Button className="mx-4" value="sent">Văn bản đi</Radio.Button>
+            <Radio.Button className="mx-4" value="received">Văn bản đến</Radio.Button>
           </Radio.Group>
         </div>
       )}
