@@ -12,7 +12,7 @@ export const fetchAllRepliedDocs = async (page = 1, limit = 10) => {
       total: response.data.total || response.data.length,
     };
   } catch (error) {
-    console.error("Error fetching all replied docs:", error.response?.data || error.message);
+    console.error("Lỗi không thể lấy được danh sách trả lời văn bản:", error.response?.data || error.message);
     throw error;
   }
 };
@@ -29,7 +29,7 @@ export const fetchRepliedDocsByUserId = async (userId, page = 1, limit = 10) => 
       total: response.data.total || response.data.length,
     };
   } catch (error) {
-    console.error("Error fetching replied docs by user ID:", error.response?.data || error.message);
+    console.error("lỗi không lấy được danh sách văn bản dành cho người dùng:", error.response?.data || error.message);
     throw error;
   }
 };
@@ -42,7 +42,7 @@ export const createRepliedDoc = async (formData) => {
     });
     return response.data;
   } catch (error) {
-    console.error("Error creating replied doc:", error.response?.data || error.message);
+    console.error("lỗi không thể trả lời văn bản", error.response?.data || error.message);
     throw error;
   }
 };
@@ -53,7 +53,7 @@ export const processRepliedDoc = async (repliedDocId, action) => {
     const response = await axiosInstance.post("/replyDoc/processReplyDoc", { repliedDocId, action });
     return response.data;
   } catch (error) {
-    console.error("Error processing replied doc:", error.response?.data || error.message);
+    console.error("lỗi không thể cập nhật trạng thái văn bản:", error.response?.data || error.message);
     throw error;
   }
 };
@@ -66,7 +66,7 @@ export const deleteRepliedDoc = async (docId, replyBy) => {
     });
     return response.data;
   } catch (error) {
-    console.error("Error deleting replied doc:", error.response?.data || error.message);
+    console.error("lỗi không thể xóa trả lời văn bản:", error.response?.data || error.message);
     throw error;
   }
 };

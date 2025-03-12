@@ -267,7 +267,7 @@ const DocumentList = () => {
           {filterType === "sent" && userRole !== "staff" && (
             <>
               <Button type="primary" size="small" onClick={() => handleEdit(record._id)}>
-                Sửa
+                Cập nhật
               </Button>
               <Popconfirm
                 title="Bạn chắc chắn muốn xóa?"

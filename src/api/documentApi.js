@@ -28,7 +28,7 @@ export const getAllDocuments = async (page = 1, limit = 10, userId) => {
 
       return response.data;
   } catch (error) {
-      console.error("Error fetching documents:", error);
+      console.error("Lỗi không thể lấy được văn bản:", error);
       throw new Error(error.response?.data?.message || "Error fetching documents");
   }
 };
@@ -59,7 +59,7 @@ export const getDocumentsByUserAndType = async (userId, docType, page = 1, limit
         });
         return response.data;
     } catch (error) {
-        console.error('Error fetching documents:', error);
+        console.error('Lỗi không thể lấy được văn bản:', error);
         throw error;
     }
 };
@@ -69,7 +69,7 @@ export const deleteDocument = async (documentId) => {
       const response = await axiosInstance.delete(`/documents/${documentId}`);
       return response.data; // Trả về kết quả từ API
     } catch (error) {
-      console.error("Error deleting document:", error.response?.data || error.message);
+      console.error("lỗi ko thể xóa văn bản:", error.response?.data || error.message);
       throw error; // Quăng lỗi để xử lý ở component
     }
   };
@@ -85,7 +85,7 @@ export const deleteDocument = async (documentId) => {
   
       return response.data; // Trả về kết quả từ API
     } catch (error) {
-      console.error("Error updating document:", error.response?.data || error.message);
+      console.error("lỗi không thể cập nhật văn bản:", error.response?.data || error.message);
       throw error;
     }
   };
@@ -100,7 +100,7 @@ export const deleteDocument = async (documentId) => {
       });
       return response.data; 
     } catch (error) {
-      console.error("Error fetching filtered documents:", error);
+      console.error("lỗi không thể lọc văn bản:", error);
       throw error;
     }
   };

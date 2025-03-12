@@ -6,7 +6,7 @@ export const createDepartment = async (departmentData) => {
         const response = await axiosInstance.post("/departments/create", departmentData);
         return response.data;
     } catch (error) {
-        console.error("Error creating department", error);
+        console.error("lỗi tạo phòng ban", error);
         throw error;
     }
 };
@@ -17,7 +17,7 @@ export const getAllDepartments = async () => {
         const response = await axiosInstance.get("/departments/getAll");
         return response.data;
     } catch (error) {
-        console.error("Error fetching departments", error);
+        console.error("lỗi lấy danh sách phòng ban", error);
         throw error;
     }
 };
@@ -28,7 +28,7 @@ export const deleteDepartment = async (departmentID) => {
         const response = await axiosInstance.post("/departments/delete", { departmentID });
         return response.data;
     } catch (error) {
-        console.error("Error deleting department", error);
+        console.error("lỗi xóa phòng ban", error);
         throw error;
     }
 };
@@ -39,7 +39,7 @@ export const updateDepartment = async (departmentData) => {
         const response = await axiosInstance.post("/departments/update", departmentData);
         return response.data;
     } catch (error) {
-        console.error("Error updating department", error);
+        console.error("lỗi cập nhật phòng ban", error);
         throw error;
     }
 };
