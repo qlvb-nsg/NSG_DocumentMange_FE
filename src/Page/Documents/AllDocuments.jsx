@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom"; 
 import { Table, Pagination, Spin, message, Radio, Modal, Card, Tag, Button, Popconfirm, Select, DatePicker, Input } from "antd";
 import { getAllDocuments, getDocumentsByUserAndType, deleteDocument } from "../../api/documentApi";
@@ -12,13 +12,17 @@ const { Option } = Select;
 const DocumentList = () => {  
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalDocuments, setTotalDocuments] = useState(0);
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+    total: 0,
+    pageSizeOptions: [10, 20, 50, 100],
+  });
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [filterType, setFilterType] = useState("received");
-  const [selectedDocument, setSelectedDocument] = useState(null); 
-  const [isModalVisible, setIsModalVisible] = useState(false); 
+  const [filterType, setFilterType] = useState("all");
+  const [selectedDocument, setSelectedDocument] = useState(null);
+  const [isModalVisible, setIsModalVisible] = useState(false);
   const [userRole, setUserRole] = useState(null);
   const navigate = useNavigate();
 
@@ -32,43 +36,8 @@ const DocumentList = () => {
     deadlineDay: "",
   });
 
-  const pageSize = 10;
-
-  useEffect(() => {
-    fetchUserRole();
-    fetchDocuments(currentPage);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, filterType]);
-
-  useEffect(() => {
-    fetchUsers();
-    fetchDepartments();
-  }, [currentPage, filterType, filters]);
-
-  const fetchUserRole = () => {
-    const accessToken = Cookies.get("accessToken");
-    if (accessToken) {
-      const decodedToken = jwtDecode(accessToken);
-      setUserRole(decodedToken.role);
-    }
-  };
-
-  const handleFilterChange = (key, value) => {
-    setFilters({ ...filters, [key]: value });
-  };
-
-  const handleDelete = async (documentId) => {
-    try {
-      const result = await deleteDocument(documentId);
-      message.success(result.message || "Xóa tài liệu thành công!");
-      fetchDocuments(currentPage);
-    // eslint-disable-next-line no-unused-vars
-    } catch (error) {
-      message.error("Không thể xóa tài liệu!");
-    }
-  };
-
-  const fetchDocuments = async (page) => {
+  // Sử dụng useCallback để tránh tạo lại hàm không cần thiết
+  const fetchDocuments = useCallback(async (page = 1, size = pagination.pageSize) => {
     setLoading(true);
     try {
       const accessToken = Cookies.get("accessToken");
@@ -88,20 +57,25 @@ const DocumentList = () => {
 
       let response;
       if (role === "staff") {
-        response = await getDocumentsByUserAndType(userId, "received", page, pageSize, filters);
+        response = await getDocumentsByUserAndType(userId, "received", page, size, filters);
       } else {
         if (filterType === "all") {
-          response = await getAllDocuments(page, pageSize, userId, filters);
+          response = await getAllDocuments(page, size, userId, filters);
         } else if (filterType === "sent") {
-          response = await getDocumentsByUserAndType(userId, "sent", page, pageSize, filters);
+          response = await getDocumentsByUserAndType(userId, "sent", page, size, filters);
         } else if (filterType === "received") {
-          response = await getDocumentsByUserAndType(userId, "received", page, pageSize, filters);
+          response = await getDocumentsByUserAndType(userId, "received", page, size, filters);
         }
       }
 
       if (response.success) {
         setDocuments(response.data);
-        setTotalDocuments(response.totalDocuments);
+        setPagination(prev => ({
+          ...prev,
+          current: page,
+          total: response.totalDocuments,
+          pageSize: size
+        }));
       } else {
         message.error("Không thể lấy dữ liệu tài liệu");
       }
@@ -110,11 +84,36 @@ const DocumentList = () => {
       console.error("Error:", error);
     }
     setLoading(false);
+  }, [filterType, filters]);
+
+  useEffect(() => {
+    fetchUserRole();
+    fetchDocuments(pagination.current, pagination.pageSize);
+  }, [fetchDocuments]);
+
+  useEffect(() => {
+    fetchUsers();
+    fetchDepartments();
+  }, []);
+
+  const fetchUserRole = () => {
+    const accessToken = Cookies.get("accessToken");
+    if (accessToken) {
+      const decodedToken = jwtDecode(accessToken);
+      setUserRole(decodedToken.role);
+    }
+  };
+
+  const handleFilterChange = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleTableChange = (paginationConfig) => {
+    fetchDocuments(paginationConfig.current, paginationConfig.pageSize);
   };
 
   const handleSearch = () => {
-    setCurrentPage(1);
-    fetchDocuments(1);
+    fetchDocuments(1, pagination.pageSize);
   };
 
   const handleResetFilters = () => {
@@ -127,8 +126,7 @@ const DocumentList = () => {
       docNum: "",
       deadlineDay: "",
     });
-    setCurrentPage(1);
-    fetchDocuments(1);
+    fetchDocuments(1, pagination.pageSize);
   };
 
   const fetchUsers = async () => {
@@ -354,25 +352,24 @@ const DocumentList = () => {
         </div>
       )}
 
-      {loading ? (
-        <Spin size="large" />
+
+     {loading ? (
+        <Spin size="large" className="flex justify-center" />
       ) : (
-        <>
-          <Table
-            columns={columns}
-            dataSource={documents}
-            rowKey="_id"
-            pagination={false}
-          />
-          <Pagination
-            className="mt-4 flex justify-end"
-            current={currentPage}
-            total={totalDocuments}
-            pageSize={pageSize}
-            onChange={(page) => setCurrentPage(page)}
-            showSizeChanger={false}
-          />
-        </>
+        <Table
+          columns={columns}
+          dataSource={documents}
+          rowKey="_id"
+          pagination={{
+            ...pagination,
+            showSizeChanger: true,
+            showQuickJumper: true,
+            showTotal: (total) => `Tổng ${total} tài liệu`,
+            onChange: (page, pageSize) => handleTableChange({ current: page, pageSize }),
+            onShowSizeChange: (current, size) => handleTableChange({ current: 1, pageSize: size }),
+          }}
+          scroll={{ x: 'max-content' }}
+        />
       )}
 
       <Modal
