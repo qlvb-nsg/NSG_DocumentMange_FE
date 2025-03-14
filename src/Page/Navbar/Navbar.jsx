@@ -54,12 +54,12 @@ function Sidebar() {
     {
       key: "/reply",
       icon: <FileTextOutlined />,
-      label: "Văn bản trình ký", 
+      label: "Trả lời văn bản", 
       children: [
         ...(isStaff() ? [
-          { key: "/replyDoc", label: <Link to="/replyDoc">Trình ký văn bản </Link> },
+          { key: "/replyDoc", label: <Link to="/replyDoc">Trả lời văn bản </Link> },
         ] : []),
-        { key: "/getAllRepliedDoc", label: <Link to="/getAllRepliedDoc">Tất cả trình ký </Link> },
+        { key: "/getAllRepliedDoc", label: <Link to="/getAllRepliedDoc">Tất cả văn bản trả lời</Link> },
       ],
     },
 
