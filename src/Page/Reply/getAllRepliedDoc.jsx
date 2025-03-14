@@ -17,7 +17,7 @@ const RepliedDocList = () => {
   const [repliedDocs, setRepliedDocs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10); // Khởi tạo pageSize mặc định là 10
+  const [pageSize, setPageSize] = useState(10);
   const [totalDocs, setTotalDocs] = useState(0);
   const [userRole, setUserRole] = useState(null);
   const [userId, setUserId] = useState(null);
@@ -56,6 +56,7 @@ const RepliedDocList = () => {
       setUsers(usersRes.users || []);
       setDocVariants(docVariantsRes || []);
       setDocuments(documentsRes.data || []);
+    // eslint-disable-next-line no-unused-vars
     } catch (error) {
       message.error("Không thể tải dữ liệu bổ sung!");
     }
@@ -74,7 +75,7 @@ const RepliedDocList = () => {
       } else {
         response = await fetchRepliedDocsByUserId(userId, page, size);
       }
-      console.log("API Response:", response); // Debug dữ liệu từ API
+      console.log("API Response:", response);
       setRepliedDocs(response.data || []);
       setTotalDocs(response.total || 0);
     } catch (error) {
@@ -131,7 +132,7 @@ const RepliedDocList = () => {
     setCurrentPage(page);
     if (newPageSize !== pageSize) {
       setPageSize(newPageSize);
-      setCurrentPage(1); // Reset về trang 1 khi thay đổi pageSize
+      setCurrentPage(1);
     }
   };
 
@@ -208,7 +209,7 @@ const RepliedDocList = () => {
       key: "action",
       render: (text, record) => (
         <div className="flex gap-2">
-          {userRole === "staff" && record.replyBy === userId && (
+          {userRole === "staff" && record.replyBy === userId && record.status !== "approved" && (
             <Button size="small" onClick={() => navigate(`/repliedDocs/edit/${record._id}`)}>
               Cập nhật lại
             </Button>
@@ -255,7 +256,7 @@ const RepliedDocList = () => {
         dataSource={repliedDocs}
         rowKey="_id"
         loading={loading}
-        pagination={false} // Tắt phân trang mặc định của Table
+        pagination={false}
         scroll={{ x: "max-content" }}
       />
       <Pagination
@@ -263,9 +264,8 @@ const RepliedDocList = () => {
         current={currentPage}
         total={totalDocs}
         pageSize={pageSize}
-        pageSizeOptions={[10, 20, 50, 100]} // Các tùy chọn pageSize
+        pageSizeOptions={[10, 20, 50, 100]}
         showSizeChanger
-      
         showTotal={(total) => `Tổng ${total} văn bản`}
         onChange={handlePageChange}
         onShowSizeChange={handlePageChange}

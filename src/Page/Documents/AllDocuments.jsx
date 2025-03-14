@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom"; 
-import { Table, Pagination, Spin, message, Radio, Modal, Card, Tag, Button, Popconfirm, Select, DatePicker, Input } from "antd";
-import { getAllDocuments, getDocumentsByUserAndType, deleteDocument } from "../../api/documentApi";
+import { Table, Spin, message, Radio, Modal, Card, Tag, Button, Popconfirm, Select, DatePicker, Input } from "antd";
+import { getAllDocuments, getDocumentsByUserAndType, deleteDocument, markAsRead } from "../../api/documentApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { getAllUsers } from "../../api/auth";
 import Cookies from "js-cookie";
@@ -23,6 +23,9 @@ const DocumentList = () => {
   const [filterType, setFilterType] = useState("all");
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const [isNoteModalVisible, setIsNoteModalVisible] = useState(false);
+  const [isPrincipalIdeaModalVisible, setIsPrincipalIdeaModalVisible] = useState(false);
+  const [isShortDescriptionModalVisible, setIsShortDescriptionModalVisible] = useState(false);
   const [userRole, setUserRole] = useState(null);
   const navigate = useNavigate();
 
@@ -36,7 +39,6 @@ const DocumentList = () => {
     deadlineDay: "",
   });
 
-  // Sử dụng useCallback để tránh tạo lại hàm không cần thiết
   const fetchDocuments = useCallback(async (page = 1, size = pagination.pageSize) => {
     setLoading(true);
     try {
@@ -101,6 +103,25 @@ const DocumentList = () => {
     if (accessToken) {
       const decodedToken = jwtDecode(accessToken);
       setUserRole(decodedToken.role);
+    }
+  };
+
+  const handleMarkAsRead = async (documentId) => {
+    try {
+      const accessToken = Cookies.get("accessToken");
+      const decodedToken = jwtDecode(accessToken);
+      const userId = decodedToken?.userId;
+
+      const response = await markAsRead(userId, documentId);
+      if (response.success) {
+        message.success("Đánh dấu đã xem thành công!");
+        fetchDocuments(pagination.current, pagination.pageSize);
+      } else {
+        message.error("Không thể đánh dấu đã xem!");
+      }
+    } catch (error) {
+      message.error("Lỗi khi đánh dấu đã xem!");
+      console.error("Error:", error);
     }
   };
 
@@ -174,37 +195,94 @@ const DocumentList = () => {
     navigate(`/replyDoc`, { state: { documentId } });
   };
 
+  const handleDelete = async (documentId) => {
+    try {
+      const response = await deleteDocument(documentId);
+      if (response.success) {
+        message.success("Xóa văn bản thành công!");
+        fetchDocuments(pagination.current, pagination.pageSize);
+      } else {
+        message.error("Xóa văn bản thất bại!");
+      }
+    } catch (error) {
+      message.error("Lỗi khi xóa văn bản!");
+      console.error("Error:", error);
+    }
+  };
+
+  const truncateText = (text, maxLength = 50) => {
+    if (!text) return "Không có";
+    return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
+  };
+
   const columns = [
     {
       title: "STT",
       dataIndex: "index",
       key: "index",
       render: (text, record, index) => index + 1,
+      width: 30,
     },
     {
-      title: "Số trang",
+      title: "Số lượng phát hành",
       dataIndex: "numOfPages",
       key: "numOfPages",
       render: (numOfPages) => numOfPages || "Không có",
+      width: 100,
     },
     {
       title: "Ngày tạo",
       dataIndex: "createdAt",
       key: "createdAt",
-      render: (createdAt) => new Date(createdAt).toLocaleDateString(),
+      render: (createdAt) => new Date(createdAt).toLocaleString(),
+      width: 120,
     },
+    ...(filterType === "all" && userRole !== "staff" ? [{
+      title: "Loại văn bản",
+      dataIndex: "docType",
+      key: "docType",
+      render: (docType) => (
+        <Tag color={docType === "sent" ? "green" : "purple"}>
+          {docType === "sent" ? "Văn bản đi" : "Văn bản đến"}
+        </Tag>
+      ),
+      width: 120,
+    }] : []),
     {
       title: "Thông tin văn bản",
       dataIndex: "title",
       key: "title",
       render: (title, record) => (
-        <div>
-          <strong>{title}</strong>
-          <p className="text-gray-500">{record.description}</p>
-          <p className="text-gray-500"> Số ký hiệu: <span className="text-blue-500 font-bold">{record.docNum}/{record.docCode}</span></p>
-          <p className="text-gray-500"> Người gửi: <span className="text-black font-bold">{record.sentBy?.name}</span></p>
-          <p className="text-gray-500"> Ngày ban hành: <span className="text-black font-bold">{new Date(record.createdAt).toLocaleDateString()}</span></p>
-          <p className="text-gray-500"> Trích yếu: <span className="text-black font-bold">{record.shortDescription}</span></p>
+        <div className="space-y-1">
+          <strong className="text-lg text-blue-600">{title}</strong>
+          <p className="text-gray-600">{record.description}</p>
+          <p className="text-gray-600">Số ký hiệu: <span className="font-semibold text-blue-500">{record.docNum}/{record.docCode}</span></p>
+          <p className="text-gray-600">Người gửi: <span className="font-semibold">{record.sentBy?.name}</span></p>
+          <p className="text-gray-600">Ngày ban hành: <span className="font-semibold">{new Date(record.createdAt).toLocaleString()}</span></p>
+          <p className="text-gray-600">Trích yếu: 
+            <span 
+              className="text-blue-500 cursor-pointer font-semibold" 
+              onClick={() => { setSelectedDocument(record); setIsShortDescriptionModalVisible(true); }}
+            >
+              {truncateText(record.shortDescription)}
+            </span>
+          </p>
+          <p className="text-gray-600">Ghi chú: 
+            <span 
+              className="text-blue-500 cursor-pointer font-semibold" 
+              onClick={() => { setSelectedDocument(record); setIsNoteModalVisible(true); }}
+            >
+              {truncateText(record.note)}
+            </span>
+          </p>
+          <p className="text-gray-600">Trình ký: 
+            <span 
+              className="text-blue-500 cursor-pointer font-semibold" 
+              onClick={() => { setSelectedDocument(record); setIsPrincipalIdeaModalVisible(true); }}
+            >
+              {truncateText(record.principalIdea)}
+            </span>
+          </p>
         </div>
       ),
     },
@@ -213,10 +291,11 @@ const DocumentList = () => {
       dataIndex: ["docVariant", "docVariantName"],
       key: "docVariant",
       render: (docVariant) => (
-        <Tag color="blue" style={{ backgroundColor: "#E6F7FF", color: "#096DD9", fontWeight: 500 }}>
+        <Tag color="blue" className="rounded-full px-3 py-1">
           {docVariant || "Không có"}
         </Tag>
       ),
+      width: 150,
     },
     {
       title: "Độ khẩn",
@@ -230,11 +309,43 @@ const DocumentList = () => {
         };
         const { bg, text, label } = urgencyColors[urgency] || { bg: "#F5F5F5", text: "#595959", label: "Không có" };
         return (
-          <Tag style={{ backgroundColor: bg, color: text, fontWeight: 500 }}>
+          <Tag className="rounded-full px-3 py-1" style={{ backgroundColor: bg, color: text }}>
             {label}
           </Tag>
         );
       },
+      width: 120,
+    },
+    {
+      title: "Trạng thái",
+      dataIndex: "isRead",
+      key: "isRead",
+      render: (isRead, record) => {
+        console.log("Record:", record);
+        console.log("AssignedToUsers:", record.assignedToUsers);
+        if (record.docType === "sent") { // Chỉ hiển thị trạng thái cho docType "received"
+          const accessToken = Cookies.get("accessToken");
+          const decodedToken = jwtDecode(accessToken);
+          const userId = decodedToken?.userId;
+          console.log("UserID from token:", userId);
+          const userAssignment = record.assignedToUsers?.find(
+            (assignment) => {
+              console.log("Checking assignment.userId._id:", assignment.userId._id);
+              return assignment.userId._id === userId; // So sánh _id trong userId object
+            }
+          );
+          console.log("UserAssignment:", userAssignment);
+          const isUserRead = userAssignment?.isRead || false;
+          console.log("isUserRead:", isUserRead);
+          return (
+            <Tag color={isUserRead ? "green" : "red"} className="rounded-full px-3 py-1">
+              {isUserRead ? "Đã xem" : "Chưa xem"}
+            </Tag>
+          );
+        }
+        return null;
+      },
+      width: 120,
     },
     {
       title: "Tệp đính kèm",
@@ -242,10 +353,10 @@ const DocumentList = () => {
       key: "files",
       render: (files) =>
         files && files.length > 0 ? (
-          <ul>
+          <ul className="list-disc pl-4">
             {files.map((file) => (
               <li key={file.fileId}>
-                <a href={`https://drive.google.com/file/d/${file.fileId}/view`} target="_blank" rel="noopener noreferrer">
+                <a href={`https://drive.google.com/file/d/${file.fileId}/view`} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
                   {file.fileName}
                 </a>
               </li>
@@ -254,107 +365,152 @@ const DocumentList = () => {
         ) : (
           "Không có"
         ),
+      width: 200,
     },
     {
       title: "Thao tác",
       key: "action",
-      render: (text, record) => (
-        <span className="flex gap-2">
-          <Button type="primary" size="small" onClick={() => handleRowClick(record)}>
-            Xem chi tiết
-          </Button>
-          {filterType === "sent" && userRole !== "staff" && (
-            <>
-              <Button type="primary" size="small" onClick={() => handleEdit(record._id)}>
-                Cập nhật
-              </Button>
-              <Popconfirm
-                title="Bạn chắc chắn muốn xóa?"
-                onConfirm={() => handleDelete(record._id)}
-                okText="Có"
-                cancelText="Không"
-              >
-                <Button type="danger" size="small">
-                  Xóa
-                </Button>
-              </Popconfirm>
-            </>
-          )}
-          {userRole === "staff" && (
-            <Button type="default" size="small" onClick={() => handleReply(record._id)}>
-              Trả lời văn bản
+      render: (text, record) => {
+        const accessToken = Cookies.get("accessToken");
+        const decodedToken = jwtDecode(accessToken);
+        const userId = decodedToken?.userId;
+        const userAssignment = record.assignedToUsers?.find(
+          (assignment) => assignment.userId.toString() === userId
+        );
+        const isUserRead = userAssignment?.isRead || false;
+
+        return (
+          <div className="flex gap-2 flex-wrap">
+            <Button 
+              type="primary" 
+              size="small" 
+              className="rounded" 
+              onClick={() => handleRowClick(record)}
+            >
+              Xem chi tiết
             </Button>
-          )}
-        </span>
-      ),
+       
+            {filterType === "sent" && userRole !== "staff" && (
+              <>
+                <Button 
+                  type="primary" 
+                  size="small" 
+                  className="rounded" 
+                  onClick={() => handleEdit(record._id)}
+                >
+                  Cập nhật
+                </Button>
+                <Popconfirm
+                  title="Bạn chắc chắn muốn xóa?"
+                  onConfirm={() => handleDelete(record._id)}
+                  okText="Có"
+                  cancelText="Không"
+                >
+                  <Button 
+                    type="primary" 
+                    size="small" 
+                    danger 
+                    className="rounded"
+                  >
+                    Xóa
+                  </Button>
+                </Popconfirm>
+              </>
+            )}
+        {(filterType === "received" || (userRole === "staff")) && !isUserRead && (
+              <Button 
+                type="default" 
+                size="small" 
+                className="rounded bg-yellow-500 hover:bg-yellow-600 text-white" 
+                onClick={() => handleMarkAsRead(record._id)}
+              >
+                Đánh dấu đã xem
+              </Button>
+            )}
+        
+            {userRole === "staff" && (
+              <Button 
+                type="default" 
+                size="small" 
+                className="rounded" 
+                onClick={() => handleReply(record._id)}
+              >
+                Trả lời văn bản
+              </Button>
+            )}
+          </div>
+        );
+      },
+      width: 300,
     },
   ];
 
   return (
-    <div className="p-4">
-      <h2 className="text-xl font-bold mb-4">Danh sách tài liệu</h2>
-      <div className="mb-4">
-        <Input
-          placeholder="Số ký hiệu"
-          value={filters.docCode}
-          onChange={(e) => handleFilterChange("docCode", e.target.value)}
-          style={{ width: 200, marginRight: 8 }}
-        />
-        <Input
-          placeholder="Trích yếu"
-          value={filters.shortDescription}
-          onChange={(e) => handleFilterChange("shortDescription", e.target.value)}
-          style={{ width: 200, marginRight: 8 }}
-        />
-        <Select
-          placeholder="Loại văn bản"
-          value={filters.docType}
-          onChange={(value) => handleFilterChange("docType", value)}
-          style={{ width: 200, marginRight: 8 }}
-        >
-          <Option value="received">Văn bản đến</Option>
-          {userRole !== "staff" && <Option value="sent">Văn bản đi</Option>}
-        </Select>
-        <Select
-          placeholder="Phòng ban"
-          value={filters.departments}
-          onChange={(value) => handleFilterChange("departments", value)}
-          mode="multiple"
-          style={{ width: 200, marginRight: 8 }}
-        >
-          {departments.map((dept) => (
-            <Option key={dept._id} value={dept._id}>
-              {dept.departmentName}
-            </Option>
-          ))}
-        </Select>
-        <DatePicker
-          placeholder="Hạn chót"
-          value={filters.deadlineDay}
-          onChange={(date) => handleFilterChange("deadlineDay", date)}
-          style={{ width: 200, marginRight: 8 }}
-        />
-        <Button type="primary" onClick={handleSearch}>
-          Tìm kiếm
-        </Button>
-        <Button type="default" onClick={handleResetFilters} style={{ marginLeft: 8 }}>
-          Reset
-        </Button>
-      </div>
+    <div className="p-6 bg-gray-50 min-h-screen">
+      <h2 className="text-2xl font-bold text-gray-800 mb-6">Danh sách tài liệu</h2>
+      <Card className="mb-6 p-4 shadow-sm">
+        <div className="flex flex-wrap gap-4">
+          <Input
+            placeholder="Số ký hiệu"
+            value={filters.docCode}
+            onChange={(e) => handleFilterChange("docCode", e.target.value)}
+            className="w-48 rounded-lg"
+          />
+          <Input
+            placeholder="Trích yếu"
+            value={filters.shortDescription}
+            onChange={(e) => handleFilterChange("shortDescription", e.target.value)}
+            className="w-48 rounded-lg"
+          />
+          <Select
+            placeholder="Loại văn bản"
+            value={filters.docType}
+            onChange={(value) => handleFilterChange("docType", value)}
+            className="w-48"
+          >
+            <Option value="received">Văn bản đến</Option>
+            {userRole !== "staff" && <Option value="sent">Văn bản đi</Option>}
+          </Select>
+          <Select
+            placeholder="Phòng ban"
+            value={filters.departments}
+            onChange={(value) => handleFilterChange("departments", value)}
+            mode="multiple"
+            className="w-48"
+          >
+            {departments.map((dept) => (
+              <Option key={dept._id} value={dept._id}>
+                {dept.departmentName}
+              </Option>
+            ))}
+          </Select>
+          <DatePicker
+            placeholder="Hạn chót"
+            value={filters.deadlineDay}
+            onChange={(date) => handleFilterChange("deadlineDay", date)}
+            className="w-48 rounded-lg"
+          />
+          <Button type="primary" onClick={handleSearch} className="rounded-lg">
+            Tìm kiếm
+          </Button>
+          <Button type="default" onClick={handleResetFilters} className="rounded-lg">
+            Reset
+          </Button>
+        </div>
+      </Card>
 
       {userRole !== "staff" && (
-        <div className="mb-4">
-          <Radio.Group value={filterType} onChange={(e) => setFilterType(e.target.value)}>
-            <Radio.Button className="mr-2" value="all">Tất cả</Radio.Button>
-            <Radio.Button className="mx-2" value="sent">Văn bản đi</Radio.Button>
-            <Radio.Button className="mx-2" value="received">Văn bản đến</Radio.Button>
+        <Card className="mb-6 p-4 shadow-sm">
+          <Radio.Group value={filterType} onChange={(e) => setFilterType(e.target.value)} className="space-x-4">
+            <Radio.Button value="all" className="rounded-lg">Tất cả</Radio.Button>
+            <Radio.Button value="sent" className="rounded-lg">Văn bản đi</Radio.Button>
+            <Radio.Button value="received" className="rounded-lg">Văn bản đến</Radio.Button>
           </Radio.Group>
-        </div>
+        </Card>
       )}
 
-
-     {loading ? (
-        <Spin size="large" className="flex justify-center" />
+      {loading ? (
+        <Spin size="large" className="flex justify-center mt-20" />
       ) : (
         <Table
           columns={columns}
@@ -368,53 +524,70 @@ const DocumentList = () => {
             onChange: (page, pageSize) => handleTableChange({ current: page, pageSize }),
             onShowSizeChange: (current, size) => handleTableChange({ current: 1, pageSize: size }),
           }}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: "max-content" }}
+          className="shadow-sm rounded-lg"
         />
       )}
 
       <Modal
-        title={<span className="text-xl font-bold text-gray-700">📄 Chi tiết văn bản</span>}
+        title={<span className="text-2xl font-bold text-gray-800">📄 Chi tiết văn bản</span>}
         open={isModalVisible}
         onCancel={() => setIsModalVisible(false)}
         footer={null}
-        width={850}
-        className="rounded-lg"
+        width={900}
+        className="rounded-xl"
       >
         {selectedDocument && (
-          <div className="space-y-4 p-2">
-            <Card className="shadow-md border border-gray-200 rounded-lg">
-              <p className="text-gray-600">Loại tài liệu: <Tag color="blue">{selectedDocument.docVariant.docVariantName}</Tag></p>
+          <div className="space-y-6 p-4">
+            <Card className="shadow-md border-gray-100 rounded-lg">
+              <p className="text-gray-700">Loại tài liệu: <Tag color="blue" className="rounded-full px-3 py-1">{selectedDocument.docVariant.docVariantName}</Tag></p>
             </Card>
-            <div className="grid grid-cols-2 gap-4">
-              <Card className="p-4 border border-gray-200 rounded-lg">
+            <div className="grid grid-cols-2 gap-6">
+              <Card className="p-5 border-gray-100 rounded-lg shadow-sm">
                 <p><strong>📌 Người gửi:</strong> {selectedDocument.sentBy?.name || "Không có"}</p>
                 <p><strong>✍️ Người ký:</strong> {selectedDocument.signer?.name || "Không có"}</p>
                 <p><strong>🏢 Phòng ban:</strong> {selectedDocument.departments.map((dept) => dept.departmentName).join(", ")}</p>
                 <p><strong>👥 Đơn vị nhận:</strong> {selectedDocument.executors.map((exec) => findExecutorName(exec.executorId)).join(", ")}</p>
-                <p><strong>👥 Người nhận:</strong> {selectedDocument.assignedToUsers.map((exec) => findExecutorName(exec.userId._id)).join(", ")}</p>
+                <p><strong>👥 Người nhận:</strong> {selectedDocument.assignedToUsers.map((exec) => findExecutorName(exec.userId._id || exec.userId)).join(", ")}</p>
               </Card>
-              <Card className="p-4 border border-gray-200 rounded-lg">
+              <Card className="p-5 border-gray-100 rounded-lg shadow-sm">
                 <p><strong>📜 Năm:</strong> {selectedDocument.year}</p>
-                <p><strong>📜 Số trang:</strong> {selectedDocument.numOfPages}</p>
+                <p><strong>📜 Số lượng phát hành:</strong> {selectedDocument.numOfPages}</p>
                 <p><strong>#️⃣ Số ký hiệu:</strong> {selectedDocument.docNum}/{selectedDocument.docCode}</p>
-                <p><strong>📅 Ngày tạo:</strong> {new Date(selectedDocument.createdAt).toLocaleDateString()}</p>
-                <p><strong>📆 Hạn chót:</strong> {new Date(selectedDocument.deadlineDay).toLocaleDateString()}</p>
+                <p><strong>📅 Ngày tạo:</strong> {new Date(selectedDocument.createdAt).toLocaleString()}</p>
+                <p><strong>📆 Hạn chót:</strong> {new Date(selectedDocument.deadlineDay).toLocaleString()}</p>
               </Card>
             </div>
-            <Card className="border border-gray-200 rounded-lg">
-              <p><strong>📖 Trích yếu </strong>{selectedDocument.shortDescription || "không có"}</p>
+            <Card className="border-gray-100 rounded-lg shadow-sm">
+              <p>
+                <strong>📖 Trích yếu: </strong>
+                <span 
+                  className="text-blue-500 cursor-pointer" 
+                  onClick={() => setIsShortDescriptionModalVisible(true)}
+                >
+                  {truncateText(selectedDocument.shortDescription)}
+                </span>
+              </p>
               <p><strong>💡 Ý kiến bút phê chỉ của lãnh đạo:</strong> {selectedDocument.principalIdea || "Không có"}</p>
-              <p><strong>📝 Ghi chú:</strong> {selectedDocument.note || "Không có"}</p>
+              <p>
+                <strong>📝 Ghi chú: </strong>
+                <span 
+                  className="text-blue-500 cursor-pointer" 
+                  onClick={() => setIsNoteModalVisible(true)}
+                >
+                  {truncateText(selectedDocument.note)}
+                </span>
+              </p>
             </Card>
             <Card
-              className={`border rounded-lg p-3 ${
+              className={`border rounded-lg p-4 shadow-sm ${
                 selectedDocument.urgency
                   ? {
-                      normal: "bg-blue-100 border-blue-500",
-                      high: "bg-orange-100 border-orange-500",
-                      immediately: "bg-red-100 border-red-500",
-                    }[selectedDocument.urgency] || "bg-gray-100 border-gray-500"
-                  : "bg-gray-100 border-gray-500"
+                      normal: "bg-blue-50 border-blue-200",
+                      high: "bg-orange-50 border-orange-200",
+                      immediately: "bg-red-50 border-red-200",
+                    }[selectedDocument.urgency] || "bg-gray-50 border-gray-200"
+                  : "bg-gray-50 border-gray-200"
               }`}
             >
               <p>
@@ -440,9 +613,9 @@ const DocumentList = () => {
                 </span>
               </p>
             </Card>
-            <Card className="border border-gray-200 rounded-lg">
-              <p className="text-lg font-semibold">📎 Tệp đính kèm:</p>
-              <ul className="list-disc pl-5 text-blue-600">
+            <Card className="border-gray-100 rounded-lg shadow-sm">
+              <p className="text-lg font-semibold text-gray-800">📎 Tệp đính kèm:</p>
+              <ul className="list-disc pl-6 text-blue-600">
                 {selectedDocument.files.map((file) => (
                   <li key={file.fileId} className="hover:underline">
                     <a href={`https://drive.google.com/file/d/${file.fileId}/view`} target="_blank" rel="noopener noreferrer">
@@ -453,6 +626,43 @@ const DocumentList = () => {
               </ul>
             </Card>
           </div>
+        )}
+      </Modal>
+
+      <Modal
+        title={<span className="text-xl font-bold text-gray-800">📝 Ghi chú</span>}
+        open={isNoteModalVisible}
+        onCancel={() => setIsNoteModalVisible(false)}
+        footer={null}
+        width={600}
+        className="rounded-xl"
+      >
+        {selectedDocument && (
+          <p className="text-gray-700">{selectedDocument.note || "Không có ghi chú"}</p>
+        )}
+      </Modal>
+      <Modal
+        title={<span className="text-xl font-bold text-gray-800">📖 Trích yếu</span>}
+        open={isShortDescriptionModalVisible}
+        onCancel={() => setIsShortDescriptionModalVisible(false)}
+        footer={null}
+        width={600}
+        className="rounded-xl"
+      >
+        {selectedDocument && (
+          <p className="text-gray-700">{selectedDocument.shortDescription || "Không có trích yếu"}</p>
+        )}
+      </Modal>
+      <Modal
+        title={<span className="text-xl font-bold text-gray-800">💡 Ý kiến bút phê chỉ của lãnh đạo</span>}
+        open={isPrincipalIdeaModalVisible}
+        onCancel={() => setIsPrincipalIdeaModalVisible(false)}
+        footer={null}
+        width={600}
+        className="rounded-xl"
+      >
+        {selectedDocument && (
+          <p className="text-gray-700">{selectedDocument.principalIdea || "Không có ý kiến"}</p>
         )}
       </Modal>
     </div>

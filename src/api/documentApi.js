@@ -114,3 +114,12 @@ export const deleteDocument = async (documentId) => {
         throw error;
     }
 };
+
+export const markAsRead = async (userId, documentId) => {
+  try {
+    const response = await axiosInstance.post(`/documents/isRead`, { userId, documentId });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || "Error marking as read");
+  }
+};

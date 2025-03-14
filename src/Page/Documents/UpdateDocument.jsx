@@ -142,11 +142,6 @@ const UpdateDocumentPage = () => {
       const positionId = selectedSigner?.position?._id;
       const departmentId = selectedSigner?.department?._id;
 
-      // if (!positionId || !departmentId) {
-      //   throw new Error("Thông tin người ký không hợp lệ");
-      // }
-
-      
       formData.append('docType', values.docType);
       formData.append('docVariant', values.docVariant);
       formData.append('year', values.year);
@@ -223,12 +218,13 @@ const UpdateDocumentPage = () => {
           className="form-custom"
           onKeyDown={(e) => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); form.submit(); } }}
         >
-          <Collapse defaultActiveKey={['1']} expandIconPosition="right" ghost className="custom-collapse">
+          {/* Giữ tất cả Panel mở mặc định */}
+          <Collapse defaultActiveKey={['1', '2', '3']} expandIconPosition="right" ghost className="custom-collapse">
             {/* Phần 1: Thông tin văn bản */}
             <Panel header={<span className="font-semibold text-lg text-gray-800">Thông tin văn bản</span>} key="1">
               <Row gutter={[24, 16]}>
                 <Col xs={24} md={8}>
-                  <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true, message: 'Chọn kiểu!' }]}>
+                  <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true, message: 'Chọn kiểu!' }]} forceRender>
                     <Select placeholder="Chọn kiểu văn bản" className="input-shadow">
                       <Option value="sent">Văn bản đi</Option>
                       <Option value="received">Văn bản đến</Option>
@@ -236,7 +232,7 @@ const UpdateDocumentPage = () => {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
-                  <Form.Item name="docVariant" label="Loại văn bản" rules={[{ required: true, message: 'Chọn loại!' }]}>
+                  <Form.Item name="docVariant" label="Loại văn bản" rules={[{ required: true, message: 'Chọn loại!' }]} forceRender>
                     <Select placeholder="Chọn loại văn bản" onChange={handleGetNextDocNum} className="input-shadow">
                       {docVariants.map(variant => (
                         <Option key={variant._id} value={variant._id}>{variant.docVariantName}</Option>
@@ -245,28 +241,28 @@ const UpdateDocumentPage = () => {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
-                  <Form.Item name="year" label="Năm" rules={[{ required: true, message: 'Nhập năm!' }]}>
+                  <Form.Item name="year" label="Năm" rules={[{ required: true, message: 'Nhập năm!' }]} forceRender>
                     <InputNumber min={1900} max={new Date().getFullYear()} style={{ width: '100%' }} onChange={handleGetNextDocNum} className="input-shadow" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
-                  <Form.Item name="createAt" label="Ngày văn bản" rules={[{ required: true, message: 'Chọn ngày!' }]}>
+                  <Form.Item name="createAt" label="Ngày văn bản" rules={[{ required: true, message: 'Chọn ngày!' }]} forceRender>
                     <DatePicker style={{ width: '100%' }} placeholder="Chọn ngày" className="input-shadow" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
-                <Form.Item name="deadlineDay" label="Hạn xử lý">
+                  <Form.Item name="deadlineDay" label="Hạn xử lý">
                     <DatePicker style={{ width: "100%" }} placeholder="Chọn ngày" />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
                   <Form.Item label="Số văn bản" required tooltip="Số văn bản gồm số thứ tự và ký hiệu">
                     <Space.Compact style={{ width: '100%' }}>
-                      <Form.Item name="docNum" noStyle rules={[{ required: true, message: 'Nhập số!' }]}>
+                      <Form.Item name="docNum" noStyle rules={[{ required: true, message: 'Nhập số!' }]} forceRender>
                         <InputNumber min={0} placeholder="Tự động" style={{ width: '40%' }} value={nextDocNum} onChange={setNextDocNum} className="input-shadow" />
                       </Form.Item>
                       <Input placeholder="/" disabled style={{ width: '10%', textAlign: 'center' }} />
-                      <Form.Item name="docCode" noStyle rules={[{ required: true, message: 'Nhập ký hiệu!' }]}>
+                      <Form.Item name="docCode" noStyle rules={[{ required: true, message: 'Nhập ký hiệu!' }]} forceRender>
                         <Input placeholder="Số ký hiệu" style={{ width: '50%' }} className="input-shadow" />
                       </Form.Item>
                     </Space.Compact>
@@ -282,7 +278,7 @@ const UpdateDocumentPage = () => {
             <Panel header={<span className="font-semibold text-lg text-gray-800">Người ký & Đơn vị</span>} key="2">
               <Row gutter={[24, 16]}>
                 <Col xs={24} md={8}>
-                  <Form.Item name="signer" label="Người ký" rules={[{ required: true, message: 'Chọn người ký!' }]}>
+                  <Form.Item name="signer" label="Người ký" rules={[{ required: true, message: 'Chọn người ký!' }]} forceRender>
                     <Select
                       placeholder="Chọn người ký"
                       onChange={handleSignerChange}
@@ -361,7 +357,7 @@ const UpdateDocumentPage = () => {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={6}>
-                  <Form.Item name="urgency" label="Độ khẩn" rules={[{ required: true, message: 'Chọn độ khẩn!' }]}>
+                  <Form.Item name="urgency" label="Độ khẩn" rules={[{ required: true, message: 'Chọn độ khẩn!' }]} forceRender>
                     <Select placeholder="Chọn độ khẩn" onChange={(value) => form.setFieldsValue({ urgency: value })} className="input-shadow">
                       <Option value="normal">{urgencyTag('normal')}</Option>
                       <Option value="high">{urgencyTag('high')}</Option>
@@ -409,7 +405,7 @@ const UpdateDocumentPage = () => {
               icon={<SaveOutlined />}
               className="btn-submit"
             >
-              Cập nhật văn bản 
+              Cập nhật văn bản
             </Button>
           </div>
         </Form>
