@@ -123,3 +123,12 @@ export const markAsRead = async (userId, documentId) => {
     throw new Error(error.response?.data?.message || "Error marking as read");
   }
 };
+export const getAllDocCodes = async () => {
+  try {
+    const response = await axiosInstance.get(`/documents/doc-codes`);
+    return response.data.docCodesAndNums; // Trả về mảng docCodesAndNums
+  } catch (error) {
+    console.error('Lỗi khi lấy danh sách docCode và docNum:', error);
+    throw error;
+  }
+};

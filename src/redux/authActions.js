@@ -20,7 +20,7 @@ export const login = (email, password) => async (dispatch) => {
     const errorMessage = error.response?.data?.message || "Đăng nhập thất bại. Vui lòng thử lại!";
 
     // Nếu token hết hạn (401), xóa cookie và chuyển hướng về trang đăng nhập
-    if (status === 403) {
+    if (status === 403 || status === 401) {
       document.cookie = "accessToken=; path=/; max-age=0";
       document.cookie = "currentUser=; path=/; max-age=0";
 

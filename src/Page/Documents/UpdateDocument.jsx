@@ -312,10 +312,10 @@ const UpdateDocumentPage = () => {
                       className="input-shadow"
                     >
                       {users.map(user => (
-                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name} (Cá nhân)</Option>
+                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name}</Option>
                       ))}
                       {departments.map(dept => (
-                        <Option key={`Department|${dept._id}`} value={`Department|${dept._id}`}>{dept.departmentName} (Phòng ban)</Option>
+                        <Option key={`Department|${dept._id}`} value={`Department|${dept._id}`}>{dept.departmentName}</Option>
                       ))}
                     </Select>
                   </Form.Item>

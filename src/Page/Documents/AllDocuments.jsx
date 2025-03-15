@@ -316,27 +316,19 @@ const DocumentList = () => {
       },
       width: 120,
     },
-    {
+    ...(userRole === "staff" || filterType === "received" ? [{
       title: "Trạng thái",
       dataIndex: "isRead",
       key: "isRead",
       render: (isRead, record) => {
-        console.log("Record:", record);
-        console.log("AssignedToUsers:", record.assignedToUsers);
-        if (record.docType === "sent") { // Chỉ hiển thị trạng thái cho docType "received"
+        if (record.docType === "sent") {
           const accessToken = Cookies.get("accessToken");
           const decodedToken = jwtDecode(accessToken);
           const userId = decodedToken?.userId;
-          console.log("UserID from token:", userId);
           const userAssignment = record.assignedToUsers?.find(
-            (assignment) => {
-              console.log("Checking assignment.userId._id:", assignment.userId._id);
-              return assignment.userId._id === userId; // So sánh _id trong userId object
-            }
+            (assignment) => assignment.userId._id === userId
           );
-          console.log("UserAssignment:", userAssignment);
           const isUserRead = userAssignment?.isRead || false;
-          console.log("isUserRead:", isUserRead);
           return (
             <Tag color={isUserRead ? "green" : "red"} className="rounded-full px-3 py-1">
               {isUserRead ? "Đã xem" : "Chưa xem"}
@@ -346,7 +338,7 @@ const DocumentList = () => {
         return null;
       },
       width: 120,
-    },
+    }] : []),
     {
       title: "Tệp đính kèm",
       dataIndex: "files",
@@ -378,7 +370,7 @@ const DocumentList = () => {
           (assignment) => assignment.userId.toString() === userId
         );
         const isUserRead = userAssignment?.isRead || false;
-
+  
         return (
           <div className="flex gap-2 flex-wrap">
             <Button 
@@ -389,7 +381,6 @@ const DocumentList = () => {
             >
               Xem chi tiết
             </Button>
-       
             {filterType === "sent" && userRole !== "staff" && (
               <>
                 <Button 
@@ -417,7 +408,7 @@ const DocumentList = () => {
                 </Popconfirm>
               </>
             )}
-        {(filterType === "received" || (userRole === "staff")) && !isUserRead && (
+            {(filterType === "received" || (userRole === "staff")) && !isUserRead && (
               <Button 
                 type="default" 
                 size="small" 
@@ -427,7 +418,6 @@ const DocumentList = () => {
                 Đánh dấu đã xem
               </Button>
             )}
-        
             {userRole === "staff" && (
               <Button 
                 type="default" 

@@ -36,7 +36,7 @@ const ReplyDocForm = () => {
         message.error('Token không hợp lệ. Vui lòng đăng nhập lại.');
       }
     } else {
-      message.error('Không tìm thấy token. Vui lòng đăng nhập.');
+      message.error('Không tìm thấy token. Vui lòng đăng nhập lại.');
     }
   }, []);
 
@@ -64,13 +64,12 @@ const ReplyDocForm = () => {
             form.setFieldsValue({
               repliedDoc: selectedDoc._id,
               docVariant: selectedDoc.docVariant?._id,
-              shortDescription: `Trả lời văn bản: ${selectedDoc.shortDescription || selectedDoc.docCode}`,
               representFor: selectedDoc.assignedToUsers.map(user => `User|${user.userId._id || user.userId}`),
-              replyAt: dayjs(), // Ngày giờ hiện tại
+              replyAt: dayjs(),
             });
           }
         } else {
-          form.setFieldsValue({ replyAt: dayjs() }); // Đặt mặc định ngay cả khi không có documentId
+          form.setFieldsValue({ replyAt: dayjs() });
         }
       } catch (error) {
         console.error('Lỗi khi tải dữ liệu:', error);
@@ -96,9 +95,19 @@ const ReplyDocForm = () => {
       formDataToSend.append('replyBy', userId);
       formDataToSend.append('status', 'pending');
       formDataToSend.append('docVariant', values.docVariant);
-      formDataToSend.append('repliedDoc', values.repliedDoc);
+
+      // Chỉ gửi repliedDoc, docNum, docCode nếu có giá trị
+      if (values.repliedDoc) {
+        formDataToSend.append('repliedDoc', values.repliedDoc);
+        const selectedDoc = documents.find(doc => doc._id === values.repliedDoc);
+        if (selectedDoc) {
+          formDataToSend.append('docNum', selectedDoc.docNum || '');
+          formDataToSend.append('docCode', selectedDoc.docCode || '');
+        }
+      }
+
+      formDataToSend.append('replyAt', values.replyAt.format('YYYY-MM-DD HH:mm'));
       formDataToSend.append('shortDescription', values.shortDescription);
-      formDataToSend.append('replyAt', values.replyAt.format('YYYY-MM-DD HH:mm')); // Gửi ngày giờ hiện tại
 
       const representFor = values.representFor.map(item => {
         const [type, id] = item.split('|');
@@ -106,20 +115,16 @@ const ReplyDocForm = () => {
       });
       formDataToSend.append('representFor', JSON.stringify(representFor));
 
-
       fileList.forEach(file => formDataToSend.append('files', file.originFileObj));
-
 
       const response = await createRepliedDoc(formDataToSend);
 
       message.success(response.message || 'Tạo văn bản trả lời thành công', 3);
       form.resetFields();
       setFileList([]);
-
     } catch (err) {
       console.error('Lỗi khi gửi repliedDoc:', err);
       message.error(err.response?.data?.message || 'Đã xảy ra lỗi khi gửi văn bản trả lời', 3);
-
     } finally {
       setLoading(false);
     }
@@ -128,7 +133,13 @@ const ReplyDocForm = () => {
   const handleRepliedDocChange = (value) => {
     const selectedDoc = documents.find(doc => doc._id === value);
     if (selectedDoc) {
-      form.setFieldsValue({ docVariant: selectedDoc.docVariant?._id });
+      form.setFieldsValue({
+        docVariant: selectedDoc.docVariant?._id,
+      });
+    } else {
+      form.setFieldsValue({
+        docVariant: undefined, // Reset nếu không chọn repliedDoc
+      });
     }
   };
 
@@ -173,13 +184,17 @@ const ReplyDocForm = () => {
                 <Col xs={24} md={8}>
                   <Form.Item
                     name="repliedDoc"
-                    label="Trả lời văn bản"
-                    rules={[{ required: true, message: 'Vui lòng chọn văn bản trả lời!' }]}
+                    label="Số ký hiệu văn bản"
                   >
-                    <Select placeholder="Chọn văn bản trả lời" onChange={handleRepliedDocChange} className="input-shadow">
+                    <Select
+                      placeholder="Số ký hiệu văn bản (không bắt buộc)"
+                      onChange={handleRepliedDocChange}
+                      className="input-shadow"
+                      allowClear
+                    >
                       {documents.map(doc => (
                         <Option key={doc._id} value={doc._id}>
-                          {doc.shortDescription || doc.docCode || doc._id}
+                          {doc.docNum && doc.docCode ? `${doc.docNum}/${doc.docCode}` : doc.docCode || doc.docNum || doc._id}
                         </Option>
                       ))}
                     </Select>
@@ -192,10 +207,10 @@ const ReplyDocForm = () => {
                     rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian trả lời!' }]}
                   >
                     <DatePicker
-                      value={dayjs()} // Luôn hiển thị ngày giờ hiện tại
+                      value={dayjs()}
                       format="YYYY-MM-DD HH:mm"
                       style={{ width: '100%' }}
-                      disabled 
+                      disabled
                       className="input-shadow"
                     />
                   </Form.Item>
@@ -215,7 +230,7 @@ const ReplyDocForm = () => {
                       className="input-shadow"
                     >
                       {users.map(user => (
-                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name} </Option>
+                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name}</Option>
                       ))}
                       {departments.map(department => (
                         <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
@@ -267,9 +282,8 @@ const ReplyDocForm = () => {
               size="large"
               icon={<SaveOutlined />}
               className="btn-submit"
-        
             >
-              Lưu văn bản trả lời 
+              Lưu văn bản trả lời
             </Button>
           </div>
         </Form>
