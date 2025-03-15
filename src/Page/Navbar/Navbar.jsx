@@ -56,10 +56,11 @@ function Sidebar() {
       icon: <FileTextOutlined />,
       label: "Trả lời văn bản", 
       children: [
+        { key: "/getAllRepliedDoc", label: <Link to="/getAllRepliedDoc">Tất cả văn bản trả lời</Link> },
         ...(isStaff() ? [
           { key: "/replyDoc", label: <Link to="/replyDoc">Trả lời văn bản </Link> },
         ] : []),
-        { key: "/getAllRepliedDoc", label: <Link to="/getAllRepliedDoc">Tất cả văn bản trả lời</Link> },
+      
       ],
     },
 

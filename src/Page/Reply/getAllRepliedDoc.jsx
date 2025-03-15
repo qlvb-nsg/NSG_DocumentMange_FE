@@ -51,7 +51,7 @@ const RepliedDocList = () => {
       const [usersRes, docVariantsRes, documentsRes] = await Promise.all([
         getAllUsers(),
         getAllDocVariants(),
-        getAllDocuments(1, 100, userId),
+        getAllDocuments(1, 100, userId), // Lấy danh sách documents
       ]);
       setUsers(usersRes.users || []);
       setDocVariants(docVariantsRes || []);
@@ -151,6 +151,22 @@ const RepliedDocList = () => {
     return doc ? doc.shortDescription || doc.docCode : docId;
   };
 
+  const getDocCodeAndNum = (record) => {
+    if (record.repliedDoc) {
+      const originalDoc = documents.find((d) => d._id === record.repliedDoc);
+      if (originalDoc) {
+        if (originalDoc.docNum && originalDoc.docCode) {
+          return `${originalDoc.docNum}/${originalDoc.docCode}`;
+        } else if (originalDoc.docCode) {
+          return originalDoc.docCode;
+        } else if (originalDoc.docNum) {
+          return originalDoc.docNum;
+        }
+      }
+    }
+    return "Không có";
+  };
+
   const columns = [
     { title: "STT", render: (text, record, index) => (currentPage - 1) * pageSize + index + 1 },
     {
@@ -158,6 +174,11 @@ const RepliedDocList = () => {
       dataIndex: "replyBy",
       key: "replyBy",
       render: (replyBy) => getUserName(replyBy),
+    },
+    {
+      title: "Số ký hiệu văn bản",
+      key: "docCodeAndNum",
+      render: (text, record) => getDocCodeAndNum(record),
     },
     { title: "Trích yếu", dataIndex: "shortDescription", key: "shortDescription" },
     {
@@ -315,8 +336,7 @@ const RepliedDocList = () => {
                   <strong>📜 Văn bản trả lời:</strong> {getRepliedDocInfo(selectedDoc.repliedDoc)}
                 </p>
                 <p>
-                  <strong>#️⃣ Mã văn bản:</strong>{" "}
-                  {documents.find((d) => d._id === selectedDoc.repliedDoc)?.docCode || "Không có"}
+                  <strong>#️⃣ Số ký hiệu văn bản:</strong> {getDocCodeAndNum(selectedDoc)}
                 </p>
                 <p>
                   <strong>📅 Ngày trả lời:</strong>{" "}
