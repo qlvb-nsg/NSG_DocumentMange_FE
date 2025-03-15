@@ -104,13 +104,15 @@ const EditRepliedDoc = () => {
       formDataToSend.append('replyBy', userId);
       formDataToSend.append('status', 'pending');
       formDataToSend.append('docVariant', values.docVariant);
-      formDataToSend.append('repliedDoc', values.repliedDoc);
 
-      // Tách docNum và docCode từ repliedDoc
-      const selectedDoc = documents.find(doc => doc._id === values.repliedDoc);
-      if (selectedDoc) {
-        formDataToSend.append('docNum', selectedDoc.docNum || '');
-        formDataToSend.append('docCode', selectedDoc.docCode || '');
+      // Chỉ gửi repliedDoc, docNum, docCode nếu có giá trị
+      if (values.repliedDoc) {
+        formDataToSend.append('repliedDoc', values.repliedDoc);
+        const selectedDoc = documents.find(doc => doc._id === values.repliedDoc);
+        if (selectedDoc) {
+          formDataToSend.append('docNum', selectedDoc.docNum || '');
+          formDataToSend.append('docCode', selectedDoc.docCode || '');
+        }
       }
 
       formDataToSend.append('replyAt', values.replyAt.format('YYYY-MM-DD HH:mm'));
@@ -190,8 +192,14 @@ const EditRepliedDoc = () => {
                   <Form.Item
                     name="repliedDoc"
                     label="Số ký hiệu văn bản"
+                    tooltip="Không bắt buộc - Chọn văn bản liên quan nếu có"
                   >
-                    <Select placeholder="Số ký hiệu văn bản" onChange={handleRepliedDocChange} className="input-shadow">
+                    <Select
+                      placeholder="Chọn số ký hiệu văn bản (không bắt buộc)"
+                      onChange={handleRepliedDocChange}
+                      className="input-shadow"
+                      allowClear // Cho phép xóa lựa chọn
+                    >
                       {documents.map(doc => (
                         <Option key={doc._id} value={doc._id}>
                           {doc.docNum && doc.docCode ? `${doc.docNum}/${doc.docCode}` : doc.docCode || doc.docNum || doc._id}
