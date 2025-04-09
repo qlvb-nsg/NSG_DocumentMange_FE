@@ -41,7 +41,8 @@ import Position from "./Page/Position/PositionFrom";
 //CreateUser
 import CreateUser from "./Page/CreateUser/Createuser";
 import UserListPage from "./Page/CreateUser/UserListPage";
-
+// Units
+import UnitList from './Page/Units/UnitList';
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -102,6 +103,7 @@ function App() {
           <Route path="DocVariantPage" element={<DocVariantPage />} />
           <Route path="CreateUser" element={<CreateUser />} />
           <Route path="Listusers" element={<UserListPage />} />
+          <Route path="Units" element={<UnitList />} />
           </Route>
         </Route>
       </Routes>

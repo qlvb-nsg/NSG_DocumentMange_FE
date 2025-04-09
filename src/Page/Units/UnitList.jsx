@@ -1,0 +1,211 @@
+import { useEffect, useState } from "react";
+import { Table, Button, Modal, Form, Input, message, Popconfirm, Spin, Card, Space } from "antd";
+import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
+import { getAllUnits, createUnit, updateUnit, deleteUnit } from "../../api/unitApi"; // Verify path
+
+const UnitList = () => {
+  const [units, setUnits] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [editingUnit, setEditingUnit] = useState(null); // null for adding, unit object for editing
+  const [form] = Form.useForm();
+
+  // Fetch units from API
+  const fetchUnits = async () => {
+    setLoading(true);
+    try {
+      const data = await getAllUnits();
+      // From unitApi.js: getAllUnits returns response.data.Units || []
+      // Use the result directly as the API already handles the .Units part and defaults to []
+      setUnits(data || []);
+    } catch (error) {
+      message.error("Lỗi khi tải danh sách cơ quan ban hành!");
+      console.error("Error fetching units:", error);
+      setUnits([]); // Clear units on error
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUnits();
+  }, []);
+
+  // Open modal for adding
+  const handleAdd = () => {
+    setEditingUnit(null);
+    form.resetFields();
+    setIsModalVisible(true);
+  };
+
+  // Open modal for editing
+  const handleEdit = (record) => {
+    setEditingUnit(record);
+    form.setFieldsValue({
+      unitCode: record.unitCode,
+      unitName: record.unitName,
+    });
+    setIsModalVisible(true);
+  };
+
+  // Handle delete confirmation
+  const handleDelete = async (unitID) => {
+    setLoading(true);
+    try {
+      // deleteUnit expects unitID string directly
+      await deleteUnit(unitID);
+      message.success("Xóa cơ quan ban hành thành công!");
+      fetchUnits(); // Refresh the list
+    } catch (error) {
+      const errorMsg = error.response?.data?.message || error.message || "Lỗi khi xóa cơ quan ban hành.";
+      message.error(errorMsg);
+      console.error("Delete error:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Close modal
+  const handleModalCancel = () => {
+    setIsModalVisible(false);
+    setEditingUnit(null);
+    form.resetFields();
+  };
+
+  // Handle form submission (Add or Update)
+  const handleModalOk = async () => {
+    try {
+      const values = await form.validateFields();
+      setLoading(true);
+
+      if (editingUnit) {
+        // Update existing unit
+        // updateUnit expects one object argument {unitID, unitCode?, unitName?}
+        await updateUnit({ ...values, unitID: editingUnit._id });
+        message.success("Cập nhật cơ quan ban hành thành công!");
+      } else {
+        // Create new unit
+        // createUnit expects one object argument {unitCode, unitName}
+        await createUnit(values);
+        message.success("Thêm cơ quan ban hành thành công!");
+      }
+      setIsModalVisible(false);
+      setEditingUnit(null);
+      form.resetFields();
+      fetchUnits(); // Refresh the list
+    } catch (error) {
+       const errorMsg = error.response?.data?.message || error.message || "Thao tác thất bại. Vui lòng thử lại.";
+       message.error(errorMsg);
+       console.error("Form submission error:", error);
+       // Keep modal open on error to allow correction?
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Table columns definition
+  const columns = [
+    {
+      title: "STT",
+      key: "index",
+      render: (text, record, index) => index + 1,
+      width: 60,
+    },
+    {
+      title: "Mã Cơ quan",
+      dataIndex: "unitCode",
+      key: "unitCode",
+      sorter: (a, b) => (a.unitCode || '').localeCompare(b.unitCode || ''),
+    },
+    {
+      title: "Tên Cơ quan ban hành",
+      dataIndex: "unitName",
+      key: "unitName",
+      sorter: (a, b) => (a.unitName || '').localeCompare(b.unitName || ''),
+    },
+    {
+      title: "Thao tác",
+      key: "action",
+      width: 120,
+      render: (text, record) => (
+        <Space size="middle">
+          <Button icon={<EditOutlined />} onClick={() => handleEdit(record)} size="small">
+            Sửa
+          </Button>
+          <Popconfirm
+            title="Bạn chắc chắn muốn xóa?"
+            onConfirm={() => handleDelete(record._id)}
+            okText="Xóa"
+            cancelText="Hủy"
+            okButtonProps={{ danger: true }}
+          >
+            <Button icon={<DeleteOutlined />} danger size="small">
+              Xóa
+            </Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <div className="p-4 md:p-6">
+      <Card
+        title={<span className="text-xl font-bold">Quản lý Cơ quan ban hành</span>}
+        bordered={false}
+        className="shadow-sm rounded-lg mb-4"
+        extra={
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+            Thêm mới
+          </Button>
+        }
+      />
+      <Spin spinning={loading}>
+        <Table
+          columns={columns}
+          dataSource={units}
+          rowKey="_id"
+          pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ['10', '20', '50'] }}
+          scroll={{ x: 'max-content' }}
+          bordered
+        />
+      </Spin>
+
+      <Modal
+        title={editingUnit ? "Sửa Cơ quan ban hành" : "Thêm Cơ quan ban hành mới"}
+        open={isModalVisible}
+        onOk={handleModalOk}
+        onCancel={handleModalCancel}
+        confirmLoading={loading}
+        destroyOnClose // Reset form state when modal is closed
+        forceRender // Keep form instance even when closed
+      >
+        <Form form={form} layout="vertical" name="unitForm" initialValues={{ unitCode: '', unitName: '' }}>
+          <Form.Item
+            name="unitCode"
+            label="Mã Cơ quan"
+            rules={[
+                { required: true, message: "Vui lòng nhập Mã Cơ quan!" },
+                { whitespace: true, message: "Mã không được chứa khoảng trắng!"},
+                { pattern: /^[a-zA-Z0-9_.-]*$/, message: "Mã chỉ chứa chữ, số và ký tự _, ., -"}
+            ]}
+          >
+            <Input placeholder="Nhập mã (ví dụ: SNV, SGDDT)" />
+          </Form.Item>
+          <Form.Item
+            name="unitName"
+            label="Tên Cơ quan ban hành"
+            rules={[
+                { required: true, message: "Vui lòng nhập Tên Cơ quan!" },
+                { whitespace: true, message: "Tên không được chỉ chứa khoảng trắng!"}
+            ]}
+          >
+            <Input placeholder="Nhập tên (ví dụ: Sở Nội vụ, Sở Giáo dục và Đào tạo)" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+};
+
+export default UnitList;
