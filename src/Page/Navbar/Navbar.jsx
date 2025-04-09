@@ -74,18 +74,18 @@ function Sidebar() {
         { key: "/MenberManager/Position", label: <Link to="/Position">Quản lý Chức vụ</Link> },
         { key: "/MenberManager/Listusers", label: <Link to="/Listusers">Quản lý người dùng </Link> },
         { key: "/MenberManager/DocVariantPage", label: <Link to="/DocVariantPage">Quản lý loại văn bản </Link> },
+        { key: "/Units", label: <Link to="/Units">Cơ quan ban hành  </Link> },
      
       ],
     }] : []),
     {
       key: "/members",
       icon: <TeamOutlined />,
-      label: <Link to="/members">Thông tin cá nhân</Link>,
-    },
-    {
-      key: "/UnitInformation",
-      icon: <TeamOutlined />,
-      label: <Link to="/UnitInformation">Thông tin đơn vị</Link>,
+      label: "Thông tin",
+      children: [
+        {Key:"Menber",label: <Link to="/members">Thông tin cá nhân</Link>},
+        {key: "/UnitInformation",label: <Link to="/UnitInformation">Thông tin đơn vị</Link>},
+      ]
     },
   ];
 

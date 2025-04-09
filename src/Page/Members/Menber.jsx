@@ -140,7 +140,7 @@ const Member = () => {
 
                                         <Form.Item
                                             label="Chức vụ/Vị trí công tác"
-                                            name="positionName" // Đổi tên thành positionName để khớp với dữ liệu
+                                            name="positionName" 
                                         >
                                             <Input disabled value={userData?.position?.positionName || "Chưa xác định"} />
                                         </Form.Item>

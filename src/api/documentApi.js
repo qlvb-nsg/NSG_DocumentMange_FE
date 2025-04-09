@@ -16,8 +16,6 @@ export const getAllDocuments = async (page = 1, limit = 10, userId) => {
       if (!userId) {
           throw new Error("userId is required");
       }
-
-      // Gửi request tới backend với các query parameters
       const response = await axiosInstance.get('/documents', {
           params: { 
               page, 
@@ -34,8 +32,13 @@ export const getAllDocuments = async (page = 1, limit = 10, userId) => {
 };
 
 
-export const getNextDocNum = async (docVariantId, year) => {
-    const response = await axiosInstance.get(`/documents/nextdocnum/${docVariantId}/${year}`);
+export const getNextDocNum = async (docType, docVariantId, year) => {
+    if (!docType || !docVariantId || !year) {
+        console.error("getNextDocNum requires docType, docVariantId, and year.");
+        // Optionally throw an error or return a specific error object
+        throw new Error("Missing required parameters for getNextDocNum");
+    }
+    const response = await axiosInstance.get(`/documents/nextdocnum/${docType}/${docVariantId}/${year}`);
     return response.data;
 };
 

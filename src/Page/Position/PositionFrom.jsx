@@ -21,7 +21,7 @@ const PositionPage = () => {
       setPositions(result.AllPosition);
     // eslint-disable-next-line no-unused-vars
     } catch (error) {
-      message.error("Không thể tải danh sách vị trí");
+      message.error("Không thể tải danh sách chức vụ ");
     } finally {
       setLoading(false);
     }
@@ -30,44 +30,44 @@ const PositionPage = () => {
   const handleCreatePosition = async (values) => {
     try {
       await createPosition(values);
-      message.success("Vị trí đã được tạo thành công!");
+      message.success("chức vụ  đã được tạo thành công!");
       setIsModalOpen(false);
       form.resetFields();
       fetchPositions();
     // eslint-disable-next-line no-unused-vars
     } catch (error) {
-      message.error("Không thể tạo vị trí");
+      message.error("Không thể tạo chức vụ ");
     }
   };
 
   const handleUpdatePosition = async (values) => {
     try {
       await updatePosition({ ...values, positionID: selectedPosition._id });
-      message.success("Vị trí đã được cập nhật thành công!");
+      message.success("chức vụ  đã được cập nhật thành công!");
       setIsEditModalOpen(false);
       setSelectedPosition(null);
       fetchPositions();
     // eslint-disable-next-line no-unused-vars
     } catch (error) {
-      message.error("Không thể cập nhật vị trí");
+      message.error("Không thể cập nhật chức vụ ");
     }
   };
 
   const handleDeletePosition = (positionID) => {
     Modal.confirm({
-      title: "Xác nhận xóa vị trí",
-      content: "Bạn có chắc chắn muốn xóa vị trí này?",
+      title: "Xác nhận xóa chức vụ ",
+      content: "Bạn có chắc chắn muốn xóa chức vụ  này?",
       okText: "Có",
       okType: "danger",
       cancelText: "Không",
       onOk: async () => {
         try {
           await deletePosition(positionID);
-          message.success("Vị trí đã được xóa thành công!");
+          message.success("chức vụ  đã được xóa thành công!");
           fetchPositions();
         // eslint-disable-next-line no-unused-vars
         } catch (error) {
-          message.error("Không thể xóa vị trí");
+          message.error("Không thể xóa chức vụ ");
         }
       },
     });
@@ -75,17 +75,17 @@ const PositionPage = () => {
 
   const columns = [
     {
-      title: "Mã Vị Trí",
+      title: "Mã chức vụ ",
       dataIndex: "positionCode",
       key: "positionCode",
     },
     {
-      title: "Tên Vị Trí",
+      title: "Tên chức vụ ",
       dataIndex: "positionName",
       key: "positionName",
     },
     {
-      title: "Số Lượng Người Dùng",
+      title: "Số Người Dùng",
       dataIndex: "userCount",
       key: "userCount",
     },
@@ -119,7 +119,7 @@ const PositionPage = () => {
         onClick={() => setIsModalOpen(true)}
         style={{ marginBottom: "20px" }}
       >
-        Thêm Vị Trí
+        Thêm chức vụ 
       </Button>
 
       <Table
@@ -133,9 +133,9 @@ const PositionPage = () => {
         }}
       />
 
-      {/* Modal Thêm Vị Trí */}
+      {/* Modal Thêm chức vụ  */}
       <Modal
-        title="Thêm Vị Trí Mới"
+        title="Thêm chức vụ  Mới"
         open={isModalOpen}
         onCancel={() => {
           setIsModalOpen(false);
@@ -145,18 +145,18 @@ const PositionPage = () => {
       >
         <Form form={form} layout="vertical" onFinish={handleCreatePosition}>
           <Form.Item
-            label="Mã Vị Trí"
+            label="Mã chức vụ "
             name="positionCode"
-            rules={[{ required: true, message: "Vui lòng nhập mã vị trí!" }]}
+            rules={[{ required: true, message: "Vui lòng nhập mã chức vụ !" }]}
           >
-            <Input placeholder="Nhập mã vị trí" />
+            <Input placeholder="Nhập mã chức vụ " />
           </Form.Item>
           <Form.Item
-            label="Tên Vị Trí"
+            label="Tên chức vụ "
             name="positionName"
-            rules={[{ required: true, message: "Vui lòng nhập tên vị trí!" }]}
+            rules={[{ required: true, message: "Vui lòng nhập tên chức vụ !" }]}
           >
-            <Input placeholder="Nhập tên vị trí" />
+            <Input placeholder="Nhập tên chức vụ " />
           </Form.Item>
           <Form.Item>
             <Button type="primary" htmlType="submit" style={{ width: "100%" }}>
@@ -166,9 +166,9 @@ const PositionPage = () => {
         </Form>
       </Modal>
 
-      {/* Modal Chỉnh Sửa Vị Trí */}
+      {/* Modal Chỉnh Sửa chức vụ  */}
       <Modal
-        title="Chỉnh Sửa Vị Trí"
+        title="Chỉnh Sửa chức vụ "
         open={isEditModalOpen}
         onCancel={() => {
           setIsEditModalOpen(false);
@@ -179,18 +179,18 @@ const PositionPage = () => {
       >
         <Form form={form} layout="vertical" onFinish={handleUpdatePosition}>
           <Form.Item
-            label="Mã Vị Trí"
+            label="Mã chức vụ "
             name="positionCode"
-            rules={[{ required: true, message: "Vui lòng nhập mã vị trí!" }]}
+            rules={[{ required: true, message: "Vui lòng nhập mã chức vụ !" }]}
           >
-            <Input placeholder="Nhập mã vị trí" />
+            <Input placeholder="Nhập mã chức vụ " />
           </Form.Item>
           <Form.Item
-            label="Tên Vị Trí"
+            label="Tên chức vụ "
             name="positionName"
-            rules={[{ required: true, message: "Vui lòng nhập tên vị trí!" }]}
+            rules={[{ required: true, message: "Vui lòng nhập tên chức vụ !" }]}
           >
-            <Input placeholder="Nhập tên vị trí" />
+            <Input placeholder="Nhập tên chức vụ " />
           </Form.Item>
           <Form.Item>
             <Button type="primary" htmlType="submit" style={{ width: "100%" }}>

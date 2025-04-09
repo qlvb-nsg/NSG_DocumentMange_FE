@@ -211,7 +211,7 @@ const UserListPage = () => {
           <Spin size="large" />
         </div>
       ) : (
-        <Table columns={columns} dataSource={users} rowKey="_id" bordered pagination={{ pageSize: 5 }} />
+        <Table columns={columns} dataSource={users} rowKey="_id" bordered pagination={{ pageSize: 10 }} />
       )}
 
       {/* Modal chỉnh sửa */}
@@ -233,8 +233,8 @@ const UserListPage = () => {
           </Form.Item>
           <Form.Item
             name="position"
-            label="Vị Trí"
-            rules={[{ required: true, message: "Vui lòng chọn vị trí!" }]}
+            label="Chức danh / Chức vụ"
+            rules={[{ required: true, message: "Vui lòng chọn Chức danh / Chức vụ!" }]}
           >
             <Select placeholder="Chọn vị trí" loading={positions.length === 0}>
               {positions.map((position) => (

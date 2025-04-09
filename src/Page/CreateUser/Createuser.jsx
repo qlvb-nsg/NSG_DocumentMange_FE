@@ -112,11 +112,11 @@ const CreateUserPage = () => {
               </Form.Item>
 
               <Form.Item
-                label="Vị Trí"
+                label="Chức danh / Chức vụ"
                 name="position"
-                rules={[{ required: true, message: 'Vui lòng chọn vị trí!' }]}
+                rules={[{ required: true, message: 'Vui lòng chọn Chức danh / Chức vụ!' }]}
               >
-                <Select placeholder="Chọn vị trí" loading={positions.length === 0} style={{ borderRadius: '6px' }}>
+                <Select placeholder="Chọn Chức danh / Chức vụ" loading={positions.length === 0} style={{ borderRadius: '6px' }}>
                   {positions.length > 0 ? (
                     positions.map((position) => (
                       <Select.Option key={position._id} value={position._id}>
