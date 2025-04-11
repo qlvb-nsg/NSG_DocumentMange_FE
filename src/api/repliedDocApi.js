@@ -1,11 +1,9 @@
 import axiosInstance from './axiosInstance';
 
 // Lấy danh sách tất cả văn bản trình ký (cho manager)
-export const fetchAllRepliedDocs = async (page = 1, limit = 10) => {
+export const fetchAllRepliedDocs = async () => {
   try {
-    const response = await axiosInstance.get("/replyDoc/getAll", {
-      params: { page, limit },
-    });
+    const response = await axiosInstance.get("/replyDoc/getAll", );
     // Linh hoạt xử lý dữ liệu từ BE: trả về { data, total } hoặc chỉ mảng docs
     return {
       data: response.data.data || response.data,

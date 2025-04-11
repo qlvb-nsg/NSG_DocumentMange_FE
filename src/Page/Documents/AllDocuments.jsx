@@ -719,7 +719,7 @@ const DocumentList = () => {
               Tìm kiếm
             </Button>
             <Button type="default" onClick={handleResetFilters} className="rounded-md">
-              đặt lại
+              Dặt lại
             </Button>
           </div>
         </div>
