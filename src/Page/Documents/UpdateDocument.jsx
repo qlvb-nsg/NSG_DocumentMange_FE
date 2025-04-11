@@ -72,7 +72,6 @@ const UpdateDocumentPage = () => {
           throw new Error(response?.message || "Không tìm thấy tài liệu.");
         }
         const doc = response.data;
-        console.log("Document data fetched:", doc);
 
         form.setFieldsValue({
           docType: doc.docType,
@@ -144,7 +143,6 @@ const UpdateDocumentPage = () => {
   const handleCancelPreview = () => {
       if (previewFile && previewFile.isObjectUrl && previewFile.url) {
           URL.revokeObjectURL(previewFile.url);
-          console.log("Revoked Object URL:", previewFile.url);
       }
       setPreviewFile(null);
   };
@@ -196,7 +194,6 @@ const UpdateDocumentPage = () => {
           formData.append('files', file.originFileObj);
       });
 
-      console.log("Sending FormData to update API for document:", documentId);
 
       await updateDocument(documentId, formData);
       message.success('Cập nhật tài liệu thành công!', 3);
