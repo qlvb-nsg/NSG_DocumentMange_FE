@@ -130,9 +130,10 @@ const DocumentForm = () => {
 
   const handleSignerChange = (signerId) => {
     const selectedSigner = signers.find((signer) => signer._id === signerId);
+    const signerDepartmentId = selectedSigner?.department?._id;
     form.setFieldsValue({
       position: selectedSigner?.position?.positionName || '',
-      departments: selectedSigner.department?.departmentName || "Không có",
+      departments: signerDepartmentId ? [signerDepartmentId] : [],
     });
   };
 
@@ -341,10 +342,20 @@ const DocumentForm = () => {
                        </Form.Item>
                      </Col>
                      <Col xs={24} md={8}>
-                  <Form.Item name="departments" label="Phòng ban">
-                    <Input disabled placeholder="Tự động điền" className="bg-gray-100" />
-                  </Form.Item>
-                </Col>
+                      <Form.Item name="departments" label="Phòng ban">
+                        <Select
+                          mode="multiple"
+                          placeholder="Tự động điền theo người ký"
+                          disabled
+                          allowClear
+                          filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
+                        >
+                          {departments.map(dept => (
+                            <Option key={dept._id} value={dept._id}>{dept.departmentName}</Option>
+                          ))}
+                        </Select>
+                      </Form.Item>
+                     </Col>
                      <Col xs={24} md={12}>
                        <Form.Item name="executors" label="Đơn vị nhận xử lý" rules={[{ required: true, message: "Chọn ít nhất một đơn vị nhận!" }]}>
                          <Select
