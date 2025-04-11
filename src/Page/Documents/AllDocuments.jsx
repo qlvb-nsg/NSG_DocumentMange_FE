@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Spin, message, Modal, Card, Tag, Button, Popconfirm, Select, DatePicker, Input } from "antd";
+import { Table, Spin, message, Modal, Card, Tag, Button, Popconfirm, Select, DatePicker, Input, InputNumber } from "antd";
 import {
   getAllDocuments as getAllDocumentsApi,
   getDocumentsByUserAndType as getDocumentsByUserAndTypeApi,
@@ -9,14 +9,17 @@ import {
 } from "../../api/documentApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { getAllUsers } from "../../api/auth";
+import { getAllDocVariants } from "../../api/docVariantApi";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import moment from "moment";
 import { getAllUnits } from "../../api/unitApi.js";
+import { useNotificationContext } from "../../context/NotificationContext.jsx";
 
 const { Option } = Select;
 
 const DocumentList = () => {
+  const { refetchNotificationCounts } = useNotificationContext();
   const [documents, setDocuments] = useState([]);
   const [filteredDocuments, setFilteredDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -28,7 +31,9 @@ const DocumentList = () => {
   });
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
+  // eslint-disable-next-line no-unused-vars
   const [units, setUnits] = useState([]);
+  const [docVariants, setDocVariants] = useState([]);
   // eslint-disable-next-line no-unused-vars
   const [filterType, setFilterType] = useState("all");
   const [selectedDocument, setSelectedDocument] = useState(null);
@@ -41,13 +46,15 @@ const DocumentList = () => {
 
   const [filters, setFilters] = useState({
     docType: null,
-    docCode: "",
+    docIdentifier: "",
     shortDescription: "",
     departments: [],
-    docNum: "",
-    deadlineDay: null,
+    deadlineRange: [null, null],
+    createdAtRange: [null, null],
     unit: null,
     urgency: null,
+    year: null,
+    docVariant: null,
   });
 
   const areFiltersActive = useCallback(() => {
@@ -60,6 +67,9 @@ const DocumentList = () => {
   const fetchDocuments = useCallback(
     async (page = 1, size = pagination.pageSize) => {
       setLoading(true);
+      let fetchPage = page;
+      let fetchSize = size;
+
       try {
         const accessToken = Cookies.get("accessToken");
         if (!accessToken) {
@@ -84,17 +94,20 @@ const DocumentList = () => {
           return;
         }
 
+        // For staff, fetch ALL received documents for client-side pagination/filtering
+        if (currentUserRole === "staff") {
+          fetchPage = 1;
+          fetchSize = 9999; // Fetch a large number to get all documents
+        }
+
         let response;
         if (currentUserRole === "staff") {
-          response = await getDocumentsByUserAndTypeApi(currentUserId, "received", page, size);
+          response = await getDocumentsByUserAndTypeApi(currentUserId, "received", fetchPage, fetchSize);
         } else {
-          if (filterType === "all") {
-            response = await getAllDocumentsApi(page, size, currentUserId);
-          } else if (filterType === "sent") {
-            response = await getDocumentsByUserAndTypeApi(currentUserId, "sent", page, size);
-          } else if (filterType === "received") {
-            response = await getDocumentsByUserAndTypeApi(currentUserId, "received", page, size);
-          }
+          // For non-staff, continue fetching server-side paginated data
+          // Note: This assumes non-staff might have too many documents for client-side pagination
+          // If non-staff should also use client-side pagination, fetch all here too.
+          response = await getAllDocumentsApi(fetchPage, fetchSize, currentUserId);
         }
 
         if (response && response.success) {
@@ -104,7 +117,7 @@ const DocumentList = () => {
           setPagination((prev) => ({
             ...prev,
             current: page,
-            total: response.totalDocuments || 0,
+            total: allDocs.length,
             pageSize: size,
           }));
         } else {
@@ -127,18 +140,40 @@ const DocumentList = () => {
   );
 
   const applyFilters = useCallback(
-    (docs) => {
-      let filtered = [...docs];
+    (docsToFilter) => {
+      let filtered = [...docsToFilter];
       const filtersActive = areFiltersActive();
 
       if (filtersActive) {
         if (filters.docType) {
           filtered = filtered.filter((doc) => doc.docType === filters.docType);
         }
-        if (filters.docCode) {
-          filtered = filtered.filter((doc) =>
-            doc.docCode?.toLowerCase().includes(filters.docCode.toLowerCase())
-          );
+        if (filters.docIdentifier) {
+          const identifier = filters.docIdentifier.trim();
+          const parts = identifier.split('/').map(s => s.trim());
+          const numPart = parts[0];
+          const codePart = parts.length > 1 ? parts[1] : null;
+
+          filtered = filtered.filter((doc) => {
+            let docNumMatch = true;
+            let docCodeMatch = true;
+
+            if (numPart) {
+              docNumMatch = doc.docNum?.toString().startsWith(numPart);
+            } else if (identifier.startsWith('/')) {
+              docNumMatch = !doc.docNum;
+            }
+
+            if (codePart !== null || (identifier.startsWith('/') && !numPart)) {
+              docCodeMatch = doc.docCode?.toLowerCase().includes((codePart || '').toLowerCase());
+            }
+
+            if (identifier.includes('/')) {
+                return docNumMatch && docCodeMatch;
+            } else {
+                return docNumMatch;
+            }
+          });
         }
         if (filters.shortDescription) {
           filtered = filtered.filter((doc) =>
@@ -150,17 +185,18 @@ const DocumentList = () => {
             doc.departments?.some((dept) => filters.departments.includes(dept._id))
           );
         }
-        if (filters.docNum) {
-          filtered = filtered.filter((doc) =>
-            doc.docNum?.toString().includes(filters.docNum)
-          );
-        }
-        if (filters.deadlineDay) {
-          const filterDeadline = moment(filters.deadlineDay).format("YYYY-MM-DD"); // Chuẩn hóa thành YYYY-MM-DD
+        if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
+          const startDeadline = moment(filters.deadlineRange[0]).startOf('day');
+          const endDeadline = moment(filters.deadlineRange[1]).endOf('day');
           filtered = filtered.filter((doc) => {
-            if (!doc.deadlineDay) return false; // Loại bỏ nếu không có deadlineDay
-            const docDeadline = moment(doc.deadlineDay).format("YYYY-MM-DD"); // Chuẩn hóa ngày từ dữ liệu
-            return docDeadline === filterDeadline; // So sánh chuỗi ngày
+            return doc.deadlineDay && moment(doc.deadlineDay).isBetween(startDeadline, endDeadline, 'day', '[]');
+          });
+        }
+        if (filters.createdAtRange[0] && filters.createdAtRange[1]) {
+          const startCreatedAt = moment(filters.createdAtRange[0]).startOf('day');
+          const endCreatedAt = moment(filters.createdAtRange[1]).endOf('day');
+          filtered = filtered.filter((doc) => {
+            return doc.createdAt && moment(doc.createdAt).isBetween(startCreatedAt, endCreatedAt, 'day', '[]');
           });
         }
         if (filters.unit) {
@@ -168,6 +204,12 @@ const DocumentList = () => {
         }
         if (filters.urgency) {
           filtered = filtered.filter((doc) => doc.urgency === filters.urgency);
+        }
+        if (filters.year) {
+          filtered = filtered.filter((doc) => doc.year === filters.year);
+        }
+        if (filters.docVariant) {
+          filtered = filtered.filter((doc) => doc.docVariant?._id === filters.docVariant);
         }
       }
 
@@ -192,6 +234,7 @@ const DocumentList = () => {
     fetchUsers();
     fetchDepartments();
     fetchUnits();
+    fetchDocVariants();
   }, []);
 
   useEffect(() => {
@@ -229,6 +272,7 @@ const DocumentList = () => {
           })
         );
         applyFilters(documents);
+        refetchNotificationCounts();
       } else {
         message.error(response.message || "Không thể đánh dấu đã xem!");
       }
@@ -243,7 +287,15 @@ const DocumentList = () => {
   };
 
   const handleTableChange = (paginationConfig) => {
-    fetchDocuments(paginationConfig.current, paginationConfig.pageSize);
+    if (userRole === 'staff') {
+      setPagination(prev => ({
+        ...prev,
+        current: paginationConfig.current,
+        pageSize: paginationConfig.pageSize,
+      }));
+    } else {
+      fetchDocuments(paginationConfig.current, paginationConfig.pageSize);
+    }
   };
 
   const handleSearch = () => {
@@ -254,13 +306,15 @@ const DocumentList = () => {
   const handleResetFilters = () => {
     setFilters({
       docType: null,
-      docCode: "",
+      docIdentifier: "",
       shortDescription: "",
       departments: [],
-      docNum: "",
-      deadlineDay: null,
+      deadlineRange: [null, null],
+      createdAtRange: [null, null],
       unit: null,
       urgency: null,
+      year: null,
+      docVariant: null,
     });
     setPagination((prev) => ({ ...prev, current: 1 }));
     setFilteredDocuments(documents);
@@ -296,6 +350,16 @@ const DocumentList = () => {
     }
   };
 
+  const fetchDocVariants = async () => {
+    try {
+      const result = await getAllDocVariants();
+      setDocVariants(result || []);
+    } catch (error) {
+      message.error("Lỗi khi tải danh sách loại văn bản!");
+      console.error("Error fetching doc variants:", error);
+    }
+  };
+
   const findExecutorName = useCallback(
     (executorId) => {
       if (!executorId) return "Không xác định";
@@ -308,7 +372,20 @@ const DocumentList = () => {
     [users, departments]
   );
 
+  const checkAndMarkAsRead = (record) => {
+    if (!userId || !record || !record.assignedToUsers) return;
+
+    const userAssignment = record.assignedToUsers.find(
+      (assignment) => (typeof assignment.userId === "object" ? assignment.userId?._id : assignment.userId) === userId
+    );
+
+    if (userAssignment && !userAssignment.isRead) {
+      handleMarkAsRead(record._id);
+    }
+  };
+
   const handleRowClick = (record) => {
+    checkAndMarkAsRead(record);
     setSelectedDocument(record);
     setIsModalVisible(true);
   };
@@ -318,6 +395,8 @@ const DocumentList = () => {
   };
 
   const handleReply = (documentId) => {
+    const record = documents.find(doc => doc._id === documentId);
+    checkAndMarkAsRead(record);
     navigate(`/replyDoc`, { state: { documentId } });
   };
 
@@ -352,7 +431,7 @@ const DocumentList = () => {
       width: 60,
     },
     {
-      title: "Số Lượng phát hành",
+      title: "Số lượng phát hành",
       dataIndex: "numOfPages",
       key: "numOfPages",
       render: (numOfPages) => numOfPages || "N/A",
@@ -366,7 +445,7 @@ const DocumentList = () => {
       sorter: (a, b) => moment(a.createdAt).unix() - moment(b.createdAt).unix(),
       width: 140,
     },
-    ...(filterType === "all"  && userRole !== "staff"
+    ...(filterType === "all" && userRole !== "staff"
       ? [
           {
             title: "Loại văn bản",
@@ -422,7 +501,21 @@ const DocumentList = () => {
           </p>
           <p className="text-gray-700">
             Trích yếu:
-            <span className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1">{truncateText(record.shortDescription)}</span>
+            <span
+              className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedDocument(record);
+                Modal.info({
+                  title: "Trích yếu",
+                  content: <p className="whitespace-pre-wrap">{record.shortDescription || "Không có"}</p>,
+                  okText: "Đóng",
+                  centered: true,
+                });
+              }}
+            >
+              {truncateText(record.shortDescription)}
+            </span>
           </p>
           {record.note && (
             <p className="text-gray-700">
@@ -494,10 +587,9 @@ const DocumentList = () => {
             key: "isRead",
             render: (text, record) => {
               if (!userId) return <Tag color="default">N/A</Tag>;
-              const userAssignment = record.assignedToUsers?.find((assignment) => {
-                const assignmentUserId = typeof assignment.userId === "object" ? assignment.userId?._id : assignment.userId;
-                return assignmentUserId === userId;
-              });
+              const userAssignment = record.assignedToUsers?.find(
+                (assignment) => (typeof assignment.userId === "object" ? assignment.userId?._id : assignment.userId) === userId
+              );
               const isUserRead = userAssignment?.isRead || false;
               return (
                 <Tag color={isUserRead ? "green" : "red"} className="rounded-full px-2 py-0.5 text-xs">
@@ -546,12 +638,12 @@ const DocumentList = () => {
         const currentUserId = userId;
         if (!currentUserId) return null;
 
-        const userAssignment = record.assignedToUsers?.find((assignment) => {
-          const assignmentUserId = typeof assignment.userId === "object" ? assignment.userId?._id : assignment.userId;
-          return assignmentUserId === currentUserId;
-        });
+        const userAssignment = record.assignedToUsers?.find(
+          (assignment) => (typeof assignment.userId === "object" ? assignment.userId?._id : assignment.userId) === currentUserId
+        );
         const isUserRead = userAssignment?.isRead || false;
         const isSender = (typeof record.sentBy === "object" ? record.sentBy?._id : record.sentBy) === currentUserId;
+        const canDelete = userRole !== "staff" && (isSender || record.docType === "received");
 
         return (
           <div className="flex flex-col gap-2">
@@ -566,7 +658,7 @@ const DocumentList = () => {
             >
               Xem chi tiết
             </Button>
-            {userRole !== "staff" && ((isSender && record.docType === "sent") || record.docType === "received") && (
+            {canDelete && (
               <Button
                 type="default"
                 size="small"
@@ -579,7 +671,7 @@ const DocumentList = () => {
                 Cập nhật
               </Button>
             )}
-            {isSender && record.docType === "sent" && userRole !== "staff" && (
+            {canDelete && (
               <Popconfirm
                 title="Bạn chắc chắn muốn xóa?"
                 onConfirm={(e) => {
@@ -641,19 +733,11 @@ const DocumentList = () => {
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">Danh sách tài liệu</h2>
 
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-3 md:gap-4 items-end">
           <Input
-            placeholder="Số văn bản (VD: 123)"
-            value={filters.docNum}
-            onChange={(e) => handleFilterChange("docNum", e.target.value)}
-            className="w-full rounded-md"
-            allowClear
-            type="number"
-          />
-          <Input
-            placeholder="Số ký hiệu (VD: ABC)"
-            value={filters.docCode}
-            onChange={(e) => handleFilterChange("docCode", e.target.value)}
+            placeholder="Số/Ký hiệu (VD: 63/KH-NSG)"
+            value={filters.docIdentifier}
+            onChange={(e) => handleFilterChange("docIdentifier", e.target.value)}
             className="w-full rounded-md"
             allowClear
           />
@@ -679,41 +763,46 @@ const DocumentList = () => {
               </Option>
             ))}
           </Select>
-          {(filterType === "all" || filterType === "received") && (
-            <Select
-              placeholder="Cơ quan ban hành"
-              value={filters.unit}
-              onChange={(value) => handleFilterChange("unit", value)}
-              allowClear
-              className="w-full"
-              showSearch
-              filterOption={(input, option) => (option?.children ?? "").toLowerCase().includes(input.toLowerCase())}
-            >
-              {units.map((unit) => (
-                <Option key={unit._id} value={unit._id}>
-                  {unit.unitName}
-                </Option>
-              ))}
-            </Select>
-          )}
-          <DatePicker
-            placeholder="Hạn xử lý"
-            value={filters.deadlineDay ? moment(filters.deadlineDay, "YYYY-MM-DD") : null}
-            onChange={(date) => handleFilterChange("deadlineDay", date ? date.format("YYYY-MM-DD") : null)}
+          <DatePicker.RangePicker
+            placeholder={["Ngày VB từ", "đến"]}
+            value={filters.createdAtRange[0] && filters.createdAtRange[1] ? [moment(filters.createdAtRange[0]), moment(filters.createdAtRange[1])] : null}
+            onChange={(dates) => handleFilterChange("createdAtRange", dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null])}
             className="w-full rounded-md"
             format="DD/MM/YYYY"
             allowClear
           />
+          <DatePicker.RangePicker
+            placeholder={["Hạn xử lý từ", "đến"]}
+            value={filters.deadlineRange[0] && filters.deadlineRange[1] ? [moment(filters.deadlineRange[0]), moment(filters.deadlineRange[1])] : null}
+            onChange={(dates) => handleFilterChange("deadlineRange", dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null])}
+            className="w-full rounded-md"
+            format="DD/MM/YYYY"
+            allowClear
+          />
+          <InputNumber
+            placeholder="Năm VB (VD: 2024)"
+            value={filters.year}
+            onChange={(value) => handleFilterChange("year", value)}
+            className="w-full rounded-md"
+            min={1900}
+            max={moment().year() + 5}
+            controls={false}
+            style={{ width: "100%" }}
+          />
           <Select
-            placeholder="Độ khẩn"
-            value={filters.urgency}
-            onChange={(value) => handleFilterChange("urgency", value)}
+            placeholder="Loại văn bản"
+            value={filters.docVariant}
+            onChange={(value) => handleFilterChange("docVariant", value)}
             allowClear
             className="w-full"
+            showSearch
+            filterOption={(input, option) => (option?.children ?? "").toLowerCase().includes(input.toLowerCase())}
           >
-            <Option value="normal">Bình thường</Option>
-            <Option value="high">Khẩn</Option>
-            <Option value="immediately">Hỏa tốc</Option>
+            {docVariants.map((variant) => (
+              <Option key={variant._id} value={variant._id}>
+                {variant.docVariantName}
+              </Option>
+            ))}
           </Select>
           <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
             <Button type="primary" onClick={handleSearch} className="rounded-md">
@@ -725,8 +814,6 @@ const DocumentList = () => {
           </div>
         </div>
       </Card>
-
-    
 
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
         <Table
@@ -796,14 +883,16 @@ const DocumentList = () => {
                   <strong>Người gửi:</strong> {selectedDocument.sentBy?.name || "N/A"}
                 </p>
                 <p>
-                  <strong>Người ký:</strong> {selectedDocument.signer?.name || "N/A"}
+                  <strong>Người ký:</strong> {selectedDocument.signer?.name || (typeof selectedDocument.signer === 'string' ? findExecutorName(selectedDocument.signer) : "N/A")}
                 </p>
                 <p>
-                  <strong>Phòng ban:</strong> {selectedDocument.departments?.map((dept) => dept.departmentName).join(", ") || "N/A"}
+                  <strong>Chức vụ:</strong> {selectedDocument.position?.positionName || selectedDocument.signer?.position?.positionName || "N/A"}
                 </p>
                 <p>
-                  <strong>Đơn vị nhận :</strong>{" "}
-                  {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") || "N/A"}
+                  <strong>Phòng ban:</strong> {selectedDocument.departments?.length > 0 ? selectedDocument.departments.map((dept) => dept.departmentName || "N/A").join(", ") : "N/A"}
+                </p>
+                <p>
+                  <strong>Đơn vị nhận:</strong> {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") || "N/A"}
                 </p>
                 {selectedDocument.docType === "received" && (
                   <p>
@@ -811,12 +900,11 @@ const DocumentList = () => {
                   </p>
                 )}
                 <p>
-                  <strong>Người nhận :</strong>{" "}
-                  {selectedDocument.assignedToUsers?.map((assign) => findExecutorName(assign.userId?._id || assign.userId)).join(", ") || "N/A"}
+                  <strong>Người nhận:</strong> {selectedDocument.assignedToUsers?.map((assign) => findExecutorName(assign.userId?._id || assign.userId)).join(", ") || "N/A"}
                 </p>
               </Card>
               <Card size="small" className="border-gray-200 rounded-lg">
-                <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thông tin pháp lý</h3>
+                <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thông tin văn bản</h3>
                 <p>
                   <strong>Số/Ký hiệu:</strong> {selectedDocument.docNum || "N/A"}/{selectedDocument.docCode || "N/A"}
                 </p>
