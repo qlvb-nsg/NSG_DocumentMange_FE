@@ -176,6 +176,8 @@ const UpdateDocumentPage = () => {
 
       if (values.docType === 'received' && values.unit) {
           formData.append('unit', values.unit);
+      } else if (values.docType === 'received' && !values.unit) {
+          throw new Error("Cơ quan ban hành là bắt buộc đối với văn bản đến.");
       }
 
       const executors = (values.executors || []).map(executorValue => {
@@ -292,12 +294,12 @@ const UpdateDocumentPage = () => {
                        </Form.Item>
                      </Col>
                    </Row>
-                   {docTypeWatch === 'received' && (
-                       <Row gutter={[16, 16]} className="mt-4">
-                          <Col xs={24} sm={12} md={8}>
+                   <Row gutter={[16, 16]} className="mt-4">
+                      <Col xs={24} sm={12} md={8}>
+                           {docTypeWatch === 'received' ? (
                                <Form.Item
                                   name="unit"
-                                  label="Cơ quan ban hành"
+                                  label="TênCơ quan ban hành"
                                   rules={[{ required: true, message: 'Vui lòng chọn cơ quan ban hành!' }]}
                                >
                                   <Select
@@ -311,9 +313,13 @@ const UpdateDocumentPage = () => {
                                     ))}
                                   </Select>
                                 </Form.Item>
-                         </Col>
-                     </Row>
-                   )}
+                           ) : (
+                               <Form.Item label="Tên Cơ quan ban hành">
+                                   <Input disabled value="Trường" className="bg-gray-100" />
+                               </Form.Item>
+                           )}
+                     </Col>
+                 </Row>
                  </Panel>
 
                  <Panel header={<span className="font-semibold text-base md:text-lg">Người ký & Đơn vị </span>} key="2" className="bg-white rounded-md mb-4 shadow-sm">

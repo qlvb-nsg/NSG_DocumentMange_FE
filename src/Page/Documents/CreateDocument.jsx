@@ -173,6 +173,8 @@ const DocumentForm = () => {
       formData.append("departments", JSON.stringify(values.departments || []));
       if (values.docType === 'received' && values.unit) {
           formData.append("unit", values.unit);
+      } else if (values.docType === 'received' && !values.unit) {
+           throw new Error("Cơ quan ban hành là bắt buộc đối với văn bản đến.");
       }
       formData.append("principalIdea", values.principalIdea || "");
       formData.append("numOfPages", values.numOfPages || 0);
@@ -301,7 +303,7 @@ const DocumentForm = () => {
                        <Col xs={24} sm={12} md={8}>
                          <Form.Item
                             name="unit"
-                            label="Cơ quan ban hành"
+                            label="Tên Cơ quan ban hành"
                             rules={[{ required: true, message: 'Vui lòng chọn cơ quan ban hành!' }]}
                          >
                            <Select
