@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Spin, message, Radio, Modal, Card, Tag, Button, Popconfirm, Select, DatePicker, Input } from "antd";
+import { Table, Spin, message, Modal, Card, Tag, Button, Popconfirm, Select, DatePicker, Input } from "antd";
 import {
   getAllDocuments as getAllDocumentsApi,
   getDocumentsByUserAndType as getDocumentsByUserAndTypeApi,
@@ -29,6 +29,7 @@ const DocumentList = () => {
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [units, setUnits] = useState([]);
+  // eslint-disable-next-line no-unused-vars
   const [filterType, setFilterType] = useState("all");
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -719,31 +720,13 @@ const DocumentList = () => {
               Tìm kiếm
             </Button>
             <Button type="default" onClick={handleResetFilters} className="rounded-md">
-              Dặt lại
+              Đặt lại
             </Button>
           </div>
         </div>
       </Card>
 
-      {userRole !== "staff" && (
-        <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
-          <Radio.Group
-            value={filterType}
-            onChange={(e) => {
-              setFilterType(e.target.value);
-              setPagination((prev) => ({ ...prev, current: 1 }));
-              fetchDocuments(1, pagination.pageSize);
-            }}
-            className="space-x-2"
-            optionType="button"
-            buttonStyle="solid"
-          >
-            <Radio.Button value="all">Tất cả</Radio.Button>
-            <Radio.Button value="sent">Văn bản đi</Radio.Button>
-            <Radio.Button value="received">Văn bản đến</Radio.Button>
-          </Radio.Group>
-        </Card>
-      )}
+    
 
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
         <Table

@@ -19,8 +19,8 @@ const UnitList = () => {
       // Use the result directly as the API already handles the .Units part and defaults to []
       setUnits(data || []);
     } catch (error) {
-      message.error("Lỗi khi tải danh sách cơ quan ban hành!");
-      console.error("Error fetching units:", error);
+      message.error("Lỗi khi tải danh sách cơ quan ban hành!",error);
+      
       setUnits([]); // Clear units on error
     } finally {
       setLoading(false);
@@ -59,7 +59,7 @@ const UnitList = () => {
     } catch (error) {
       const errorMsg = error.response?.data?.message || error.message || "Lỗi khi xóa cơ quan ban hành.";
       message.error(errorMsg);
-      console.error("Delete error:", error);
+   
     } finally {
       setLoading(false);
     }
