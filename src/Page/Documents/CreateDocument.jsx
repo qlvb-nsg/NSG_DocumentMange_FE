@@ -132,6 +132,7 @@ const DocumentForm = () => {
     const selectedSigner = signers.find((signer) => signer._id === signerId);
     form.setFieldsValue({
       position: selectedSigner?.position?.positionName || '',
+      departments: selectedSigner.department?.departmentName || "Không có",
     });
   };
 
@@ -142,7 +143,6 @@ const DocumentForm = () => {
         throw new Error("Không xác định được người gửi.");
       }
 
-      console.log("Form values validated:", values);
       const formData = new FormData();
 
       const selectedSigner = signers.find((signer) => signer._id === values.signer);
@@ -194,8 +194,8 @@ const DocumentForm = () => {
 
     
 
-      const response = await uploadDocument(formData);
-      console.log("Response from server:", response);
+       await uploadDocument(formData);
+    
       message.success("Phát hành văn bản thành công!");
 
       form.resetFields();
@@ -340,24 +340,11 @@ const DocumentForm = () => {
                          <Input disabled placeholder="Tự động" className="bg-gray-100" />
                        </Form.Item>
                      </Col>
-                      <Col xs={24} sm={12} md={8}>
-                       <Form.Item
-                          name="departments"
-                          label="Phòng ban liên quan"
-                       >
-                         <Select
-                           mode="multiple"
-                           placeholder="Chọn phòng ban"
-                           allowClear
-                           showSearch
-                           filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
-                         >
-                           {departments.map(dept => (
-                             <Option key={dept._id} value={dept._id}>{dept.departmentName}</Option>
-                           ))}
-                         </Select>
-                       </Form.Item>
-                     </Col>
+                     <Col xs={24} md={8}>
+                  <Form.Item name="departments" label="Phòng ban">
+                    <Input disabled placeholder="Tự động điền" className="bg-gray-100" />
+                  </Form.Item>
+                </Col>
                      <Col xs={24} md={12}>
                        <Form.Item name="executors" label="Đơn vị nhận xử lý" rules={[{ required: true, message: "Chọn ít nhất một đơn vị nhận!" }]}>
                          <Select
@@ -415,8 +402,8 @@ const DocumentForm = () => {
                        </Form.Item>
                      </Col>
                       <Col xs={24} sm={12} md={6}>
-                       <Form.Item name="numOfPages" label="Số trang văn bản" rules={[{ type: 'number', min: 0, message:'Số trang không hợp lệ' }]}>
-                         <InputNumber min={0} style={{ width: "100%" }} placeholder="Số trang" />
+                       <Form.Item name="numOfPages" label="Số Lượng phát hành" rules={[{ type: 'number', min: 0, message:'Số Lượng phát hành không hợp lệ' }]}>
+                         <InputNumber min={0} style={{ width: "100%" }} placeholder="Số Lượng phát hành" />
                        </Form.Item>
                      </Col>
                       <Col xs={24} sm={12} md={6}>

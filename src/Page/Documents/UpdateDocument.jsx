@@ -116,9 +116,6 @@ const UpdateDocumentPage = () => {
             type: file.mimeType || '',
           };
         });
-
-        console.log("Formatted files for Upload component:", formattedFiles);
-
         setFileList(formattedFiles);
 
       } catch (error) {
@@ -137,6 +134,7 @@ const UpdateDocumentPage = () => {
     const selectedSigner = signers.find(signer => signer._id === signerId);
     form.setFieldsValue({
       position: selectedSigner?.position?.positionName || '',
+      departments: selectedSigner.department?.departmentName || "Không có",
     });
   };
 
@@ -249,16 +247,16 @@ const UpdateDocumentPage = () => {
                  <Panel header={<span className="font-semibold text-base md:text-lg">Thông tin cơ bản</span>} key="1" className="bg-white rounded-md mb-4 shadow-sm">
                    <Row gutter={[16, 16]}>
                      <Col xs={24} sm={12} md={8}>
-                       <Form.Item name="docType" label="Kiểu VB" rules={[{ required: true }]}>
-                         <Select placeholder="Chọn kiểu VB">
+                       <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true }]}>
+                         <Select placeholder="Chọn kiểu văn bản">
                            <Option value="sent">Văn bản đi</Option>
                            <Option value="received">Văn bản đến</Option>
                          </Select>
                        </Form.Item>
                      </Col>
                      <Col xs={24} sm={12} md={8}>
-                       <Form.Item name="docVariant" label="Loại VB" rules={[{ required: true }]}>
-                         <Select placeholder="Chọn loại VB" showSearch filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}>
+                       <Form.Item name="docVariant" label="Loại văn bản" rules={[{ required: true }]}>
+                         <Select placeholder="Chọn loại văn bản" showSearch filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}>
                            {docVariants.map(variant => (
                              <Option key={variant._id} value={variant._id}>{variant.docVariantName}</Option>
                            ))}
@@ -271,7 +269,7 @@ const UpdateDocumentPage = () => {
                        </Form.Item>
                      </Col>
                      <Col xs={24} sm={12} md={8}>
-                       <Form.Item name="createAt" label="Ngày VB" rules={[{ required: true }]}>
+                       <Form.Item name="createAt" label="Ngày văn bản" rules={[{ required: true }]}>
                          <DatePicker style={{ width: '100%' }} placeholder="Chọn ngày" format="DD/MM/YYYY"/>
                        </Form.Item>
                      </Col>
@@ -281,9 +279,9 @@ const UpdateDocumentPage = () => {
                        </Form.Item>
                      </Col>
                      <Col xs={24} sm={12} md={8}>
-                       <Form.Item label="Số/Ký hiệu VB" required>
+                       <Form.Item label="Số/Ký hiệu văn bản" required>
                          <Space.Compact style={{ width: '100%' }}>
-                           <Form.Item name="docNum" noStyle rules={[{ required: true, message: "Nhập số VB!" }]}>
+                           <Form.Item name="docNum" noStyle rules={[{ required: true, message: "Nhập số văn bản!" }]}>
                              <InputNumber min={1} placeholder="Số" style={{ width: '40%' }} />
                            </Form.Item>
                            <Input placeholder="/" disabled style={{ width: '10%', textAlign: 'center', background: '#fff', borderColor: '#d9d9d9' }} />
@@ -299,7 +297,7 @@ const UpdateDocumentPage = () => {
                            {docTypeWatch === 'received' ? (
                                <Form.Item
                                   name="unit"
-                                  label="TênCơ quan ban hành"
+                                  label="Tên Cơ quan ban hành"
                                   rules={[{ required: true, message: 'Vui lòng chọn cơ quan ban hành!' }]}
                                >
                                   <Select
@@ -338,21 +336,11 @@ const UpdateDocumentPage = () => {
                          <Input disabled placeholder="Tự động" className="bg-gray-100" />
                        </Form.Item>
                      </Col>
-                     <Col xs={24} sm={12} md={8}>
-                       <Form.Item name="departments" label="Phòng ban liên quan">
-                         <Select
-                          mode="multiple"
-                          placeholder="Chọn phòng ban"
-                          allowClear
-                          showSearch
-                          filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
-                        >
-                          {departments.map(dept => (
-                            <Option key={dept._id} value={dept._id}>{dept.departmentName}</Option>
-                          ))}
-                        </Select>
-                       </Form.Item>
-                     </Col>
+                     <Col xs={24} md={8}>
+                  <Form.Item name="departments" label="Phòng ban">
+                    <Input disabled placeholder="Tự động điền" className="bg-gray-100" />
+                  </Form.Item>
+                </Col>
                      <Col xs={24} md={12}>
                        <Form.Item name="executors" label="Đơn vị nhận xử lý">
                          <Select
@@ -418,7 +406,7 @@ const UpdateDocumentPage = () => {
                        </Form.Item>
                      </Col>
                      <Col xs={24} sm={12} md={6}>
-                       <Form.Item name="numOfPages" label="Số trang VB" rules={[{ type: 'number', min: 0, message: 'Số trang không hợp lệ' }]}>
+                       <Form.Item name="numOfPages" label="Số trang văn bản" rules={[{ type: 'number', min: 0, message: 'Số trang không hợp lệ' }]}>
                          <InputNumber min={0} style={{ width: '100%' }} placeholder="Số trang"/>
                        </Form.Item>
                      </Col>
