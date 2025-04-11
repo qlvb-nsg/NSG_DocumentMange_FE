@@ -365,17 +365,19 @@ const DocumentList = () => {
       sorter: (a, b) => moment(a.createdAt).unix() - moment(b.createdAt).unix(),
       width: 140,
     },
-    ...(filterType === "all" && userRole !== "staff"
+    ...(filterType === "all"  && userRole !== "staff"
       ? [
           {
             title: "Loại văn bản",
             dataIndex: "docType",
             key: "docType",
-            render: (docType) => (
-              <Tag color={docType === "sent" ? "green" : "purple"}>
-                {docType === "sent" ? "Văn bản đi" : "Văn bản đến"}
-              </Tag>
-            ),
+            render: (docType) => {
+              return (
+                <Tag color={docType === "sent" ? "green" : "purple"}>
+                  {docType === "sent" ? "Văn bản đi" : "Văn bản đến"}
+                </Tag>
+              );
+            },
             filters: [
               { text: "Văn bản đi", value: "sent" },
               { text: "Văn bản đến", value: "received" },
@@ -389,7 +391,14 @@ const DocumentList = () => {
       title: "Cơ quan ban hành",
       dataIndex: ["unit", "unitName"],
       key: "unit",
-      render: (unitName, record) => (record.docType === "received" ? unitName || "N/A" : "-"),
+      render: (unitName, record) => {
+        if (record.docType === "received") {
+          return unitName || "N/A";
+        } else if (record.docType === "sent") {
+          return "Trường";
+        }
+        return "-";
+      },
       width: 150,
     },
     {
@@ -606,7 +615,7 @@ const DocumentList = () => {
                 Đã xem
               </Button>
             )}
-            {userRole === "staff" && record.docType === "received" && (
+            {userRole === "staff" && (
               <Button
                 type="default"
                 size="small"
@@ -710,7 +719,7 @@ const DocumentList = () => {
               Tìm kiếm
             </Button>
             <Button type="default" onClick={handleResetFilters} className="rounded-md">
-              Reset
+              đặt lại
             </Button>
           </div>
         </div>
