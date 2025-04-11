@@ -7,7 +7,10 @@ import {
   Tag,
   Modal,
   Card,
-  Input, // Đảm bảo đã import Input
+  Input,
+  InputNumber,
+  DatePicker,
+  Select,
   Badge,
   Pagination,
   Space,
@@ -15,6 +18,7 @@ import {
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import dayjs from "dayjs";
+import moment from "moment";
 import {
   fetchAllRepliedDocs,
   fetchRepliedDocsByUserId,
@@ -23,8 +27,14 @@ import {
 import { getAllUsers } from "../../api/auth"; // Đảm bảo đường dẫn đúng
 import { getAllDocVariants } from "../../api/docVariantApi"; // Đảm bảo đường dẫn đúng
 import { getAllDocuments } from "../../api/documentApi"; // Đảm bảo đường dẫn đúng
+import { useNotificationContext } from "../../context/NotificationContext.jsx";
+
+const { Option } = Select;
 
 const RepliedDocList = () => {
+  // Get refetch function from context
+  const { refetchNotificationCounts } = useNotificationContext();
+
   // States
   const [allRepliedDocs, setAllRepliedDocs] = useState([]); // State lưu toàn bộ dữ liệu
   const [loading, setLoading] = useState(false);
@@ -40,7 +50,17 @@ const RepliedDocList = () => {
   const [documents, setDocuments] = useState([]);
   const [rejectionReason, setRejectionReason] = useState("");
   const [isRejectModalVisible, setIsRejectModalVisible] = useState(false);
-  const [searchTerm, setSearchTerm] = useState(""); // State cho tìm kiếm
+  const [filters, setFilters] = useState({
+    searchKeyword: "",
+    originalDocIdentifier: "",
+    replyShortDescription: "",
+    replyAtRange: [null, null],
+    processedAtRange: [null, null],
+    originalDocYear: null,
+    originalDocVariant: null,
+    status: null,
+    replyBy: null,
+  });
   const navigate = useNavigate();
 
   // Effects
@@ -129,6 +149,7 @@ const RepliedDocList = () => {
     try {
       const response = await processRepliedDoc(repliedDocId, "approve");
       message.success(response.message || "Đã phê duyệt văn bản thành công!");
+      refetchNotificationCounts(); // Refetch counts after approving
       fetchRepliedDocs(); // Tải lại toàn bộ danh sách
     } catch (error) {
       message.error(error.response?.data?.message || error.message || "Lỗi khi phê duyệt tài liệu!");
@@ -156,6 +177,7 @@ const RepliedDocList = () => {
       message.success(response.message || "Đã từ chối văn bản thành công!");
       setRejectionReason("");
       setIsRejectModalVisible(false);
+      refetchNotificationCounts(); // Refetch counts after rejecting
       fetchRepliedDocs(); // Tải lại toàn bộ danh sách
     } catch (error) {
        message.error(error.response?.data?.message || error.message || "Lỗi khi từ chối tài liệu!");
@@ -190,14 +212,20 @@ const RepliedDocList = () => {
     return variant ? variant.docVariantName : id;
   };
 
+  const getOriginalDocDetails = useMemo(() => {
+    const docMap = new Map();
+    documents.forEach(doc => docMap.set(doc._id, doc));
+    return (originalDocId) => docMap.get(originalDocId);
+  }, [documents]);
+
   const getRepliedDocInfo = (id) => {
-    const doc = documents.find((d) => d._id === id);
-    return doc ? doc.shortDescription || getDocCodeAndNum({ repliedDoc: id }) : id;
+    const doc = getOriginalDocDetails(id);
+    return doc ? doc.shortDescription || `VB ${getDocCodeAndNum({ repliedDoc: id })}` : id;
   };
 
    const getDocCodeAndNum = (record) => {
      if (record?.repliedDoc) {
-       const originalDoc = documents.find((d) => d._id === record.repliedDoc);
+       const originalDoc = getOriginalDocDetails(record.repliedDoc);
        if (originalDoc) {
          const code = typeof originalDoc.docCode === 'object' ? originalDoc.docCode?.docCode : originalDoc.docCode;
          const num = originalDoc.docNum;
@@ -209,54 +237,199 @@ const RepliedDocList = () => {
      return "Không có";
    };
 
+  // Handlers for new filters
+  const handleFilterChange = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSearch = () => {
+    setCurrentPage(1); // Reset to first page on search
+    // Filtering is handled by useMemo, this button might just trigger re-render if needed
+    // Or could trigger an API call if filtering were server-side.
+  };
+
+  const handleResetFilters = () => {
+    setFilters({
+      searchKeyword: "",
+      originalDocIdentifier: "",
+      replyShortDescription: "",
+      replyAtRange: [null, null],
+      processedAtRange: [null, null],
+      originalDocYear: null,
+      originalDocVariant: null,
+      status: null,
+      replyBy: null,
+    });
+    setCurrentPage(1);
+  };
+
   // Filtering and Slicing Logic (Client-Side) using useMemo
   const filteredAndPaginatedDocs = useMemo(() => {
-    // 1. Lọc theo searchTerm
-    const searchedDocs = !searchTerm
-      ? allRepliedDocs // Không tìm kiếm -> dùng list gốc
-      : allRepliedDocs.filter(doc => {
-          const lowerCaseSearchTerm = searchTerm.toLowerCase();
-          const shortDescMatch = doc.shortDescription?.toLowerCase().includes(lowerCaseSearchTerm);
-          const replierName = getUserName(doc.replyBy); // Cần users state
-          const replierMatch = replierName?.toLowerCase().includes(lowerCaseSearchTerm);
-          const docCodeNum = getDocCodeAndNum(doc); // Cần documents state
-          const codeNumMatch = docCodeNum?.toLowerCase().includes(lowerCaseSearchTerm);
-          return shortDescMatch || replierMatch || codeNumMatch;
-        });
+    let filtered = [...allRepliedDocs];
 
-    // Cập nhật tổng số mục sau khi lọc (sẽ dùng cho Pagination)
-    // !!! Quan trọng: Không gọi setState trực tiếp trong useMemo.
-    // Chúng ta sẽ cập nhật filteredTotalDocs trong một useEffect riêng biệt.
-    // setFilteredTotalDocs(searchedDocs.length); // <-- Không làm thế này
+    // Apply new filters sequentially
+    // General Keyword Search (similar to old searchTerm)
+    if (filters.searchKeyword) {
+      const lowerCaseSearch = filters.searchKeyword.toLowerCase();
+      filtered = filtered.filter(doc => {
+        const replierName = getUserName(doc.replyBy); // Requires users state
+        const originalDocInfo = getOriginalDocDetails(doc.repliedDoc); // Requires documents state
+        const originalCodeNum = originalDocInfo ? `${originalDocInfo.docNum || ''}/${originalDocInfo.docCode || ''}` : '';
+
+        return (
+          doc.shortDescription?.toLowerCase().includes(lowerCaseSearch) ||
+          replierName?.toLowerCase().includes(lowerCaseSearch) ||
+          originalCodeNum.toLowerCase().includes(lowerCaseSearch)
+          // Add more fields to search here if needed
+        );
+      });
+    }
+
+    // Original Document Identifier (Số/Ký hiệu VB gốc)
+    if (filters.originalDocIdentifier) {
+        const identifier = filters.originalDocIdentifier.trim();
+        const parts = identifier.split('/').map(s => s.trim());
+        const numPart = parts[0];
+        const codePart = parts.length > 1 ? parts[1] : null;
+
+        filtered = filtered.filter(doc => {
+            const originalDoc = getOriginalDocDetails(doc.repliedDoc);
+            if (!originalDoc) return false;
+
+            let docNumMatch = true;
+            let docCodeMatch = true;
+
+            if (numPart) {
+                docNumMatch = originalDoc.docNum?.toString().startsWith(numPart);
+            } else if (identifier.startsWith('/')) {
+                docNumMatch = !originalDoc.docNum;
+            }
+
+            if (codePart !== null || (identifier.startsWith('/') && !numPart)) {
+                docCodeMatch = originalDoc.docCode?.toLowerCase().includes((codePart || '').toLowerCase());
+            }
+
+            if (identifier.includes('/')) {
+                return docNumMatch && docCodeMatch;
+            } else {
+                return docNumMatch;
+            }
+        });
+    }
+
+    // Replied Document Short Description (Trích yếu trả lời)
+    if (filters.replyShortDescription) {
+        const lowerDesc = filters.replyShortDescription.toLowerCase();
+        filtered = filtered.filter(doc => doc.shortDescription?.toLowerCase().includes(lowerDesc));
+    }
+
+    // Reply At Range (Ngày trình ký)
+    if (filters.replyAtRange[0] && filters.replyAtRange[1]) {
+        const startReply = moment(filters.replyAtRange[0]).startOf('day');
+        const endReply = moment(filters.replyAtRange[1]).endOf('day');
+        filtered = filtered.filter(doc =>
+            doc.replyAt && moment(doc.replyAt).isBetween(startReply, endReply, 'day', '[]')
+        );
+    }
+
+     // Processed At Range (Ngày xử lý - Chấp nhận/Từ chối)
+     if (filters.processedAtRange[0] && filters.processedAtRange[1]) {
+         const startProcessed = moment(filters.processedAtRange[0]).startOf('day');
+         const endProcessed = moment(filters.processedAtRange[1]).endOf('day');
+         filtered = filtered.filter(doc => {
+             const processedTime = doc.status === 'approved' ? doc.approvalTime : doc.status === 'rejected' ? doc.rejectionTime : null;
+             return processedTime && moment(processedTime).isBetween(startProcessed, endProcessed, 'day', '[]');
+         });
+     }
+
+    // Original Document Year (Năm VB gốc)
+    if (filters.originalDocYear) {
+        filtered = filtered.filter(doc => {
+            const originalDoc = getOriginalDocDetails(doc.repliedDoc);
+            return originalDoc?.year === filters.originalDocYear;
+        });
+    }
+
+    // Original Document Variant (Loại VB gốc)
+    if (filters.originalDocVariant) {
+        filtered = filtered.filter(doc => {
+            const originalDoc = getOriginalDocDetails(doc.repliedDoc);
+            return originalDoc?.docVariant?._id === filters.originalDocVariant || originalDoc?.docVariant === filters.originalDocVariant; // Handle if variant is ID or object
+        });
+    }
+
+    // Status (Trạng thái VB trả lời)
+    if (filters.status) {
+        filtered = filtered.filter(doc => doc.status === filters.status);
+    }
+
+    // Replied By (Người trình ký)
+    if (filters.replyBy) {
+        filtered = filtered.filter(doc => doc.replyBy === filters.replyBy);
+    }
+
+    // --- Filtering Done ---
+
+    // Update total count (will be moved to useEffect below)
+    // const finalFilteredCount = filtered.length;
 
     // 2. Phân trang (Cắt slice)
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
-    return searchedDocs.slice(startIndex, endIndex); // Trả về dữ liệu cho trang hiện tại
+    return filtered.slice(startIndex, endIndex); // Trả về dữ liệu cho trang hiện tại
 
-    // Dependencies: Lọc và cắt lại khi dữ liệu gốc, search term, trang, size, hoặc dữ liệu tra cứu thay đổi
-  }, [allRepliedDocs, searchTerm, users, documents, currentPage, pageSize]); // Thêm currentPage, pageSize
+  }, [allRepliedDocs, filters, users, documents, currentPage, pageSize, getOriginalDocDetails, getUserName]); // Updated dependencies
 
   // Effect để cập nhật tổng số sau khi lọc, dùng cho Pagination
   useEffect(() => {
-      const searchedDocs = !searchTerm
-      ? allRepliedDocs
-      : allRepliedDocs.filter(doc => {
-          const lowerCaseSearchTerm = searchTerm.toLowerCase();
-          const shortDescMatch = doc.shortDescription?.toLowerCase().includes(lowerCaseSearchTerm);
-          const replierName = getUserName(doc.replyBy);
-          const replierMatch = replierName?.toLowerCase().includes(lowerCaseSearchTerm);
-          const docCodeNum = getDocCodeAndNum(doc);
-          const codeNumMatch = docCodeNum?.toLowerCase().includes(lowerCaseSearchTerm);
-          return shortDescMatch || replierMatch || codeNumMatch;
-        });
-       setFilteredTotalDocs(searchedDocs.length);
-       // Nếu trang hiện tại trở nên không hợp lệ sau khi lọc, quay về trang 1
-       if (currentPage > 1 && (currentPage - 1) * pageSize >= searchedDocs.length) {
-           setCurrentPage(1);
-       }
+      // Re-apply filtering logic here just to get the count
+      let filtered = [...allRepliedDocs];
+
+     if (filters.searchKeyword) {
+       const lowerCaseSearch = filters.searchKeyword.toLowerCase();
+       filtered = filtered.filter(doc => {
+         const replierName = getUserName(doc.replyBy);
+         const originalDocInfo = getOriginalDocDetails(doc.repliedDoc);
+         const originalCodeNum = originalDocInfo ? `${originalDocInfo.docNum || ''}/${originalDocInfo.docCode || ''}` : '';
+         return (
+           doc.shortDescription?.toLowerCase().includes(lowerCaseSearch) ||
+           replierName?.toLowerCase().includes(lowerCaseSearch) ||
+           originalCodeNum.toLowerCase().includes(lowerCaseSearch)
+         );
+       });
+     }
+     if (filters.originalDocIdentifier) {
+         const identifier = filters.originalDocIdentifier.trim();
+         const parts = identifier.split('/').map(s => s.trim());
+         const numPart = parts[0];
+         const codePart = parts.length > 1 ? parts[1] : null;
+         filtered = filtered.filter(doc => {
+             const originalDoc = getOriginalDocDetails(doc.repliedDoc);
+             if (!originalDoc) return false;
+             let docNumMatch = true;
+             let docCodeMatch = true;
+             if (numPart) { docNumMatch = originalDoc.docNum?.toString().startsWith(numPart); } else if (identifier.startsWith('/')) { docNumMatch = !originalDoc.docNum; }
+             if (codePart !== null || (identifier.startsWith('/') && !numPart)) { docCodeMatch = originalDoc.docCode?.toLowerCase().includes((codePart || '').toLowerCase()); }
+             if (identifier.includes('/')) { return docNumMatch && docCodeMatch; } else { return docNumMatch; }
+         });
+     }
+     if (filters.replyShortDescription) { const lowerDesc = filters.replyShortDescription.toLowerCase(); filtered = filtered.filter(doc => doc.shortDescription?.toLowerCase().includes(lowerDesc)); }
+     if (filters.replyAtRange[0] && filters.replyAtRange[1]) { const startReply = moment(filters.replyAtRange[0]).startOf('day'); const endReply = moment(filters.replyAtRange[1]).endOf('day'); filtered = filtered.filter(doc => doc.replyAt && moment(doc.replyAt).isBetween(startReply, endReply, 'day', '[]')); }
+     if (filters.processedAtRange[0] && filters.processedAtRange[1]) { const startProcessed = moment(filters.processedAtRange[0]).startOf('day'); const endProcessed = moment(filters.processedAtRange[1]).endOf('day'); filtered = filtered.filter(doc => { const processedTime = doc.status === 'approved' ? doc.approvalTime : doc.status === 'rejected' ? doc.rejectionTime : null; return processedTime && moment(processedTime).isBetween(startProcessed, endProcessed, 'day', '[]'); }); }
+     if (filters.originalDocYear) { filtered = filtered.filter(doc => getOriginalDocDetails(doc.repliedDoc)?.year === filters.originalDocYear); }
+     if (filters.originalDocVariant) { filtered = filtered.filter(doc => { const od = getOriginalDocDetails(doc.repliedDoc); return od?.docVariant?._id === filters.originalDocVariant || od?.docVariant === filters.originalDocVariant; }); }
+     if (filters.status) { filtered = filtered.filter(doc => doc.status === filters.status); }
+     if (filters.replyBy) { filtered = filtered.filter(doc => doc.replyBy === filters.replyBy); }
+
+     // Update total count
+     setFilteredTotalDocs(filtered.length);
+
+     // Reset page if current page becomes invalid
+     if (currentPage > 1 && (currentPage - 1) * pageSize >= filtered.length) {
+         setCurrentPage(1);
+     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allRepliedDocs, searchTerm, users, documents, pageSize]); // Chạy lại khi dữ liệu hoặc search term thay đổi
+  }, [allRepliedDocs, filters, users, documents, pageSize, getOriginalDocDetails, getUserName]); // Dependencies for count update
 
   // Table Columns Definition
   const columns = [
@@ -409,19 +582,102 @@ const RepliedDocList = () => {
       Danh sách văn bản trả lời
       </h2>
 
-      {/* --- Search Input --- */}
-      <div className="mb-4 bg-white p-4 rounded-md shadow-sm">
-        <Input.Search
-          placeholder="Tìm theo người trình, số/ký hiệu văn bản gốc, trích yếu trả lời..."
-          allowClear
-          enterButton="Tìm kiếm"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          style={{ maxWidth: 600, width: '100%' }}
-          loading={loading && allRepliedDocs.length === 0}
-        />
-      </div>
-      {/* --- End Search Input --- */}
+      {/* --- Filter Section --- */}
+      <Card className="mb-4 bg-white p-4 rounded-md shadow-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 items-end">
+          <Input
+            placeholder="Tìm từ khóa chung..."
+            value={filters.searchKeyword}
+            onChange={(e) => handleFilterChange("searchKeyword", e.target.value)}
+            allowClear
+          />
+          <Input
+            placeholder="Số/Ký hiệu VB gốc"
+            value={filters.originalDocIdentifier}
+            onChange={(e) => handleFilterChange("originalDocIdentifier", e.target.value)}
+            allowClear
+          />
+           <Input
+            placeholder="Trích yếu VB trả lời"
+            value={filters.replyShortDescription}
+            onChange={(e) => handleFilterChange("replyShortDescription", e.target.value)}
+            allowClear
+          />
+          <DatePicker.RangePicker
+            placeholder={["Ngày trình từ", "đến"]}
+            value={filters.replyAtRange[0] && filters.replyAtRange[1] ? [moment(filters.replyAtRange[0]), moment(filters.replyAtRange[1])] : null}
+            onChange={(dates) => handleFilterChange("replyAtRange", dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null])}
+            format="DD/MM/YYYY"
+            allowClear
+            style={{ width: '100%' }}
+          />
+          <DatePicker.RangePicker
+            placeholder={["Ngày xử lý từ", "đến"]}
+            value={filters.processedAtRange[0] && filters.processedAtRange[1] ? [moment(filters.processedAtRange[0]), moment(filters.processedAtRange[1])] : null}
+            onChange={(dates) => handleFilterChange("processedAtRange", dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null])}
+            format="DD/MM/YYYY"
+            allowClear
+            style={{ width: '100%' }}
+          />
+          <InputNumber
+            placeholder="Năm VB gốc"
+            value={filters.originalDocYear}
+            onChange={(value) => handleFilterChange("originalDocYear", value)}
+            min={1900}
+            max={moment().year() + 5}
+            controls={false}
+            style={{ width: '100%' }}
+          />
+           <Select
+            placeholder="Loại VB gốc"
+            value={filters.originalDocVariant}
+            onChange={(value) => handleFilterChange("originalDocVariant", value)}
+            allowClear
+            showSearch
+            filterOption={(input, option) => (option?.children ?? "").toLowerCase().includes(input.toLowerCase())}
+            style={{ width: '100%' }}
+          >
+            {docVariants.map((variant) => (
+              <Option key={variant._id} value={variant._id}>{variant.docVariantName}</Option>
+            ))}
+          </Select>
+           <Select
+            placeholder="Trạng thái"
+            value={filters.status}
+            onChange={(value) => handleFilterChange("status", value)}
+            allowClear
+            style={{ width: '100%' }}
+          >
+              <Option value="pending">Chờ chấp nhận</Option>
+              <Option value="approved">Đã chấp nhận</Option>
+              <Option value="rejected">Đã từ chối</Option>
+          </Select>
+          <Select
+            placeholder="Người trình ký"
+            value={filters.replyBy}
+            onChange={(value) => handleFilterChange("replyBy", value)}
+            allowClear
+            showSearch
+            filterOption={(input, option) => (option?.children ?? "").toLowerCase().includes(input.toLowerCase())}
+            style={{ width: '100%' }}
+          >
+            {users.map((user) => (
+              <Option key={user._id} value={user._id}>{user.name}</Option>
+            ))}
+          </Select>
+
+          {/* Search and Reset Buttons */}
+          <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
+            <Button type="primary" onClick={handleSearch}>
+              Lọc
+            </Button>
+            <Button onClick={handleResetFilters}>
+              Đặt lại
+            </Button>
+          </div>
+        </div>
+      </Card>
+      {/* --- End Filter Section --- */}
 
       {/* --- Table --- */}
       <div className="bg-white p-4 rounded-md shadow-sm overflow-x-auto">
@@ -465,9 +721,9 @@ const RepliedDocList = () => {
          {selectedDoc && (
            <div className="space-y-4 p-2">
              <Card size="small" bordered={false} className="bg-gray-50 rounded">
-               <p><strong>Loại văn bản (Gốc):</strong> <Tag color="cyan">{getDocVariantName(selectedDoc.docVariant)}</Tag></p>
-               <p><strong>Văn bản gốc được trả lời:</strong> {getRepliedDocInfo(selectedDoc.repliedDoc)}</p>
-               <p><strong>Số/Ký hiệu (Gốc):</strong> {getDocCodeAndNum(selectedDoc)}</p>
+               <p><strong>Loại văn bản:</strong> <Tag color="cyan">{getDocVariantName(selectedDoc.docVariant)}</Tag></p>
+               <p><strong>Trích yếu văn bản: </strong> {getRepliedDocInfo(selectedDoc.repliedDoc)}</p>
+               <p><strong>Số/Ký hiệu:</strong> {getDocCodeAndNum(selectedDoc)}</p>
              </Card>
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -475,7 +731,7 @@ const RepliedDocList = () => {
                   <p><strong>Người trình ký:</strong> {getUserName(selectedDoc.replyBy)}</p>
                   {selectedDoc.representFor && selectedDoc.representFor.length > 0 && (
                     <>
-                      <p className="mt-2"><strong>Đại diện cho:</strong></p>
+                      <p className="mt-2"><strong>Đơn vị/Người nhận: </strong></p>
                       <ul className="list-disc pl-5 text-sm">
                         {selectedDoc.representFor.map((item) => (
                           <li key={item._id || item.representForId}>

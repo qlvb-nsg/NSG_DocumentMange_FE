@@ -14,6 +14,8 @@ import { getAllUnits } from "../../api/unitApi.js";
 const { Option } = Select;
 const { Panel } = Collapse;
 
+// Use environment variable for fixed signer ID
+// const FIXED_RECEIVED_SIGNER_ID = 'YOUR_FIXED_USER_ID_HERE'; // Assuming this is defined in .env
 
 const UpdateDocumentPage = () => {
   const { documentId } = useParams();
@@ -30,6 +32,7 @@ const UpdateDocumentPage = () => {
   const [loadingData, setLoadingData] = useState(true);
   const [previewFile, setPreviewFile] = useState(null);
   const docTypeWatch = Form.useWatch('docType', form); // Watch docType field
+  const [displayPositionName, setDisplayPositionName] = useState(''); // Add state for display name
 
   useEffect(() => {
     const token = Cookies.get("accessToken");
@@ -129,12 +132,70 @@ const UpdateDocumentPage = () => {
     fetchDataAndDocument();
   }, [documentId, form, navigate]);
 
+  // Effect to handle fixed signer and dynamic position/department update
+  useEffect(() => {
+    const fixedSignerId = import.meta.env.VITE_FIXED_RECEIVED_SIGNER_ID;
+
+    if (docTypeWatch === 'received') {
+      if (!fixedSignerId) {
+        console.error("Lỗi: Biến môi trường VITE_FIXED_RECEIVED_SIGNER_ID chưa được đặt!");
+        message.error("Lỗi cấu hình hệ thống. Vui lòng liên hệ quản trị viên.");
+        // Optionally clear fields or return
+        form.setFieldsValue({ signer: undefined, position: '', departments: [] });
+        setDisplayPositionName('');
+        return;
+      }
+
+      const fixedSignerDetails = signers.find(s => s._id === fixedSignerId);
+      const fixedSignerPositionId = fixedSignerDetails?.position?._id || '';
+      const fixedSignerPositionName = fixedSignerDetails?.position?.positionName || '';
+      const fixedSignerDepartmentId = fixedSignerDetails?.department?._id;
+
+      // Only set if not already set or different (avoids unnecessary re-renders)
+      if (form.getFieldValue('signer') !== fixedSignerId) {
+        form.setFieldsValue({
+          signer: fixedSignerId,
+          position: fixedSignerPositionId,
+          departments: fixedSignerDepartmentId ? [fixedSignerDepartmentId] : []
+        });
+        setDisplayPositionName(fixedSignerPositionName); // Keep name state updated
+      }
+    } else if (docTypeWatch === 'sent') {
+      // When switching back to 'sent', re-evaluate position/department based on the current signer
+      const currentSignerId = form.getFieldValue('signer');
+      if (currentSignerId && currentSignerId !== fixedSignerId) {
+        const selectedSigner = signers.find(s => s._id === currentSignerId);
+        const signerPositionId = selectedSigner?.position?._id || '';
+        const signerPositionName = selectedSigner?.position?.positionName || '';
+        const signerDepartmentId = selectedSigner?.department?._id;
+        form.setFieldsValue({
+          position: signerPositionId,
+          departments: signerDepartmentId ? [signerDepartmentId] : []
+        });
+        setDisplayPositionName(signerPositionName);
+      } else {
+         // If no signer selected or it's the fixed one (which shouldn't happen for 'sent'), clear fields
+         // Note: We might not need to clear signer here if the user is expected to select one for 'sent'
+         form.setFieldsValue({ position: '', departments: [] });
+         setDisplayPositionName('');
+      }
+    }
+  }, [docTypeWatch, form, signers]); // Add signers dependency
+
   const handleSignerChange = (signerId) => {
+    // This should only trigger for 'sent' type due to the disabled prop on Select
+    if (form.getFieldValue('docType') === 'received') {
+      return; // Should not happen, but safeguard
+    }
     const selectedSigner = signers.find(signer => signer._id === signerId);
+    const signerDepartmentId = selectedSigner?.department?._id;
+    const signerPositionId = selectedSigner?.position?._id || ''; // Get ID
+    const signerPositionName = selectedSigner?.position?.positionName || ''; // Get Name
     form.setFieldsValue({
-      position: selectedSigner?.position?.positionName || '',
-      departments: selectedSigner.department?.departmentName || "Không có",
+      position: signerPositionId, // Set ID in form state
+      departments: signerDepartmentId ? [signerDepartmentId] : [],
     });
+    setDisplayPositionName(signerPositionName); // Set Name for display
   };
 
   const handleFileChange = ({ fileList: newFileList }) => {
@@ -151,8 +212,33 @@ const UpdateDocumentPage = () => {
     setLoading(true);
     try {
       const formData = new FormData();
-      const selectedSigner = signers.find(signer => signer._id === values.signer);
-      const positionId = selectedSigner?.position?._id;
+
+      let finalSignerId = values.signer;
+      let finalPositionId = values.position; // Get position ID from form values
+      let finalDepartments = values.departments; // Get departments from form values
+
+      // If 'received', ensure the fixed signer ID and its details are used
+      if (values.docType === 'received') {
+        const fixedSignerId = import.meta.env.VITE_FIXED_RECEIVED_SIGNER_ID;
+        if (!fixedSignerId) throw new Error("Lỗi cấu hình: Thiếu ID người ký cố định cho văn bản đến.");
+
+        const fixedSignerDetails = signers.find(s => s._id === fixedSignerId);
+        if (!fixedSignerDetails) throw new Error(`Không tìm thấy thông tin người ký cố định (ID: ${fixedSignerId})`);
+
+        finalSignerId = fixedSignerId;
+        finalPositionId = fixedSignerDetails?.position?._id || ''; // Use fixed signer's position ID
+        const fixedSignerDepartmentId = fixedSignerDetails?.department?._id;
+        finalDepartments = fixedSignerDepartmentId ? [fixedSignerDepartmentId] : []; // Use fixed signer's department
+      } else {
+         // For 'sent', ensure the position ID corresponds to the selected signer
+         const selectedSignerDetails = signers.find(s => s._id === finalSignerId);
+         finalPositionId = selectedSignerDetails?.position?._id || '';
+         // Departments should already be correctly set by handleSignerChange or initial load
+      }
+
+      if (!finalSignerId) {
+        throw new Error("ID người ký không hợp lệ hoặc không được cung cấp.");
+      }
 
       formData.append('docType', values.docType);
       formData.append('docVariant', values.docVariant);
@@ -160,9 +246,13 @@ const UpdateDocumentPage = () => {
       formData.append('deadlineDay', values.deadlineDay ? values.deadlineDay.format("YYYY-MM-DD") : "");
       formData.append('docNum', values.docNum);
       formData.append('docCode', values.docCode);
-      formData.append('signer', values.signer);
-      if (positionId) formData.append('position', positionId);
-      formData.append("departments", JSON.stringify(values.departments || []));
+      formData.append('signer', finalSignerId); // Append the final signer ID
+      
+      // Append position ID (use finalPositionId determined above)
+      formData.append('position', finalPositionId || ""); // Send empty string if no ID
+      
+      // Append departments (use finalDepartments determined above)
+      formData.append("departments", JSON.stringify(finalDepartments || []));
       formData.append('principalIdea', values.principalIdea || '');
       formData.append('numOfPages', values.numOfPages || 0);
       formData.append('shortDescription', values.shortDescription || '');
@@ -194,7 +284,6 @@ const UpdateDocumentPage = () => {
           formData.append('files', file.originFileObj);
       });
 
-
       await updateDocument(documentId, formData);
       message.success('Cập nhật tài liệu thành công!', 3);
       navigate("/documents/all");
@@ -215,8 +304,6 @@ const UpdateDocumentPage = () => {
       default: return null;
     }
   };
-
-
 
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
@@ -290,7 +377,7 @@ const UpdateDocumentPage = () => {
                      </Col>
                    </Row>
                    <Row gutter={[16, 16]} className="mt-4">
-                      <Col xs={24} sm={12} md={8}>
+                      <Col xs={24}>
                            {docTypeWatch === 'received' ? (
                                <Form.Item
                                   name="unit"
@@ -321,23 +408,52 @@ const UpdateDocumentPage = () => {
                    <Row gutter={[16, 16]}>
                      <Col xs={24} sm={12} md={8}>
                        <Form.Item name="signer" label="Người ký" rules={[{ required: true }]}>
-                         <Select placeholder="Chọn người ký" onChange={handleSignerChange} showSearch filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}>
+                         <Select
+                           placeholder="Chọn người ký"
+                           onChange={handleSignerChange}
+                           showSearch
+                           filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
+                           disabled={docTypeWatch === 'received'} // Disable if docType is 'received'
+                         >
                            {signers.map(signer => (
                              <Option key={signer._id} value={signer._id}>{signer.name}</Option>
                            ))}
                          </Select>
                        </Form.Item>
                      </Col>
-                     <Col xs={24} sm={12} md={8}>
-                       <Form.Item name="position" label="Chức vụ">
-                         <Input disabled placeholder="Tự động" className="bg-gray-100" />
-                       </Form.Item>
-                     </Col>
-                     <Col xs={24} md={8}>
-                  <Form.Item name="departments" label="Phòng ban">
-                    <Input disabled placeholder="Tự động điền" className="bg-gray-100" />
-                  </Form.Item>
-                </Col>
+                     {/* Conditionally RENDER Position and Department based on docType */}
+                     {docTypeWatch !== 'received' && (
+                       <>
+                         <Col xs={24} sm={12} md={8}>
+                           {/* Use manual label and Input bound to display state */}
+                           <label className="ant-form-item-label"><label title="Chức vụ">Chức vụ</label></label>
+                           <Input
+                             disabled
+                             placeholder="Tự động"
+                             className="bg-gray-100"
+                             value={displayPositionName} // Bind to display name state
+                           />
+                           {/* Hidden Form.Item to keep value in form state */}
+                           <Form.Item name="position" hidden><Input /></Form.Item>
+                         </Col>
+                         <Col xs={24} md={8}>
+                           <Form.Item name="departments" label="Phòng ban">
+                             {/* Use disabled Select to show auto-filled department */}
+                             <Select
+                               mode="multiple"
+                               placeholder="Tự động điền theo người ký"
+                               disabled
+                               allowClear
+                               filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
+                             >
+                               {departments.map(dept => (
+                                 <Option key={dept._id} value={dept._id}>{dept.departmentName}</Option>
+                               ))}
+                             </Select>
+                           </Form.Item>
+                         </Col>
+                       </>
+                     )}
                      <Col xs={24} md={12}>
                        <Form.Item name="executors" label="Đơn vị nhận xử lý">
                          <Select
@@ -356,10 +472,10 @@ const UpdateDocumentPage = () => {
                           }}
                         >
                           {users.map(user => (
-                            <Option key={`User|${user._id}`} value={`User|${user._id}`}>{String(user.name || '')} (User)</Option>
+                            <Option key={`User|${user._id}`} value={`User|${user._id}`}>{String(user.name || '')} </Option>
                           ))}
                           {departments.map(dept => (
-                            <Option key={`Department|${dept._id}`} value={`Department|${dept._id}`}>{String(dept.departmentName || '')} (Phòng)</Option>
+                            <Option key={`Department|${dept._id}`} value={`Department|${dept._id}`}>{String(dept.departmentName || '')}</Option>
                           ))}
                         </Select>
                        </Form.Item>

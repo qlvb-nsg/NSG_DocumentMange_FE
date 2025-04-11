@@ -3,15 +3,15 @@ import axiosInstance from './axiosInstance';
 // Lấy danh sách tất cả văn bản trình ký (cho manager)
 export const fetchAllRepliedDocs = async () => {
   try {
-    const response = await axiosInstance.get("/replyDoc/getAll", );
-    // Linh hoạt xử lý dữ liệu từ BE: trả về { data, total } hoặc chỉ mảng docs
+    const response = await axiosInstance.get("/replyDoc/getAll");
     return {
+      success: true,
       data: response.data.data || response.data,
       total: response.data.total || response.data.length,
     };
   } catch (error) {
     console.error("Lỗi không thể lấy được danh sách trả lời văn bản:", error.response?.data || error.message);
-    throw error;
+    return { success: false, data: [], total: 0 };
   }
 };
 
@@ -21,14 +21,14 @@ export const fetchRepliedDocsByUserId = async (userId, page = 1, limit = 10) => 
     const response = await axiosInstance.get(`/replyDoc/getByID/${userId}`, {
       params: { page, limit },
     });
-    // Linh hoạt xử lý dữ liệu từ BE
     return {
+      success: true,
       data: response.data.data || response.data,
       total: response.data.total || response.data.length,
     };
   } catch (error) {
     console.error("lỗi không lấy được danh sách văn bản dành cho người dùng:", error.response?.data || error.message);
-    throw error;
+    return { success: false, data: [], total: 0 };
   }
 };
 

@@ -6,6 +6,8 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import PrivateRoute from "./Page/Authentication/PrivateRoute";
 //NotAuthorized
 import NotAuthorized from "./components/Notauthorized";
+// Notification Context
+import { NotificationProvider } from "./context/NotificationContext.jsx";
 
 import Sidebar from "./Page/Navbar/Navbar";
 import AppHeader from "./Page/Navbar/Header";
@@ -56,28 +58,30 @@ function App() {
           path="/"
           element={
             <PrivateRoute>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  height: "100vh",
-                }}
-              >
-                <AppHeader />
-                <div style={{ display: "flex", flex: 1 }}>
-                  <Sidebar />
-                  <div
-                    style={{
-                      flex: 1,
-                      padding: "20px",
-                      overflowY: "auto",
-                      backgroundColor: "#f0f2f5",
-                    }}
-                  >
-                    <Outlet /> 
+              <NotificationProvider>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    height: "100vh",
+                  }}
+                >
+                  <AppHeader />
+                  <div style={{ display: "flex", flex: 1 }}>
+                    <Sidebar />
+                    <div
+                      style={{
+                        flex: 1,
+                        padding: "20px",
+                        overflowY: "auto",
+                        backgroundColor: "#f0f2f5",
+                      }}
+                    >
+                      <Outlet /> 
+                    </div>
                   </div>
                 </div>
-              </div>
+              </NotificationProvider>
             </PrivateRoute>
           }
         > 

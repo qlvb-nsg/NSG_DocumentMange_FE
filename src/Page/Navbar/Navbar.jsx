@@ -1,6 +1,6 @@
 // eslint-disable-next-line no-unused-vars
-import React from "react";
-import { Menu } from "antd";
+import React, { useContext } from "react";
+import { Menu, Badge } from "antd";
 import {
   DashboardOutlined,
   FileTextOutlined,
@@ -8,33 +8,30 @@ import {
   AppstoreAddOutlined
 } from "@ant-design/icons";
 import { Link } from "react-router-dom";
-import Cookies from 'js-cookie'; 
-import { jwtDecode } from 'jwt-decode';
+import { useNotificationContext } from "../../context/NotificationContext.jsx";
 
 function Sidebar() {
-  const getUserRole = () => {
-    const token = Cookies.get('accessToken'); 
-    if (!token) return null;
-
-    try {
-      const decodedToken = jwtDecode(token); 
-      return decodedToken.role; // Returns the role (e.g., "admin", "staff", "manager")
-    // eslint-disable-next-line no-unused-vars
-    } catch (error) {
-      return null;
-    }
-  };
+  // Get state from context
+  const { 
+    unreadDocCount, 
+    pendingReplyCount, 
+    userRole, 
+    // isLoadingCounts // Can use this to show loading state on badges if desired
+  } = useNotificationContext();
 
   const isAdmin = () => {
-    const role = getUserRole();
+    const role = userRole;
     return role === "admin" || role === "manager";
   };
 
   const isStaff = () => {
-    const role = getUserRole();
+    const role = userRole;
     return role === "staff";
   };
 
+  // Define menuItems *inside* the component so it uses the latest state
+  // We could wrap this in useMemo if performance becomes an issue, but
+  // defining it here ensures it updates when userRole changes.
   const menuItems = [
     {
       key: "/",
@@ -46,7 +43,12 @@ function Sidebar() {
       icon: <FileTextOutlined />,
       label: "Văn bản",
       children: [
-        { key: "/documents/all", label: <Link to="/documents/all">Tất cả văn bản</Link> },
+        { key: "/documents/all", label: (
+          <Link to="/documents/all" className="flex justify-between items-center">
+            Tất cả văn bản
+            {isStaff() && <Badge className="mr-5" count={unreadDocCount} overflowCount={99} size="small" offset={[5, 0]} />}
+          </Link>
+        ) },
         ...(isAdmin() ? [{ key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> }] : [])
       ],
     },
@@ -56,7 +58,12 @@ function Sidebar() {
       icon: <FileTextOutlined />,
       label: "Trả lời văn bản", 
       children: [
-        { key: "/getAllRepliedDoc", label: <Link to="/getAllRepliedDoc">Tất cả văn bản trả lời</Link> },
+        { key: "/getAllRepliedDoc", label: (
+          <Link to="/getAllRepliedDoc" className="flex justify-between items-center">
+            Tất cả văn bản trả lời
+            {isAdmin() && <Badge className="mr-5" count={pendingReplyCount} overflowCount={99} size="small" offset={[5, 0]} />}
+          </Link>
+        ) },
         ...(isStaff() ? [
           { key: "/replyDoc", label: <Link to="/replyDoc">Trả lời văn bản </Link> },
         ] : []),
@@ -64,7 +71,6 @@ function Sidebar() {
       ],
     },
 
-    // Chỉ hiển thị menu "Quản lý thành viên" nếu người dùng là admin hoặc manager
     ...(isAdmin() ? [{
       key: "/MenberManager",
       icon: <AppstoreAddOutlined />,
@@ -90,7 +96,7 @@ function Sidebar() {
   ];
 
   return (
-    <div className="h-full bg-gray-800 text-white flex flex-col" style={{ width: "250px" }}>
+    <div className="h-full bg-gray-800 text-white flex flex-col" style={{ width: "300px" }}>
       <Menu
         mode="inline"
         theme="dark"
