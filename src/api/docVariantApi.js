@@ -49,3 +49,13 @@ export const getTotalsByYear = async (year) => {
         return { error: error.message };
     }
 };
+export const getDocumentsBySentBy = async (userId, page, pageSize) => {
+    try {
+      const response = await axiosInstance.get(`/documents/by-sentby/${userId}`, {
+        params: { page, limit: pageSize },
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || "Error fetching documents by sentBy");
+    }
+  };

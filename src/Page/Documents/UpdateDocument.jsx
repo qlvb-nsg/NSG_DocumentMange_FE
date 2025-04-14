@@ -98,7 +98,6 @@ const UpdateDocumentPage = () => {
         });
 
         const filesFromDoc = doc.files || [];
-        console.log("Files array from document:", filesFromDoc);
 
         const formattedFiles = filesFromDoc.map((file, index) => {
           const uid = file.fileId || `existing-${index}-${Date.now()}`;
@@ -404,23 +403,25 @@ const UpdateDocumentPage = () => {
                  </Row>
                  </Panel>
 
-                 <Panel header={<span className="font-semibold text-base md:text-lg">Người ký & Đơn vị </span>} key="2" className="bg-white rounded-md mb-4 shadow-sm">
+                 <Panel header={<span className="font-semibold text-base md:text-lg">Người ký & Người nhận </span>} key="2" className="bg-white rounded-md mb-4 shadow-sm">
                    <Row gutter={[16, 16]}>
-                     <Col xs={24} sm={12} md={8}>
-                       <Form.Item name="signer" label="Người ký" rules={[{ required: true }]}>
-                         <Select
-                           placeholder="Chọn người ký"
-                           onChange={handleSignerChange}
-                           showSearch
-                           filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
-                           disabled={docTypeWatch === 'received'} // Disable if docType is 'received'
-                         >
-                           {signers.map(signer => (
-                             <Option key={signer._id} value={signer._id}>{signer.name}</Option>
-                           ))}
-                         </Select>
-                       </Form.Item>
-                     </Col>
+            
+                     {docTypeWatch !== 'received' && (
+                       <Col xs={24} sm={12} md={8}>
+                         <Form.Item name="signer" label="Người ký" rules={[{ required: true }]}>
+                           <Select
+                             placeholder="Chọn người ký"
+                             onChange={handleSignerChange}
+                             showSearch
+                             filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
+                           >
+                             {signers.map(signer => (
+                               <Option key={signer._id} value={signer._id}>{signer.name}</Option>
+                             ))}
+                           </Select>
+                         </Form.Item>
+                       </Col>
+                     )}
                      {/* Conditionally RENDER Position and Department based on docType */}
                      {docTypeWatch !== 'received' && (
                        <>
@@ -437,7 +438,7 @@ const UpdateDocumentPage = () => {
                            <Form.Item name="position" hidden><Input /></Form.Item>
                          </Col>
                          <Col xs={24} md={8}>
-                           <Form.Item name="departments" label="Phòng ban">
+                           <Form.Item name="departments" label="Đơn vị">
                              {/* Use disabled Select to show auto-filled department */}
                              <Select
                                mode="multiple"

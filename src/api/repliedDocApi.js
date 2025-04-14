@@ -111,3 +111,93 @@ export const updateRepliedDoc = async (id, formData) => {
       throw error.response?.data || error;
     }
   };
+
+// New function to get pending count for a specific staff user
+export const getStaffPendingReplyCount = async (userId) => {
+  if (!userId) {
+    console.error("getStaffPendingReplyCount: userId is required");
+    return 0;
+  }
+  try {
+    const response = await axiosInstance.get(`/replyDoc/count/pending/${userId}`);
+    if (response.data && typeof response.data.pendingAndRejectedCount === "number") {
+      return response.data.pendingAndRejectedCount;
+    } else {
+      console.error("Error fetching staff pending count: Unexpected API response format.", response.data);
+      return 0;
+    }
+  } catch (error) {
+    console.error("Error in getStaffPendingReplyCount API call:", error);
+    return 0;
+  }
+};
+
+export const getPendingRepliesForRecipient = async (recipientId) => {
+  // Đã kiểm tra recipientId trong hàm gọi useEffect, nhưng kiểm tra lại vẫn tốt
+  if (!recipientId) { 
+    console.error("getPendingRepliesForRecipient: recipientId is required");
+    return 0; 
+  }
+  try {
+    // Đảm bảo URL đúng với cấu hình API của bạn
+    const response = await axiosInstance.get(`/replyDoc/count/pending/replied/${recipientId}`); 
+    // Kiểm tra cấu trúc response chặt chẽ hơn
+    if (response && response.data && typeof response.data.pendingCount === "number") {
+      return response.data.pendingCount;
+    } else {
+      console.error("Error fetching pending replies: Unexpected API response format.", response?.data);
+      return 0;
+    }
+  } catch (error) {
+    // Log lỗi chi tiết hơn nếu có thể (ví dụ: error.response?.data)
+    console.error("Error in getPendingRepliesForRecipient API call:", error.response?.data || error.message || error);
+    return 0; 
+  }
+};
+export const getPendingRepliesListForRecipient = async (recipientId, page = 1, limit = 10, filters = {}) => {
+  if (!recipientId) {
+    console.error("Recipient ID is required for getPendingRepliesListForRecipient");
+    return { success: false, data: [], total: 0, currentPage: 1, totalPages: 0 };
+  }
+  try {
+    const params = new URLSearchParams({
+      page: page.toString(),
+      limit: limit.toString(),
+      status: filters.status || "pending,rejected", // Mặc định lấy pending + rejected
+    });
+
+    Object.keys(filters).forEach(key => {
+      const value = filters[key];
+      if (value !== null && value !== "" && !(Array.isArray(value) && value.length === 0) && key !== "status") {
+        if ((key === "replyAtRange" || key === "processedAtRange") && Array.isArray(value)) {
+          if (value[0]) params.append(`${key}Start`, value[0]);
+          if (value[1]) params.append(`${key}End`, value[1]);
+        } else if (Array.isArray(value)) {
+          value.forEach(item => params.append(key, item));
+        } else {
+          params.append(key, value);
+        }
+      }
+    });
+
+    const response = await axiosInstance.get(`/replyDoc/list/${recipientId}`, { params });
+
+    return {
+      success: true,
+      data: response.data.data || [],
+      total: response.data.total || 0,
+      currentPage: response.data.currentPage || page,
+      totalPages: response.data.totalPages || Math.ceil((response.data.total || 0) / limit),
+    };
+  } catch (error) {
+    console.error(`Error fetching pending replies for recipient ${recipientId}:`, error.response?.data || error.message);
+    return {
+      success: false,
+      message: error.response?.data?.message || error.message || "Failed to fetch pending replies",
+      data: [],
+      total: 0,
+      currentPage: page,
+      totalPages: 0,
+    };
+  }
+};

@@ -18,6 +18,8 @@ import Dashboard from "./Page/Dashboard/Dashboard";
 import CreateDocument from "./Page/Documents/CreateDocument";
 import AllDocuments from "./Page/Documents/AllDocuments";
 import UpdateDocumentPage from "./Page/Documents/UpdateDocument";
+import SentDocumentList from "./Page/Documents/SentDocumentList.jsx";
+import ReceivedDocumentList from "./Page/Documents/ReceivedDocumentList.jsx";
 //reply
  import AllRepliedDoc from "./Page/Reply/getAllRepliedDoc";
  import Replylist from "./Page/Reply/replyDoc";
@@ -29,7 +31,7 @@ import DocVariantPage from "./Page/DocVariant/DocVariantPage"
 
 //menber
 import Members from "./Page/Members/Menber";
-import UnitInformation from "./Page/Members/UnitInformation";
+// import UnitInformation from "./Page/Members/UnitInformation";
 
 // Login
 import Login from "./Page/Authentication/Login";
@@ -91,11 +93,13 @@ function App() {
 
           <Route path="documents/create" element={<CreateDocument />} />
           <Route path="documents/all" element={<AllDocuments />} />
+          <Route path="documents/SentDocumentList" element={<SentDocumentList />} />
+          <Route path="documents/ReceivedDocumentList" element={<ReceivedDocumentList />} />
           <Route path="/documents/edit/:documentId" element={<UpdateDocumentPage />} />
 
 
           <Route path="members" element={<Members />} />
-          <Route path="UnitInformation" element={<UnitInformation />} />
+          {/* <Route path="UnitInformation" element={<UnitInformation />} /> */}
 
           <Route path="replyDoc" element={<Replylist />} />
           <Route path="getAllRepliedDoc" element={<AllRepliedDoc />} />

@@ -206,7 +206,9 @@ const DocumentList = () => {
           filtered = filtered.filter((doc) => doc.urgency === filters.urgency);
         }
         if (filters.year) {
-          filtered = filtered.filter((doc) => doc.year === filters.year);
+          filtered = filtered.filter((doc) => {
+            return doc.year !== null && doc.year !== undefined && Number(doc.year) === Number(filters.year);
+          });
         }
         if (filters.docVariant) {
           filtered = filtered.filter((doc) => doc.docVariant?._id === filters.docVariant);
@@ -335,7 +337,7 @@ const DocumentList = () => {
       const result = await getAllDepartments();
       setDepartments(result.AllDepartment || []);
     } catch (error) {
-      message.error("Lỗi khi lấy dữ liệu phòng ban");
+      message.error("Lỗi khi lấy dữ liệu Đơn vị");
       console.error("Error fetching departments:", error);
     }
   };
@@ -695,7 +697,8 @@ const DocumentList = () => {
                 </Button>
               </Popconfirm>
             )}
-            {(userRole === "staff" || filterType === "received") && !isUserRead && (
+            {/* Show "Đã xem" button only for staff and if the document is unread */}
+            {userRole === "staff" && !isUserRead && (
               <Button
                 type="default"
                 size="small"
@@ -749,7 +752,7 @@ const DocumentList = () => {
             allowClear
           />
           <Select
-            placeholder="Phòng ban liên quan"
+            placeholder=" Đơn vị liên quan"
             value={filters.departments}
             onChange={(value) => handleFilterChange("departments", value)}
             mode="multiple"
@@ -780,12 +783,12 @@ const DocumentList = () => {
             allowClear
           />
           <InputNumber
-            placeholder="Năm VB (VD: 2024)"
+            placeholder="Năm VB (VD: 2025)"
             value={filters.year}
             onChange={(value) => handleFilterChange("year", value)}
             className="w-full rounded-md"
             min={1900}
-            max={moment().year() + 5}
+            max={moment().year() + 100}
             controls={false}
             style={{ width: "100%" }}
           />
@@ -889,7 +892,7 @@ const DocumentList = () => {
                   <strong>Chức vụ:</strong> {selectedDocument.position?.positionName || selectedDocument.signer?.position?.positionName || "N/A"}
                 </p>
                 <p>
-                  <strong>Phòng ban:</strong> {selectedDocument.departments?.length > 0 ? selectedDocument.departments.map((dept) => dept.departmentName || "N/A").join(", ") : "N/A"}
+                  <strong>Đơn vị:</strong> {selectedDocument.departments?.length > 0 ? selectedDocument.departments.map((dept) => dept.departmentName || "N/A").join(", ") : "N/A"}
                 </p>
                 <p>
                   <strong>Đơn vị nhận:</strong> {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") || "N/A"}

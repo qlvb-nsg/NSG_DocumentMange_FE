@@ -393,21 +393,9 @@ const DocumentForm = () => {
                 </Row>
               </Panel>
 
-              <Panel header={<span className="font-semibold text-base md:text-lg">Người ký & Đơn vị</span>} key="2" className="bg-white rounded-md mb-4 shadow-sm">
+              <Panel header={<span className="font-semibold text-base md:text-lg">Người ký & Người nhận</span>} key="2" className="bg-white rounded-md mb-4 shadow-sm">
                 <Row gutter={[16, 16]}>
-                  {docTypeWatch === 'received' ? (
-                    <Col xs={24} sm={12} md={8}>
-                      <Form.Item label="Người ký">
-                        <Input
-                          disabled
-                          value={signers.find(s => s._id === form.getFieldValue('signer'))?.name || 'Đang tải...'}
-                          className="bg-gray-100"
-                        />
-                        {/* Hidden field to keep value in form state */}
-                        <Form.Item name="signer" hidden><Input /></Form.Item>
-                      </Form.Item>
-                    </Col>
-                  ) : (
+                  {docTypeWatch !== 'received' && (
                     <Col xs={24} sm={12} md={8}>
                       <Form.Item name="signer" label="Người ký" rules={[{ required: true, message: "Chọn người ký!" }]}>
                         <Select
@@ -433,11 +421,10 @@ const DocumentForm = () => {
                           className="bg-gray-100"
                           value={displayPositionName}
                         />
-                        {/* Hidden Form.Item to keep value in form state */}
                         <Form.Item name="position" hidden><Input /></Form.Item>
                       </Col>
                       <Col xs={24} md={8}>
-                        <Form.Item name="departments" label="Phòng ban">
+                        <Form.Item name="departments" label="Đơn vị">
                           <Select
                             mode="multiple"
                             placeholder="Tự động điền theo người ký"
