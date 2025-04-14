@@ -135,3 +135,24 @@ export const getAllDocCodes = async () => {
     throw error;
   }
 };
+
+export const getDocumentsBySentBy = async (userId, page, pageSize) => {
+  try {
+    const response = await axiosInstance.get(`/documents/by-sentby/${userId}`, {
+      params: { page, limit: pageSize },
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || "Error fetching documents by sentBy");
+  }
+};
+export const getDocumentsByAssignedTo = async (userId, page, pageSize) => {
+  try {
+    const response = await axiosInstance.get(`/documents/by-assignedto/${userId}`, {
+      params: { page, limit: pageSize },
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || "Error fetching documents by assignedTo");
+  }
+};

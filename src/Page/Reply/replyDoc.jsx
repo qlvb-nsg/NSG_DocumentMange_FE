@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse } from 'antd';
 import { UploadOutlined, InfoCircleOutlined, SaveOutlined } from '@ant-design/icons';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getAllUsers } from '../../api/auth';
-import { getAllDepartments } from '../../api/DepartmentAPI';
 import { getAllDocVariants } from '../../api/docVariantApi';
-import { getDocumentsByUserAndType } from '../../api/documentApi';
+import { getDocumentById } from '../../api/documentApi';
 import { createRepliedDoc } from '../../api/repliedDocApi';
+import { getDocumentsByUserAndType } from '../../api/documentApi';
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
 import dayjs from 'dayjs';
@@ -22,8 +22,10 @@ const ReplyDocForm = () => {
   const [docVariants, setDocVariants] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [users, setUsers] = useState([]);
-  const [departments, setDepartments] = useState([]);
+  const [isRepresentForDisabled, setIsRepresentForDisabled] = useState(false);
   const location = useLocation();
+  // eslint-disable-next-line no-unused-vars
+  const navigate = useNavigate();
 
   useEffect(() => {
     const token = Cookies.get('accessToken');
@@ -45,35 +47,51 @@ const ReplyDocForm = () => {
 
     const fetchData = async () => {
       try {
-        const [usersRes, departmentsRes, docVariantsRes, documentsRes] = await Promise.all([
+        const [usersRes, docVariantsRes, documentsRes] = await Promise.all([
           getAllUsers(),
-          getAllDepartments(),
           getAllDocVariants(),
           getDocumentsByUserAndType(userId, 'received', 1, 10),
         ]);
 
-        setUsers(usersRes.users || []);
-        setDepartments(departmentsRes?.AllDepartment || []);
+        // Filter users to only include managers
+        const fetchedUsers = usersRes.users || [];
+        const managers = fetchedUsers.filter(user => user.role === 'manager' ||  user.role === 'admin' );
+        setUsers(managers); // Set only managers
         setDocVariants(docVariantsRes || []);
         setDocuments(documentsRes.data || []);
 
         const documentId = location.state?.documentId;
         if (documentId) {
-          const selectedDoc = documentsRes.data.find(doc => doc._id === documentId);
-          if (selectedDoc) {
+          const docResponse = await getDocumentById(documentId);
+          if (docResponse && docResponse.success && docResponse.data) {
+            const selectedDoc = docResponse.data;
+            const originalSender = managers.find(u => u._id === selectedDoc.sentBy?._id);
+
             form.setFieldsValue({
               repliedDoc: selectedDoc._id,
               docVariant: selectedDoc.docVariant?._id,
-              representFor: selectedDoc.assignedToUsers.map(user => `User|${user.userId._id || user.userId}`),
               replyAt: dayjs(),
             });
+
+            if (originalSender && (originalSender.role === 'manager' || originalSender.role === 'admin')) {
+              form.setFieldsValue({
+                representFor: [`User|${originalSender._id}`]
+              });
+              setIsRepresentForDisabled(true);
+            } else {
+              form.setFieldsValue({ representFor: [] });
+            }
+          } else {
+            console.error('Original document not found or error fetching:', docResponse?.message);
+            message.error('Không thể tải thông tin văn bản gốc.');
+            form.setFieldsValue({ replyAt: dayjs(), representFor: [] });
           }
         } else {
-          form.setFieldsValue({ replyAt: dayjs() });
+          form.setFieldsValue({ replyAt: dayjs(), representFor: [] });
         }
       } catch (error) {
         console.error('Lỗi khi tải dữ liệu:', error);
-        message.error('Không thể tải dữ liệu');
+        message.error('Không thể tải dữ liệu cần thiết.');
       }
     };
     fetchData();
@@ -96,7 +114,7 @@ const ReplyDocForm = () => {
       formDataToSend.append('status', 'pending');
       formDataToSend.append('docVariant', values.docVariant);
 
-      // Chỉ gửi repliedDoc, docNum, docCode nếu có giá trị
+      // Only send repliedDoc, docNum, docCode if they have values
       if (values.repliedDoc) {
         formDataToSend.append('repliedDoc', values.repliedDoc);
         const selectedDoc = documents.find(doc => doc._id === values.repliedDoc);
@@ -120,6 +138,7 @@ const ReplyDocForm = () => {
       const response = await createRepliedDoc(formDataToSend);
 
       message.success(response.message || 'Tạo văn bản trả lời thành công', 3);
+      setIsRepresentForDisabled(false);
       form.resetFields();
       setFileList([]);
     } catch (err) {
@@ -138,7 +157,7 @@ const ReplyDocForm = () => {
       });
     } else {
       form.setFieldsValue({
-        docVariant: undefined, // Reset nếu không chọn repliedDoc
+        docVariant: undefined, // Reset if no repliedDoc is selected
       });
     }
   };
@@ -218,25 +237,24 @@ const ReplyDocForm = () => {
                 <Col xs={24}>
                   <Form.Item
                     name="representFor"
-                    label="Đơn vị/Người nhận văn bản"
-                    rules={[{ required: true, message: 'Vui lòng chọn ít nhất một đơn vị đại diện!' }]}
-                    tooltip="Chọn đơn vị hoặc cá nhân nhận văn bản trả lời"
+                    label="Đơn vị/ người nhận"
+                    rules={[{ required: true, message: 'Vui lòng chọn ít nhất một người hoặc phòng ban!' }]}
+                    tooltip={isRepresentForDisabled
+                        ? "Tự động trình ký cho người gửi gốc "
+                        : "Chọn các tài khoản Quản lý hoặc phòng ban sẽ xử lý văn bản này"
+                    }
                   >
                     <Select
                       mode="multiple"
                       showSearch
-                      placeholder="Tìm kiếm theo tên hoặc phòng ban"
+                      placeholder={isRepresentForDisabled ? "Tự động trình ký" : "Tìm kiếm theo tên quản lý"}
                       filterOption={(input, option) => option?.children?.toLowerCase().includes(input.toLowerCase())}
                       className="input-shadow"
+                      disabled={isRepresentForDisabled}
                     >
                       {users.map(user => (
-                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name}</Option>
-                      ))}
-                      {departments.map(department => (
-                        <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                          {department.departmentName}
-                        </Option>
-                      ))}
+                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name}</Option>  
+                      ))} 
                     </Select>
                   </Form.Item>
                 </Col>
