@@ -129,8 +129,17 @@ function Sidebar() {
       key: "/members",
       icon: <TeamOutlined />,
       label: <Link to="/members">Thông tin cá nhân</Link>,
-    },
-  ];
+    }, 
+    ...(isAdmin()
+    ? [
+        {
+          key: "/report",
+          icon: <AppstoreAddOutlined />,
+          label: <Link to="/report">Báo cáo</Link>,
+        },
+      ]
+    : []),
+];
 
   return (
     <div className="h-full bg-gray-800 text-white flex flex-col" style={{ width: "300px" }}>

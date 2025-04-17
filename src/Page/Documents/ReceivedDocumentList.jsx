@@ -799,11 +799,11 @@ const ReceivedDocumentList = () => {
                         .join(", ")
                     : "N/A"}
                 </p>
-                <p>
+                {/* <p>
                   <strong>Đơn vị nhận:</strong>{" "}
                   {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
                     "N/A"}
-                </p>
+                </p> */}
                 <p>
                   <strong>Người nhận:</strong>{" "}
                   {selectedDocument.assignedToUsers

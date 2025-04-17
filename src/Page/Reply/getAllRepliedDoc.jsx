@@ -400,26 +400,37 @@ const RepliedDocList = () => {
         ]
       : [
         {
-          title: "Đơn vị/Người nhận",
-          dataIndex: "representFor",
-          key: "representFor",
-          render: (representFor) => {
-            if (Array.isArray(representFor)) {
-              return representFor
-                .map((item) => getUserName(item.representForId))
-                .join(", ") || "Không có";
-            } else if (typeof representFor === "object" && representFor?.name) {
-              return representFor.name || "Không có";
-            } else {
+          title: "Đơn vị/Người nhận", // Giữ title
+          dataIndex: "intendedRecipient", // <-- SỬA Ở ĐÂY: dataIndex đúng
+          key: "intendedRecipient",      // <-- SỬA Ở ĐÂY: key tương ứng
+          render: (intendedRecipient) => { // <-- SỬA Ở ĐÂY: Tham số là intendedRecipient
+            // Kiểm tra xem có phải là mảng và không rỗng không
+            if (!Array.isArray(intendedRecipient) || intendedRecipient.length === 0) {
               return "Không có";
             }
+            // Map qua mảng người nhận để lấy tên
+            return intendedRecipient
+              .map(recipient => {
+                // Lấy ID từ object hoặc string
+                const userId = (typeof recipient === 'object' && recipient !== null) ? recipient._id : recipient;
+                return getUserName(userId); // Sử dụng hàm getUserName đã có
+              })
+              .filter(name => name && name !== 'N/A' && !name.startsWith('ID:')) // Lọc bỏ kết quả không mong muốn nếu cần
+              .join(", ") || "Không có"; // Nối tên lại
           },
-          filters: users.map((user) => ({ text: user.name, value: user._id })),
-          onFilter: (value, record) => {
-            const representForIds = Array.isArray(record.representFor)
-              ? record.representFor.map((item) => item.representForId?._id || item.representForId)
-              : [record.representFor?.representForId?._id || record.representFor?.representForId];
-            return representForIds.includes(value);
+          filters: users.map((user) => ({ text: user.name, value: user._id })), // Bộ lọc giữ nguyên
+          onFilter: (value, record) => { // <-- SỬA Ở ĐÂY: Lọc trên intendedRecipient
+            // Value là user._id được chọn từ bộ lọc
+            // Kiểm tra xem record.intendedRecipient có tồn tại và là mảng không
+            if (!Array.isArray(record.intendedRecipient)) {
+              return false;
+            }
+            // Lấy danh sách ID người nhận từ record
+            const recipientIds = record.intendedRecipient.map(recipient =>
+              (typeof recipient === 'object' && recipient !== null) ? recipient._id : recipient
+            );
+            // Kiểm tra xem ID được chọn (value) có nằm trong danh sách ID người nhận không
+            return recipientIds.includes(value);
           },
           filterSearch: true,
         },
@@ -752,17 +763,16 @@ const RepliedDocList = () => {
                 </p>
                 {selectedDoc.representFor && selectedDoc.representFor.length > 0 && (
                   <>
-                    <p className="mt-2">
-                      <strong>Đơn vị/Người nhận:</strong>
-                    </p>
-                    <ul className="list-disc pl-5 text-sm">
-                      {selectedDoc.representFor.map((item) => (
-                        <li key={item._id || item.representForId}>
-                     
-                          {getUserName(item.representForId)}
-                        </li>
-                      ))}
-                    </ul>
+                     <p className="mt-2">
+                                          <strong>Đơn vị/Người nhận:</strong>
+                                      </p>
+                                      <ul className="list-disc pl-5 text-sm">
+                                          {selectedDoc.intendedRecipient.map((recipientId) => (
+                                              <li key={recipientId}>
+                                                  {getUserName(recipientId)}
+                                              </li>
+                                          ))}
+                                      </ul>
                   </>
                 )}
               </Card>

@@ -47,6 +47,8 @@ import CreateUser from "./Page/CreateUser/Createuser";
 import UserListPage from "./Page/CreateUser/UserListPage";
 // Units
 import UnitList from './Page/Units/UnitList';
+//Report
+import Report from './Page/Report/Report.jsx'
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -112,6 +114,8 @@ function App() {
           <Route path="CreateUser" element={<CreateUser />} />
           <Route path="Listusers" element={<UserListPage />} />
           <Route path="Units" element={<UnitList />} />
+          <Route path="Report" element={<Report />} />
+
           </Route>
         </Route>
       </Routes>

@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse } from 'antd';
-import { UploadOutlined, InfoCircleOutlined, SaveOutlined } from '@ant-design/icons';
+import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Collapse } from 'antd';
+import { UploadOutlined, SaveOutlined } from '@ant-design/icons';
 import { getAllUsers } from '../../api/auth';
 import { getAllDepartments } from '../../api/DepartmentAPI';
 import { getAllDocVariants } from '../../api/docVariantApi';
-// Import getDocumentById instead of getDocumentsByUserAndType
 import { getDocumentById } from '../../api/documentApi';
 import { getRepliedDocById, updateRepliedDoc } from '../../api/repliedDocApi';
 import Cookies from 'js-cookie';
@@ -25,9 +24,7 @@ const EditRepliedDoc = () => {
   const [docVariants, setDocVariants] = useState([]);
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
-  // State to control if representFor is disabled
-  const [isRepresentForDisabled, setIsRepresentForDisabled] = useState(false);
-  // State to store original document details for display
+  const [isRecipientRequired, setIsRecipientRequired] = useState(false); // Mặc định false khi có repliedDoc
   const [originalDocDisplay, setOriginalDocDisplay] = useState({ id: null, text: 'Đang tải...' });
 
   // Lấy userId từ token
@@ -40,11 +37,11 @@ const EditRepliedDoc = () => {
       } catch (err) {
         console.error('Invalid token:', err);
         message.error('Token không hợp lệ. Vui lòng đăng nhập lại.');
-        navigate('/login'); // Navigate to login if token is invalid
+        navigate('/login');
       }
     } else {
       message.error('Không tìm thấy token. Vui lòng đăng nhập lại.');
-      navigate('/login'); // Navigate to login if no token
+      navigate('/login');
     }
   }, [navigate]);
 
@@ -53,175 +50,139 @@ const EditRepliedDoc = () => {
     if (!userId || !id) return;
 
     const fetchData = async () => {
-      setLoading(true); // Start loading indicator
+      setLoading(true);
       try {
-        // 1. Fetch the replied document being edited
+        // 1. Fetch replied document
         const repliedDocRes = await getRepliedDocById(id);
         const repliedDocData = repliedDocRes.data || repliedDocRes;
 
         if (!repliedDocData) {
-            throw new Error('Không tìm thấy văn bản trả lời.');
+          throw new Error('Không tìm thấy văn bản trả lời.');
         }
 
         const originalDocId = repliedDocData.repliedDoc?._id || repliedDocData.repliedDoc;
         let originalDocData = null;
-        let fetchedUsers = [];
-        let fetchedDepartments = [];
-        let fetchedDocVariants = [];
 
-        // 2. Fetch other necessary data (Users, Departments, Variants)
-        // 3. Fetch the original document if it exists
-        const requests = [
-            getAllUsers(),
-            getAllDepartments(),
-            getAllDocVariants(),
-            originalDocId ? getDocumentById(originalDocId) : Promise.resolve(null) // Fetch original doc only if ID exists
-        ];
+        // 2. Fetch other necessary data
+        const [usersRes, departmentsRes, docVariantsRes, originalDocResponse] = await Promise.all([
+          getAllUsers(),
+          getAllDepartments(),
+          getAllDocVariants(),
+          originalDocId ? getDocumentById(originalDocId) : Promise.resolve(null),
+        ]);
 
-        const [usersRes, departmentsRes, docVariantsRes, originalDocResponse] = await Promise.all(requests);
+        const fetchedUsers = usersRes.users || [];
+        const managers = fetchedUsers.filter(user => user.role === 'manager' || user.role === 'admin');
+        setUsers(managers);
+        setDepartments(departmentsRes?.AllDepartment || []);
+        setDocVariants(docVariantsRes || []);
 
-        fetchedUsers = usersRes.users || [];
-        fetchedDepartments = departmentsRes?.AllDepartment || [];
-        fetchedDocVariants = docVariantsRes || [];
-        setUsers(fetchedUsers);
-        setDepartments(fetchedDepartments);
-        setDocVariants(fetchedDocVariants);
-
-
+        // 3. Xử lý original document display
         if (originalDocResponse && originalDocResponse.success && originalDocResponse.data) {
-             originalDocData = originalDocResponse.data;
-             // Set display text for the disabled original document field
-             const code = originalDocData.docCode || '';
-             const num = originalDocData.docNum || '';
-             const displayText = num && code ? `${num}/${code}` : code || String(num) || `ID: ${originalDocData._id}`;
-             setOriginalDocDisplay({ id: originalDocData._id, text: displayText });
+          originalDocData = originalDocResponse.data;
+          const code = originalDocData.docCode || '';
+          const num = originalDocData.docNum || '';
+          const displayText = num && code ? `${num}/${code}` : code || String(num) || `ID: ${originalDocData._id}`;
+          setOriginalDocDisplay({ id: originalDocData._id, text: displayText });
         } else if (originalDocId) {
-             console.error('Original document not found or error fetching:', originalDocResponse?.message);
-             // Keep the ID for display if fetching failed
-             setOriginalDocDisplay({ id: originalDocId, text: `ID: ${originalDocId} (Không tải được chi tiết)` });
+          setOriginalDocDisplay({ id: originalDocId, text: `ID: ${originalDocId} (Không tải được chi tiết)` });
         } else {
-            setOriginalDocDisplay({ id: null, text: 'Không có văn bản gốc' });
+          setOriginalDocDisplay({ id: null, text: 'Không có văn bản gốc' });
         }
 
-
-        // 4. Populate form fields
+        // 4. Điền form với dữ liệu từ repliedDoc
+        const originalSender = originalDocData ? managers.find(u => u._id === originalDocData.sentBy?._id) : null;
         form.setFieldsValue({
           docVariant: repliedDocData.docVariant?._id || repliedDocData.docVariant,
-          repliedDoc: originalDocId, // Keep original document ID
+          repliedDoc: originalDocId,
           shortDescription: repliedDocData.shortDescription || '',
-          replyAt: repliedDocData.replyAt ? dayjs(repliedDocData.replyAt) : dayjs(), // Should replyAt be editable? Setting to original replyAt
+          replyAt: repliedDocData.replyAt ? dayjs(repliedDocData.replyAt) : dayjs(),
+          representFor: repliedDocData.representFor?.map(item => `${item.representForType}|${item.representForId}`) || [],
+          intendedRecipient: repliedDocData.intendedRecipient?.map(recipient => `User|${recipient._id || recipient}`) || 
+                            (originalSender ? [`User|${originalSender._id}`] : []),
         });
 
-        // 5. Logic for representFor based on ORIGINAL document sender
-        setIsRepresentForDisabled(false); // Default to enabled
-        const originalSender = originalDocData ? fetchedUsers.find(u => u._id === originalDocData.sentBy?._id) : null;
+        // 5. Xử lý trạng thái required cho intendedRecipient
+        setIsRecipientRequired(!originalDocId); // Không bắt buộc nếu có repliedDoc
 
-        if (originalSender && (originalSender.role === 'manager' || originalSender.role === 'admin')) {
-           form.setFieldsValue({
-               representFor: [`User|${originalSender._id}`]
-           });
-           setIsRepresentForDisabled(true); // Disable if original sender is manager/admin
-        } else {
-           // Populate with existing recipients if not disabled
-           form.setFieldsValue({
-                representFor: repliedDocData.representFor?.map(item => `${item.representForType}|${item.representForId}`) || [],
-           });
-        }
-
-
-        // 6. Handle existing files
+        // 6. Xử lý file hiện có
         if (repliedDocData.files && repliedDocData.files.length > 0) {
           setFileList(repliedDocData.files.map(file => ({
-            uid: file.fileId || file._id, // Use fileId or _id as unique key
+            uid: file.fileId || file._id,
             name: file.fileName,
-            status: 'done', // Mark existing files as 'done'
-            url: `https://drive.google.com/file/d/${file.fileId}/view`, // Optional: Link to view file
-            // Keep reference to original file data if needed for removal logic later
+            status: 'done',
+            url: `https://drive.google.com/file/d/${file.fileId}/view`,
             existingFile: true,
             fileId: file.fileId,
-            _id: file._id
+            _id: file._id,
           })));
-        } else {
-            setFileList([]); // Ensure fileList is empty if no files
         }
 
+        // Trigger validation để xóa lỗi nếu có
+        form.validateFields(['intendedRecipient'], { force: true });
+        
       } catch (error) {
         console.error('Lỗi khi tải dữ liệu:', error);
         message.error(`Không thể tải dữ liệu: ${error.message || 'Lỗi không xác định'}`);
-        // Optionally navigate back or show an error state
-        // navigate('/getAllRepliedDoc');
       } finally {
-          setLoading(false); // Stop loading indicator
+        setLoading(false);
       }
     };
     fetchData();
-  }, [userId, id, form, navigate]); // Add navigate to dependencies
+  }, [userId, id, form, navigate]);
 
+  // Xử lý thay đổi file upload
   const handleFileChange = ({ fileList: newFileList }) => {
-      // Filter out files marked for removal if using Upload's remove functionality
-      setFileList(newFileList);
+    setFileList(newFileList);
   };
 
-
+  // Xử lý submit form
   const handleSubmit = async (values) => {
     if (!userId) {
       message.error('Người dùng chưa xác thực. Vui lòng đăng nhập.');
       return;
     }
-     if (!values.representFor || values.representFor.length === 0) {
-      message.error('Vui lòng chọn ít nhất một người hoặc phòng ban quản lý để trình ký.');
+
+    if (!values.representFor || values.representFor.length === 0) {
+      message.error('Vui lòng chọn ít nhất một người hoặc phòng ban để trình ký.');
       return;
     }
 
     setLoading(true);
     try {
       const formDataToSend = new FormData();
-      // Append fields that are always sent
-      formDataToSend.append('replyBy', userId); // Should be current user updating
-      formDataToSend.append('status', 'pending'); // Reset status to pending on update? Or keep original? Decided: Resetting to pending.
+      formDataToSend.append('replyBy', userId);
+      formDataToSend.append('status', 'pending');
       formDataToSend.append('docVariant', values.docVariant);
       formDataToSend.append('shortDescription', values.shortDescription);
+      formDataToSend.append('replyAt', values.replyAt.toISOString());
 
-      // Append repliedDoc only if it exists
       if (values.repliedDoc) {
         formDataToSend.append('repliedDoc', values.repliedDoc);
       }
 
-      // Append formatted replyAt date (Consider if this should be updated or kept original)
-      // Using the value from the form (which was set initially and is disabled)
-      formDataToSend.append('replyAt', values.replyAt.toISOString()); // Send ISO string
-
-      // Append representFor (handle array of strings)
       const representFor = values.representFor.map(item => {
-        const [type, representId] = item.split('|'); // Use representId to avoid conflict with component id
+        const [type, representId] = item.split('|');
         return { representForId: representId, representForType: type };
       });
       formDataToSend.append('representFor', JSON.stringify(representFor));
 
-      // --- File Handling ---
+      const recipientIds = values.intendedRecipient ? values.intendedRecipient.map(item => item.split('|')[1]) : [];
+      formDataToSend.append('intendedRecipient', JSON.stringify(recipientIds));
+
       const existingFileIds = [];
-      // eslint-disable-next-line no-unused-vars
-      const newFiles = [];
-
       fileList.forEach(file => {
-          if (file.originFileObj) {
-              // This is a new file added by the user
-              formDataToSend.append('files', file.originFileObj);
-          } else if (file.existingFile && file.status !== 'removed') {
-              // This is an existing file that wasn't removed
-              existingFileIds.push(file.fileId || file._id); // Send back IDs of files to keep
-          }
+        if (file.originFileObj) {
+          formDataToSend.append('files', file.originFileObj, file.name);
+        } else if (file.existingFile && file.status !== 'removed') {
+          existingFileIds.push(file.fileId || file._id);
+        }
       });
-      // Send existing file IDs if your API supports partial updates/keeping files  
-      // If API expects only new files and replaces all, adjust this logic.
-      // Assuming API needs to know which old files to keep:
       formDataToSend.append('existingFileIds', JSON.stringify(existingFileIds));
-      // --- End File Handling ---
-
 
       const response = await updateRepliedDoc(id, formDataToSend);
       message.success(response.message || 'Cập nhật văn bản trả lời thành công', 3);
-      navigate('/getAllRepliedDoc'); // Navigate back to the list page
+      navigate('/getAllRepliedDoc');
     } catch (err) {
       console.error('Lỗi khi cập nhật repliedDoc:', err);
       message.error(err.response?.data?.message || err.message || 'Đã xảy ra lỗi khi cập nhật văn bản trả lời', 3);
@@ -230,141 +191,156 @@ const EditRepliedDoc = () => {
     }
   };
 
-  // No handleRepliedDocChange needed as it's disabled
-
   return (
-    <div className="p-8 bg-gradient-to-br from-gray-50 via-white to-gray-100 min-h-screen transition-all duration-500">
+    <div className="p-4 md:p-8 bg-gradient-to-br from-gray-50 via-white to-gray-100 min-h-screen transition-all duration-500">
       <Card
         title={
-          <Space>
-            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Cập nhật văn bản</h1>
-            <Tooltip title="Điền thông tin để chỉnh sửa văn bản trả lời (Ctrl+S để lưu)">
-              <InfoCircleOutlined className="text-gray-600 hover:text-blue-500 transition-colors duration-300" />
-            </Tooltip>
+          <Space className="w-full justify-between">
+            <h1 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight mb-0">
+              Cập nhật văn bản trình ký
+            </h1>
           </Space>
         }
         bordered={false}
-        className="shadow-xl rounded-2xl overflow-hidden transform transition-transform hover:shadow-2xl"
+        className="shadow-lg rounded-lg overflow-hidden"
       >
         <Form
           form={form}
           layout="vertical"
           onFinish={handleSubmit}
-          // initialValues={{ representFor: [], replyAt: dayjs() }} // Initial values set in useEffect
           className="form-custom"
-          onKeyDown={(e) => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); form.submit(); } }}
         >
-          <Collapse defaultActiveKey={['1']} expandIconPosition="right" ghost className="custom-collapse">
-            <Panel header={<span className="font-semibold text-lg text-gray-800">Thông tin văn bản</span>} key="1">
-              <Row gutter={[24, 16]}>
+          <Collapse defaultActiveKey={['1']} expandIconPosition="right" ghost className="custom-collapse -m-2">
+            <Panel header={<span className="font-semibold text-base md:text-lg text-gray-800">Thông tin văn bản trình ký</span>} key="1" className="p-2">
+              <Row gutter={[24, 0]}>
                 <Col xs={24} md={8}>
                   <Form.Item
                     name="docVariant"
                     label="Loại văn bản"
                     rules={[{ required: true, message: 'Vui lòng chọn loại văn bản!' }]}
                   >
-                    <Select placeholder="Chọn loại văn bản" className="input-shadow">
+                    <Select placeholder="Chọn loại văn bản" loading={loading} className="input-shadow">
                       {docVariants.map(variant => (
                         <Option key={variant._id} value={variant._id}>{variant.docVariantName}</Option>
                       ))}
                     </Select>
                   </Form.Item>
                 </Col>
+
                 <Col xs={24} md={8}>
                   <Form.Item
                     name="repliedDoc"
-                    label="Số ký hiệu" // Updated Label
+                    label="Số ký hiệu"
                     tooltip="Văn bản gốc mà văn bản này trả lời (Không thể thay đổi)"
                   >
                     <Select
-                      placeholder={originalDocDisplay.text} // Show fetched display text
+                      placeholder={originalDocDisplay.text}
                       className="input-shadow"
-                      disabled // Disable this field during edit
-                      value={originalDocDisplay.id} // Set value for display consistency
-                      allowClear={false} // Cannot clear a disabled field linked to the record
+                      disabled
+                      value={originalDocDisplay.id}
+                      allowClear={false}
                     >
-                      {/* Render a single option representing the linked document */}
                       {originalDocDisplay.id && (
                         <Option key={originalDocDisplay.id} value={originalDocDisplay.id}>
-                             {originalDocDisplay.text}
+                          {originalDocDisplay.text}
                         </Option>
                       )}
                     </Select>
                   </Form.Item>
                 </Col>
+
                 <Col xs={24} md={8}>
                   <Form.Item
                     name="replyAt"
                     label="Thời gian trình ký"
-                    rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian Trình ký!' }]}
-                    tooltip="Thời gian gửi trình ký (Không thể thay đổi)" // Clarify tooltip
+                    rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian trình ký!' }]}
                   >
                     <DatePicker
-                      // value={dayjs()} // Value is set by form.setFieldsValue
-                      showTime // Keep showTime if you want time part displayed
                       format="YYYY-MM-DD HH:mm"
+                      showTime={{ format: 'HH:mm' }}
                       style={{ width: '100%' }}
-                      disabled // Keep disabled as requested
                       className="input-shadow"
+                      placeholder="Chọn ngày giờ trình ký"
+                      disabled // Giữ disabled để không thay đổi thời gian trình ký
                     />
                   </Form.Item>
                 </Col>
+
                 <Col xs={24}>
                   <Form.Item
                     name="representFor"
-                    label="Trình ký cho Quản lý / Phòng ban" // Updated Label
-                    rules={[{ required: true, message: 'Vui lòng chọn ít nhất một người hoặc phòng ban!' }]}
-                    tooltip={isRepresentForDisabled
-                        ? "Tự động trình ký cho người gửi gốc (Manager/Admin)"
-                        : "Chọn các tài khoản Quản lý hoặc phòng ban sẽ xử lý văn bản này"
-                    }
+                    label="Đại diện cho"
+                    rules={[{ required: true, message: 'Vui lòng chọn ít nhất một đơn vị/cá nhân đại diện!' }]}
+                    tooltip="Chọn đơn vị hoặc cá nhân bạn đang đại diện để trình ký văn bản này"
                   >
                     <Select
                       mode="multiple"
                       showSearch
-                      placeholder={isRepresentForDisabled ? "Tự động trình ký" : "Tìm kiếm theo tên hoặc phòng ban"}
-                      filterOption={(input, option) => option?.children?.toLowerCase().includes(input.toLowerCase())}
+                      placeholder="Tìm và chọn đơn vị hoặc cá nhân đại diện"
+                      filterOption={(input, option) =>
+                        option.children.toLowerCase().includes(input.toLowerCase())
+                      }
                       className="input-shadow"
-                      disabled={isRepresentForDisabled} // Control disabled state
+                      loading={loading}
                     >
-                      {/* Options remain the same */}
                       {users.map(user => (
-                         <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name} ({user.role})</Option>
+                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name}</Option>
                       ))}
                       {departments.map(department => (
                         <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                          {department.departmentName} (Phòng ban)
+                          {department.departmentName}
                         </Option>
                       ))}
                     </Select>
                   </Form.Item>
                 </Col>
+
+                <Col xs={24}>
+                  <Form.Item
+                    name="intendedRecipient"
+                    label="Đơn vị/Người nhận"
+                    rules={[{ required: isRecipientRequired, message: 'Vui lòng chọn người nhận!' }]}
+                    tooltip={isRecipientRequired
+                      ? "Bắt buộc chọn người nhận vì không trả lời cho Số ký hiệu cụ thể."
+                      : "Đã chọn văn bản trả lời, mặc định gửi cho người tạo văn bản gốc."
+                    }
+                  >
+                    <Select
+                      mode="multiple"
+                      showSearch
+                      placeholder={isRecipientRequired ? "Tìm và chọn người nhận (bắt buộc)" : "Tìm và chọn người nhận bổ sung"}
+                      filterOption={(input, option) => option?.children?.toLowerCase().includes(input.toLowerCase())}
+                      className="input-shadow"
+                      loading={loading}
+                      allowClear
+                    >
+                      {users.map(user => (
+                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name}</Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </Col>
+
                 <Col xs={24}>
                   <Form.Item
                     name="shortDescription"
-                    label="Trích yếu (Tóm tắt nội dung trình ký)" // Updated Label
-                    rules={[{ required: true, message: 'Vui lòng nhập Trích yếu (Tóm tắt nội dung trình ký)!' }]}
-                    tooltip="Tóm tắt nội dung văn bản trình kýký"
+                    label="Trích yếu"
+                    rules={[{ required: true, message: 'Vui lòng nhập trích yếu!' }]}
+                    tooltip="Tóm tắt ngắn gọn nội dung văn bản trình ký"
                   >
-                    <Input.TextArea rows={4} placeholder="Nhập nội dung trình kýký" className="input-shadow resize-none" />
+                    <Input.TextArea rows={3} placeholder="Nhập nội dung tóm tắt..." className="input-shadow resize-y" />
                   </Form.Item>
                 </Col>
+
                 <Col xs={24}>
-                  <Form.Item name="files" label="File đính kèm" tooltip="Tải lên tệp mới hoặc giữ nguyên tệp cũ">
+                  <Form.Item name="files" label="Tệp đính kèm" tooltip="Tải lên các tệp liên quan (nếu có)">
                     <Upload
                       multiple
                       fileList={fileList}
                       onChange={handleFileChange}
-                      beforeUpload={() => false} // Prevent auto-upload
-                      // Add onRemove if needed to handle file removal from state before submit
-                      // eslint-disable-next-line no-unused-vars
-                      onRemove={(file) => {
-                          // If you need special handling for removing existing files vs new ones
-                          // You might need to update fileList state here explicitly
-                          // For simplicity, assuming AntD handles removal from list correctly for handleFileChange
-                          return true; // Allow removal
-                      }}
+                      beforeUpload={() => false}
                       className="upload-custom"
+                      listType="picture"
                     >
                       <Button
                         icon={<UploadOutlined />}
@@ -372,7 +348,7 @@ const EditRepliedDoc = () => {
                         block
                         className="input-shadow hover:bg-gray-50 transition-colors"
                       >
-                        Chọn tệp (hỗ trợ nhiều tệp)
+                        Nhấn để chọn hoặc kéo thả tệp vào đây
                       </Button>
                     </Upload>
                   </Form.Item>
@@ -381,25 +357,23 @@ const EditRepliedDoc = () => {
             </Panel>
           </Collapse>
 
-          <div className="mt-8 text-right">
-             {/* Button for saving changes */}
+          <div className="mt-6 text-right space-x-2">
+            <Button
+              onClick={() => navigate('/getAllRepliedDoc')}
+              size="large"
+              disabled={loading}
+            >
+              Hủy
+            </Button>
             <Button
               type="primary"
               htmlType="submit"
               loading={loading}
               size="large"
               icon={<SaveOutlined />}
-              className="btn-submit" // Use consistent class name if desired
+              className="btn-submit"
             >
-              {loading ? 'Đang cập nhật...' : 'Cập nhật và Trình ký lại'}
-            </Button>
-             {/* Button for cancelling */}
-            <Button
-              size="large"
-              className="ml-4"
-              onClick={() => navigate('/getAllRepliedDoc')} // Navigate back to list
-            >
-              Hủy bỏ
+              {loading ? 'Đang xử lý...' : 'Cập nhật và Trình ký'}
             </Button>
           </div>
         </Form>
