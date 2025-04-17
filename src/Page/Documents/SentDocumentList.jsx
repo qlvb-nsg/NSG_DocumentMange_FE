@@ -599,7 +599,7 @@ const SentDocumentList = () => {
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
-        Danh sách văn bản đã ban hành
+      Danh sách văn bản
       </h2>
 
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
@@ -793,11 +793,11 @@ const SentDocumentList = () => {
                         .join(", ")
                     : "N/A"}
                 </p>
-                <p>
+                {/* <p>
                   <strong>Đơn vị nhận:</strong>{" "}
                   {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
                     "N/A"}
-                </p>
+                </p> */}
                 <p>
                   <strong>Người nhận:</strong>{" "}
                   {selectedDocument.assignedToUsers

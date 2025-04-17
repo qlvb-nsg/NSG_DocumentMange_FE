@@ -237,7 +237,7 @@ const EditRepliedDoc = () => {
       <Card
         title={
           <Space>
-            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Chỉnh sửa văn bản trả lời</h1>
+            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Cập nhật văn bản</h1>
             <Tooltip title="Điền thông tin để chỉnh sửa văn bản trả lời (Ctrl+S để lưu)">
               <InfoCircleOutlined className="text-gray-600 hover:text-blue-500 transition-colors duration-300" />
             </Tooltip>
@@ -255,7 +255,7 @@ const EditRepliedDoc = () => {
           onKeyDown={(e) => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); form.submit(); } }}
         >
           <Collapse defaultActiveKey={['1']} expandIconPosition="right" ghost className="custom-collapse">
-            <Panel header={<span className="font-semibold text-lg text-gray-800">Thông tin văn bản trả lời</span>} key="1">
+            <Panel header={<span className="font-semibold text-lg text-gray-800">Thông tin văn bản</span>} key="1">
               <Row gutter={[24, 16]}>
                 <Col xs={24} md={8}>
                   <Form.Item
@@ -273,7 +273,7 @@ const EditRepliedDoc = () => {
                 <Col xs={24} md={8}>
                   <Form.Item
                     name="repliedDoc"
-                    label="Trả lời cho văn bản (Số ký hiệu)" // Updated Label
+                    label="Số ký hiệu" // Updated Label
                     tooltip="Văn bản gốc mà văn bản này trả lời (Không thể thay đổi)"
                   >
                     <Select
@@ -295,9 +295,9 @@ const EditRepliedDoc = () => {
                 <Col xs={24} md={8}>
                   <Form.Item
                     name="replyAt"
-                    label="Thời gian trả lời"
-                    rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian trả lời!' }]}
-                    tooltip="Thời gian gửi trả lời gốc (Không thể thay đổi)" // Clarify tooltip
+                    label="Thời gian trình ký"
+                    rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian Trình ký!' }]}
+                    tooltip="Thời gian gửi trình ký (Không thể thay đổi)" // Clarify tooltip
                   >
                     <DatePicker
                       // value={dayjs()} // Value is set by form.setFieldsValue
@@ -342,15 +342,15 @@ const EditRepliedDoc = () => {
                 <Col xs={24}>
                   <Form.Item
                     name="shortDescription"
-                    label="Trích yếu (Nội dung trả lời)" // Updated Label
-                    rules={[{ required: true, message: 'Vui lòng nhập trích yếu trả lời!' }]}
-                    tooltip="Tóm tắt nội dung văn bản trả lời"
+                    label="Trích yếu (Tóm tắt nội dung trình ký)" // Updated Label
+                    rules={[{ required: true, message: 'Vui lòng nhập Trích yếu (Tóm tắt nội dung trình ký)!' }]}
+                    tooltip="Tóm tắt nội dung văn bản trình kýký"
                   >
-                    <Input.TextArea rows={4} placeholder="Nhập nội dung trả lời" className="input-shadow resize-none" />
+                    <Input.TextArea rows={4} placeholder="Nhập nội dung trình kýký" className="input-shadow resize-none" />
                   </Form.Item>
                 </Col>
                 <Col xs={24}>
-                  <Form.Item name="files" label="File đính kèm (Trả lời)" tooltip="Tải lên tệp mới hoặc giữ nguyên tệp cũ">
+                  <Form.Item name="files" label="File đính kèm" tooltip="Tải lên tệp mới hoặc giữ nguyên tệp cũ">
                     <Upload
                       multiple
                       fileList={fileList}

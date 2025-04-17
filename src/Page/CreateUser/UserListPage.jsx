@@ -159,7 +159,7 @@ const UserListPage = () => {
 
   // Cấu hình bảng
   const columns = [
-    { title: "Tên Người Dùng", dataIndex: "name", key: "name" },
+    { title: "Họ tên", dataIndex: "name", key: "name" },
     { title: "Email", dataIndex: "email", key: "email", render: (email) => email || "Chưa có" },
     { title: "Số Điện Thoại", dataIndex: "mobile", key: "mobile" },
     {
@@ -222,7 +222,7 @@ const UserListPage = () => {
         footer={null}
       >
         <Form form={form} onFinish={handleUpdate} layout="vertical">
-          <Form.Item name="name" label="Tên" rules={[{ required: true, message: "Vui lòng nhập tên!" }]}>
+          <Form.Item name="name" label="Họ tên" rules={[{ required: true, message: "Vui lòng nhập họ tên!" }]}>
             <Input />
           </Form.Item>
           <Form.Item name="email" label="Email">

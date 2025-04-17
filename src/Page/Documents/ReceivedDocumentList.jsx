@@ -467,7 +467,7 @@ const ReceivedDocumentList = () => {
       width: 300,
     },
     {
-      title: "Loại tài liệu",
+      title: "Loại văn bản",
       dataIndex: ["docVariant", "docVariantName"],
       key: "docVariant",
       render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
@@ -605,7 +605,7 @@ const ReceivedDocumentList = () => {
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
-        Danh sách văn bản được giao
+      Danh sách văn bản
       </h2>
 
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
@@ -746,7 +746,7 @@ const ReceivedDocumentList = () => {
             <Card size="small" className="border-gray-200 rounded-lg">
               <div className="flex justify-between items-center">
                 <p className="text-gray-700 mb-0">
-                  Loại tài liệu: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
+                Loại văn bản: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
                 </p>
                 <p className="text-gray-700 mb-0">
                   Độ khẩn:

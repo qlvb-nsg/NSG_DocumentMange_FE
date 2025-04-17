@@ -133,16 +133,19 @@ const DocVariantPage = () => {
       <DocVariantTable
         data={data}
         onEdit={handleEdit}
+     
         onDelete={handleDelete}
         loading={loading}
       />
-      <DocVariantModal
-        visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        onSave={handleSave}
-        editingVariant={editingVariant}
-        loading={loading}
-      />
+    <DocVariantModal
+  visible={modalVisible}
+  onClose={() => setModalVisible(false)}
+  onSave={handleSave}
+  editingVariant={editingVariant}
+  loading={loading}
+  okText={editingVariant ? "Lưu" : "Thêm"} // Đã có logic này
+  cancelText="Hủy" // Thêm cancelText
+/>
     </div>
   );
 };

@@ -85,7 +85,7 @@ const PositionPage = () => {
       key: "positionName",
     },
     {
-      title: "Số Người Dùng",
+      title: "Số lượng người dùng",
       dataIndex: "userCount",
       key: "userCount",
     },

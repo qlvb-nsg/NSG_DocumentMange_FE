@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Modal, Input, Form, message } from "antd";
 
 // eslint-disable-next-line react/prop-types
-const DocVariantModal = ({ visible, onClose, onSave, editingVariant, loading }) => {
+const DocVariantModal = ({ visible, onClose, onSave, editingVariant, loading ,okText, cancelText,}) => {
     const [form] = Form.useForm();
 
     useEffect(() => {
@@ -31,6 +31,8 @@ const DocVariantModal = ({ visible, onClose, onSave, editingVariant, loading }) 
             open={visible}
             onCancel={onClose}
             onOk={handleSave}
+            okText={okText} // Sử dụng okText từ props
+      cancelText={cancelText}
             okButtonProps={{ loading }}
             cancelButtonProps={{ disabled: loading }}
         >
