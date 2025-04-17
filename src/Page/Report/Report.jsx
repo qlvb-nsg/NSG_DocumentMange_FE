@@ -23,9 +23,10 @@ const Report = () => {
 
          
         </div>
+        
       </div>
     </div>
   );
-};
-
+}; 
+   
 export default Report;
