@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Form, Input, Button, message, Select, Spin, Row, Col, Typography, Divider } from 'antd';
 import { createUser } from '../../api/auth';  
+import { useNavigate } from 'react-router-dom';
 import { getAllPositions } from '../../api/PositionAPI';
 import { getAllDepartments } from '../../api/DepartmentAPI';
 
@@ -11,6 +12,9 @@ const CreateUserPage = () => {
   const [loading, setLoading] = useState(false);
   const [positions, setPositions] = useState([]);
   const [departments, setDepartments] = useState([]);
+
+  const navigate = useNavigate();
+
   const [roles] = useState([
     { _id: 'staff', name: 'staff' },
     { _id: 'manager', name: 'Manager' }
@@ -96,7 +100,7 @@ const CreateUserPage = () => {
               </Form.Item>
 
               <Form.Item
-                label="Tên Người Dùng"
+                label="Họ tên"
                 name="name"
                 rules={[{ required: true, message: 'Vui lòng nhập tên người dùng!' }]}
               >
@@ -180,13 +184,31 @@ const CreateUserPage = () => {
                     backgroundColor: '#3498DB',
                     borderColor: '#3498DB',
                     borderRadius: '6px',
-                    padding: '12px 0',
+                    padding: '12px ',
                     fontSize: '16px',
                     fontWeight: '600'
                   }}
                 >
                   Tạo Người Dùng
                 </Button>
+                <Button
+                onClick={() => navigate(-1)}
+                size="large"
+                disabled={loading}
+                style={{
+                  marginTop: '15px',
+                  width: '100%',
+                  backgroundColor: '#ffff',
+                  borderColor: '#3498DB',
+                  borderRadius: '6px',
+                  padding: '12px 0',
+                  fontSize: '16px',
+                  fontWeight: '600'
+                }}
+              
+              >
+                Hủy
+              </Button>
               </Form.Item>
              
             </Form>

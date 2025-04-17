@@ -62,6 +62,7 @@ const RepliedDocList = () => {
     status: null,
     replyBy: null,
   });
+  const isAdmin = () => userRole === "admin" || userRole === "manager";
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -382,27 +383,55 @@ const RepliedDocList = () => {
         width: 60,
         align: "center",
       },
-      {
-        title: "Người trình ký",
-        dataIndex: "replyBy",
-        key: "replyBy",
-        render: (replyBy) => getUserName(replyBy),
-
-        filters: users.map(user => ({ text: user.name, value: user._id })), // Tạo danh sách filter từ state 'users'
-        onFilter: (value, record) => { 
-            const replyById = typeof record.replyBy === "string" ? record.replyBy : record.replyBy?._id;
-            return replyById === value; 
+      ...(isAdmin()
+      ? [
+          {
+            title: "Người trình ký",
+            dataIndex: "replyBy",
+            key: "replyBy",
+            render: (replyBy) => getUserName(replyBy),
+            filters: users.map((user) => ({ text: user.name, value: user._id })),
+            onFilter: (value, record) => {
+              const replyById = typeof record.replyBy === "string" ? record.replyBy : record.replyBy?._id;
+              return replyById === value;
+            },
+            filterSearch: true,
+          },
+        ]
+      : [
+        {
+          title: "Đơn vị/Người nhận",
+          dataIndex: "representFor",
+          key: "representFor",
+          render: (representFor) => {
+            if (Array.isArray(representFor)) {
+              return representFor
+                .map((item) => getUserName(item.representForId))
+                .join(", ") || "Không có";
+            } else if (typeof representFor === "object" && representFor?.name) {
+              return representFor.name || "Không có";
+            } else {
+              return "Không có";
+            }
+          },
+          filters: users.map((user) => ({ text: user.name, value: user._id })),
+          onFilter: (value, record) => {
+            const representForIds = Array.isArray(record.representFor)
+              ? record.representFor.map((item) => item.representForId?._id || item.representForId)
+              : [record.representFor?.representForId?._id || record.representFor?.representForId];
+            return representForIds.includes(value);
+          },
+          filterSearch: true,
         },
-        filterSearch: true, 
-        // ---------------------------------------------
-      },
+      ]
+          ),
       {
         title: "Số ký hiệu văn bản ",
         key: "docCodeAndNum",
         render: (text, record) => getDocCodeAndNum(record),
       },
       {
-        title: "Trích yếu (Trả lời)",
+        title: "Trích yếu",
         dataIndex: "shortDescription",
         key: "shortDescription",
         ellipsis: true,
@@ -453,7 +482,7 @@ const RepliedDocList = () => {
         onFilter: (value, record) => record.status === value,
       },
       {
-        title: "Tệp đính kèm (Trả lời)",
+        title: "Tệp đính kèm ",
         dataIndex: "files",
         key: "files",
         render: (files) =>
@@ -549,7 +578,7 @@ const RepliedDocList = () => {
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
       <h2 className="text-xl md:text-2xl font-bold mb-4 text-gray-800">
-        {userRole === "staff" ? "Văn bản trả lời đã gửi" : "Văn bản trả lời chờ xử lý"}
+        {userRole === "staff" ? "Danh sách văn bản" : "Danh sách văn bản"}
       </h2>
 
       <Card className="mb-4 bg-white p-4 rounded-md shadow-sm">
@@ -729,7 +758,7 @@ const RepliedDocList = () => {
                     <ul className="list-disc pl-5 text-sm">
                       {selectedDoc.representFor.map((item) => (
                         <li key={item._id || item.representForId}>
-                          {item.representForType === "User" ? "Cá nhân" : "Phòng ban"}:{" "}
+                     
                           {getUserName(item.representForId)}
                         </li>
                       ))}
@@ -761,11 +790,11 @@ const RepliedDocList = () => {
               </Card>
             </div>
 
-            <Card size="small" title="Trích yếu (Nội dung trả lời)">
+            <Card size="small" title="Trích yếu (tóm tắt nội dung trình ký)">
               <p>{selectedDoc.shortDescription || "Không có"}</p>
             </Card>
 
-            <Card size="small" title="Tệp đính kèm (Trả lời)">
+            <Card size="small" title="Tệp đính kèm">
               {selectedDoc.files && selectedDoc.files.length > 0 ? (
                 <ul className="list-disc pl-5 text-blue-600">
                   {selectedDoc.files.map((file) => (

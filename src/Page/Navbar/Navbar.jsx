@@ -5,11 +5,11 @@ import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined 
 import { Link } from "react-router-dom";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
-// Giả sử bạn có axiosInstance được cấu hình ở đâu đó
-// import axiosInstance from "../../api/axiosInstance"; 
+
+
 
 function Sidebar() {
-  // Lấy thêm userId từ context (Giả định userId có sẵn trong context)
+
   const { unreadDocCount, myPendingReplyCount, userRole, userId } = useNotificationContext(); 
   const [totalPendingReplies, setTotalPendingReplies] = useState(0);
 
@@ -18,27 +18,22 @@ function Sidebar() {
 
   useEffect(() => {
     const fetchPendingReplies = async () => {
-      // Chỉ fetch khi là admin/manager VÀ có userId
+     
       if (isAdmin() && userId) { 
         try {
-          console.log(`Workspaceing pending replies for recipient ID: ${userId}`); // Debug log
-          const count = await getPendingRepliesForRecipient(userId); // Sử dụng userId động
+          const count = await getPendingRepliesForRecipient(userId); 
           setTotalPendingReplies(count);
-          console.log(`Workspaceed count: ${count}`); // Debug log
         // eslint-disable-next-line no-unused-vars
         } catch (error) {
-          // Lỗi đã được log bên trong getPendingRepliesForRecipient
-          setTotalPendingReplies(0); // Reset về 0 nếu có lỗi
+          setTotalPendingReplies(0); 
         }
       } else {
-        // Nếu không phải admin hoặc không có userId, không cần fetch hoặc reset count
         setTotalPendingReplies(0); 
         console.log("Not an admin or no userId, skipping fetch."); // Debug log
       }
     };
 
     fetchPendingReplies();
-    // Thêm userId và userRole vào dependencies
   }, [userId, userRole]); 
 
   const menuItems = [
@@ -56,7 +51,7 @@ function Sidebar() {
           key: "/documents/ReceivedDocumentList",
           label: (
             <Link to="/documents/ReceivedDocumentList" className="flex justify-between items-center">
-              Tất cả văn bản đến
+           Văn bản đến
               <Badge className="mr-5" showZero count={unreadDocCount} overflowCount={99} size="small" offset={[5, 0]} />
             </Link>
           ),
@@ -67,7 +62,7 @@ function Sidebar() {
                 key: "/documents/SentDocumentList",
                 label: (
                   <Link to="/documents/SentDocumentList" className="flex justify-between items-center">
-                    Tất cả văn bản được ban hành
+                    Tất cả văn bản
                   </Link>
                 ),
               },
@@ -79,18 +74,17 @@ function Sidebar() {
     {
       key: "/reply",
       icon: <FileTextOutlined />,
-      label: "Trả lời văn bản",
+      label: "Văn bản trình ký",
       children: [
         {
           key: "/getAllRepliedDoc",
           label: (
             <Link to="/getAllRepliedDoc" className="flex justify-between items-center">
-              Tất cả văn bản trả lời
-              {/* === THAY ĐỔI Ở ĐÂY === */}
+              Tất cả văn bản
               {isAdmin() && (
                 <Badge
                   className="mr-5"
-                  // Sử dụng state totalPendingReplies từ API cho admin
+              
                   count={totalPendingReplies} 
                   showZero
                   overflowCount={99}
@@ -98,22 +92,21 @@ function Sidebar() {
                   offset={[5, 0]}
                 />
               )}
-              {/* === GIỮ NGUYÊN CHO STAFF === */}
+          
               {isStaff() && (
                 <Badge
                   className="mr-5"
-                  count={myPendingReplyCount} // Vẫn dùng myPendingReplyCount từ context cho staff
-                  showZero
+                  count={myPendingReplyCount} 
                   overflowCount={99}
                   size="small"
                   offset={[5, 0]}
                 />
               )}
-              {/* === ĐÃ XÓA BADGE THỨ 3 LUÔN HIỂN THỊ totalPendingReplies === */}
+            
             </Link>
           ),
         },
-        ...(isStaff() ? [{ key: "/replyDoc", label: <Link to="/replyDoc">Văn bản trả lời</Link> }] : []),
+        ...(isStaff() ? [{ key: "/replyDoc", label: <Link to="/replyDoc">Trình ký</Link> }] : []),
       ],
     },
     ...(isAdmin()

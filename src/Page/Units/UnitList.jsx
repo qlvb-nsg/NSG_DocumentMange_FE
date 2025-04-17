@@ -172,38 +172,40 @@ const UnitList = () => {
       </Spin>
 
       <Modal
-        title={editingUnit ? "Sửa Cơ quan ban hành" : "Thêm Cơ quan ban hành mới"}
-        open={isModalVisible}
-        onOk={handleModalOk}
-        onCancel={handleModalCancel}
-        confirmLoading={loading}
-        destroyOnClose // Reset form state when modal is closed
-        forceRender // Keep form instance even when closed
-      >
-        <Form form={form} layout="vertical" name="unitForm" initialValues={{ unitCode: '', unitName: '' }}>
-          <Form.Item
-            name="unitCode"
-            label="Mã Cơ quan"
-            rules={[
-                { required: true, message: "Vui lòng nhập Mã Cơ quan!" },
-                { whitespace: true, message: "Mã không được chứa khoảng trắng!"},
-                { pattern: /^[a-zA-Z0-9_.-]*$/, message: "Mã chỉ chứa chữ, số và ký tự _, ., -"}
-            ]}
-          >
-            <Input placeholder="Nhập mã (ví dụ: SNV, SGDDT)" />
-          </Form.Item>
-          <Form.Item
-            name="unitName"
-            label="Tên Cơ quan ban hành"
-            rules={[
-                { required: true, message: "Vui lòng nhập Tên Cơ quan!" },
-                { whitespace: true, message: "Tên không được chỉ chứa khoảng trắng!"}
-            ]}
-          >
-            <Input placeholder="Nhập tên (ví dụ: Sở Nội vụ, Sở Giáo dục và Đào tạo)" />
-          </Form.Item>
-        </Form>
-      </Modal>
+  title={editingUnit ? "Sửa Cơ quan ban hành" : "Thêm Cơ quan ban hành mới"}
+  open={isModalVisible}
+  onOk={handleModalOk}
+  onCancel={handleModalCancel}
+  okText={editingUnit ? "Lưu" : "Thêm"} // "Lưu" khi chỉnh sửa, "Thêm" khi thêm mới
+  cancelText="Hủy" // Đổi thành "Hủy"
+  confirmLoading={loading}
+  destroyOnClose // Reset form state when modal is closed
+  forceRender // Keep form instance even when closed
+>
+  <Form form={form} layout="vertical" name="unitForm" initialValues={{ unitCode: '', unitName: '' }}>
+    <Form.Item
+      name="unitCode"
+      label="Mã Cơ quan"
+      rules={[
+        { required: true, message: "Vui lòng nhập Mã Cơ quan!" },
+        { whitespace: true, message: "Mã không được chứa khoảng trắng!" },
+        { pattern: /^[a-zA-Z0-9_.-]*$/, message: "Mã chỉ chứa chữ, số và ký tự _, ., -" }
+      ]}
+    >
+      <Input placeholder="Nhập mã (ví dụ: SNV, SGDDT)" />
+    </Form.Item>
+    <Form.Item
+      name="unitName"
+      label="Tên Cơ quan ban hành"
+      rules={[
+        { required: true, message: "Vui lòng nhập Tên Cơ quan!" },
+        { whitespace: true, message: "Tên không được chỉ chứa khoảng trắng!" }
+      ]}
+    >
+      <Input placeholder="Nhập tên (ví dụ: Sở Nội vụ, Sở Giáo dục và Đào tạo)" />
+    </Form.Item>
+  </Form>
+</Modal>
     </div>
   );
 };

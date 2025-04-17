@@ -91,7 +91,7 @@ const DepartmentPage = () => {
             key: "departmentName",
         },
         {
-            title: "Số lượng User",
+            title: "Số lượng người dùng",
             dataIndex: "userCount",
             key: "userCount",
             render: (userCount) => userCount || 0,
@@ -132,7 +132,7 @@ const DepartmentPage = () => {
 
     const userColumns = [
         {
-            title: "Tên",
+            title: "Họ tên",
             dataIndex: "name",
             key: "name",
         },

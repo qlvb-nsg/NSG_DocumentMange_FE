@@ -167,7 +167,7 @@ const ReplyDocForm = () => {
       <Card
         title={
           <Space>
-            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Tạo văn bản trả lời</h1>
+            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">văn bản trình ký</h1>
             <Tooltip title="Điền thông tin để tạo văn bản trả lời (Ctrl+S để lưu)">
               <InfoCircleOutlined className="text-gray-600 hover:text-blue-500 transition-colors duration-300" />
             </Tooltip>
@@ -185,7 +185,7 @@ const ReplyDocForm = () => {
           onKeyDown={(e) => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); form.submit(); } }}
         >
           <Collapse defaultActiveKey={['1']} expandIconPosition="right" ghost className="custom-collapse">
-            <Panel header={<span className="font-semibold text-lg text-gray-800">Thông tin văn bản trả lời</span>} key="1">
+            <Panel header={<span className="font-semibold text-lg text-gray-800">Thông tin văn bản</span>} key="1">
               <Row gutter={[24, 16]}>
                 <Col xs={24} md={8}>
                   <Form.Item
@@ -203,7 +203,7 @@ const ReplyDocForm = () => {
                 <Col xs={24} md={8}>
                   <Form.Item
                     name="repliedDoc"
-                    label="Số ký hiệu văn bản"
+                    label="Số ký hiệu"
                   >
                     <Select
                       placeholder="Số ký hiệu văn bản (không bắt buộc)"
@@ -222,8 +222,8 @@ const ReplyDocForm = () => {
                 <Col xs={24} md={8}>
                   <Form.Item
                     name="replyAt"
-                    label="Thời gian trả lời"
-                    rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian trả lời!' }]}
+                    label="Thời gian trình ký"
+                    rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian trình ký!' }]}
                   >
                     <DatePicker
                       value={dayjs()}
@@ -261,15 +261,15 @@ const ReplyDocForm = () => {
                 <Col xs={24}>
                   <Form.Item
                     name="shortDescription"
-                    label="Trích yếu"
+                    label="Trích yếu (tóm tắt nội dung trình kỳ)"
                     rules={[{ required: true, message: 'Vui lòng nhập trích yếu!' }]}
-                    tooltip="Tóm tắt nội dung văn bản trả lời"
+                    tooltip="Tóm tắt nội dung văn bản trình ký"
                   >
                     <Input.TextArea rows={4} placeholder="Nhập trích yếu" className="input-shadow resize-none" />
                   </Form.Item>
                 </Col>
                 <Col xs={24}>
-                  <Form.Item name="files" label="File đính kèm" tooltip="Tải lên tệp liên quan (nếu có)">
+                  <Form.Item name="files" label="tệp đính kèm" tooltip="Tải lên tệp liên quan (nếu có)">
                     <Upload
                       multiple
                       fileList={fileList}
@@ -292,7 +292,14 @@ const ReplyDocForm = () => {
             </Panel>
           </Collapse>
 
-          <div className="mt-8 text-right">
+          <div className="mt-8 text-right  space-x-2">
+          <Button
+                onClick={() => navigate(-1)}
+                size="large"
+                disabled={loading}
+              >
+                Hủy
+              </Button> 
             <Button
               type="primary"
               htmlType="submit"
@@ -301,7 +308,7 @@ const ReplyDocForm = () => {
               icon={<SaveOutlined />}
               className="btn-submit"
             >
-              Lưu văn bản trả lời
+             Lưu và Trình ký
             </Button>
           </div>
         </Form>
