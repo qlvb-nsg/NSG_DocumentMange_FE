@@ -24,7 +24,8 @@ const ReplyDocForm = () => {
   const [docVariants, setDocVariants] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [users, setUsers] = useState([]);
-  const [isRecipientRequired, setIsRecipientRequired] = useState(false); // Mặc định true
+  const [isRecipientRequired, setIsRecipientRequired] = useState(false);
+  const [isRepliedDocDisabled, setIsRepliedDocDisabled] = useState(false); // Trạng thái disable
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -68,6 +69,9 @@ const ReplyDocForm = () => {
         setDocuments(documentsRes?.data || []);
 
         const documentIdFromState = location.state?.documentId;
+        // const docNumFromState = location.state?.docNum;
+        // const docCodeFromState = location.state?.docCode;
+
         if (documentIdFromState) {
           const docResponse = await getDocumentById(documentIdFromState);
           if (docResponse && docResponse.success && docResponse.data) {
@@ -79,20 +83,22 @@ const ReplyDocForm = () => {
               repliedDoc: selectedDoc._id,
               docVariant: selectedDoc.docVariant?._id,
               replyAt: dayjs(),
-              // Tự động điền intendedRecipient với sentBy (nếu có)
               intendedRecipient: originalSender ? [`User|${originalSender._id}`] : [],
             });
 
-            // Đặt isRecipientRequired thành false vì đã chọn repliedDoc
+            // Vô hiệu hóa trường repliedDoc và đặt isRecipientRequired thành false
+            setIsRepliedDocDisabled(true);
             setIsRecipientRequired(false);
           } else {
             message.error('Không thể tải thông tin văn bản gốc để trả lời.');
             form.setFieldsValue({ replyAt: dayjs(), intendedRecipient: [] });
             setIsRecipientRequired(true);
+            setIsRepliedDocDisabled(false);
           }
         } else {
           form.setFieldsValue({ replyAt: dayjs(), intendedRecipient: [] });
           setIsRecipientRequired(true);
+          setIsRepliedDocDisabled(false);
         }
 
         // Trigger validation để đảm bảo không có lỗi sau khi điền giá trị
@@ -154,7 +160,8 @@ const ReplyDocForm = () => {
       form.resetFields();
       setFileList([]);
       setIsRecipientRequired(true);
-      navigate('/received-documents'); // Chuyển hướng về danh sách văn bản
+      setIsRepliedDocDisabled(false);
+      navigate('/getAllRepliedDoc');
     } catch (err) {
       const errorMsg = err.response?.data?.message || err.message || 'Đã xảy ra lỗi khi gửi văn bản trình ký';
       message.error(errorMsg, 5);
@@ -225,7 +232,7 @@ const ReplyDocForm = () => {
                   <Form.Item
                     name="repliedDoc"
                     label="Số ký hiệu"
-                    tooltip="Chọn văn bản đến mà bạn muốn trả lời (nếu có)"
+                    tooltip="Văn bản đến mà bạn đang trả lời"
                   >
                     <Select
                       placeholder="Chọn số ký hiệu (không bắt buộc)"
@@ -234,9 +241,11 @@ const ReplyDocForm = () => {
                       allowClear
                       showSearch
                       loading={loading}
+                      disabled={isRepliedDocDisabled} // Vô hiệu hóa nếu từ ReceivedDocumentList
                       filterOption={(input, option) =>
                         option.children.toLowerCase().includes(input.toLowerCase())
                       }
+                      value={location.state?.documentId} // Đảm bảo hiển thị đúng văn bản
                     >
                       {documents.map(doc => (
                         <Option key={doc._id} value={doc._id}>
@@ -251,9 +260,11 @@ const ReplyDocForm = () => {
                   <Form.Item
                     name="replyAt"
                     label="Thời gian trình ký"
+                    
                     rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian trình ký!' }]}
                   >
                     <DatePicker
+                    disabled
                       format="YYYY-MM-DD HH:mm"
                       showTime={{ format: 'HH:mm' }}
                       style={{ width: '100%' }}
@@ -360,6 +371,7 @@ const ReplyDocForm = () => {
                 form.resetFields();
                 setFileList([]);
                 setIsRecipientRequired(true);
+                setIsRepliedDocDisabled(false);
                 navigate('/received-documents');
               }}
               size="large"

@@ -10,15 +10,11 @@ import {
   Input,
   InputNumber,
   DatePicker,
-  Select,
   Badge,
-  Pagination,
-  Space,
   Spin,
 } from "antd";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
-import dayjs from "dayjs";
 import moment from "moment";
 import {
   fetchRepliedDocsByUserId,
@@ -28,13 +24,14 @@ import {
 import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
 import { getAllDocuments } from "../../api/documentApi";
+import { getAllDepartments } from "../../api/DepartmentAPI";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
-
-const { Option } = Select;
 
 const RepliedDocList = () => {
   const { refetchNotificationCounts } = useNotificationContext();
-  const [repliedDocs, setRepliedDocs] = useState([]);
+  const [allRepliedDocs, setAllRepliedDocs] = useState([]);
+  // eslint-disable-next-line no-unused-vars
+  const [filteredDocs, setFilteredDocs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [pagination, setPagination] = useState({
     current: 1,
@@ -47,6 +44,7 @@ const RepliedDocList = () => {
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [users, setUsers] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [docVariants, setDocVariants] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [rejectionReason, setRejectionReason] = useState("");
@@ -61,9 +59,55 @@ const RepliedDocList = () => {
     originalDocVariant: null,
     status: null,
     replyBy: null,
+    representFor: [],
   });
-  const isAdmin = () => userRole === "admin" || userRole === "manager";
   const navigate = useNavigate();
+
+  const isAdmin = () => userRole === "admin" || userRole === "manager";
+
+  const fetchRepliedDocs = useCallback(async () => {
+    if (!userRole || !userId) return;
+    setLoading(true);
+    try {
+      const largePageSize = 9999;
+      let response;
+      if (isAdmin()) {
+        response = await getPendingRepliesListForRecipient(userId, 1, largePageSize);
+      } else {
+        response = await fetchRepliedDocsByUserId(userId, 1, largePageSize);
+      }
+      const docs = response.data || [];
+      setAllRepliedDocs(docs);
+      setFilteredDocs(docs);
+      setPagination((prev) => ({ ...prev, total: docs.length }));
+    } catch (error) {
+      console.error("Error fetching replied docs:", error);
+      message.error("Không thể tải danh sách văn bản!");
+      setAllRepliedDocs([]);
+      setFilteredDocs([]);
+      setPagination((prev) => ({ ...prev, total: 0 }));
+    } finally {
+      setLoading(false);
+    }
+  }, [userRole, userId]);
+
+  const fetchAdditionalData = async () => {
+    try {
+      const [usersRes, docVariantsRes, documentsRes, departmentsRes] = await Promise.all([
+        getAllUsers(),
+        getAllDocVariants(),
+        getAllDocuments(1, 1000, userId),
+        getAllDepartments(),
+      ]);
+      setUsers(usersRes.users || []);
+      setDocVariants(docVariantsRes || []);
+      setDocuments(documentsRes.data || []);
+      setDepartments(departmentsRes?.AllDepartment || []);
+    } catch (error) {
+      console.error("Error fetching additional data:", error);
+      message.error("Không thể tải dữ liệu bổ sung!");
+    }
+  };
 
   useEffect(() => {
     const token = Cookies.get("accessToken");
@@ -74,249 +118,21 @@ const RepliedDocList = () => {
         setUserId(decodedToken.userId);
       } catch (error) {
         console.error("Invalid token:", error);
-        message.error("Token không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.");
+        message.error("Token không hợp lệ. Vui lòng đăng nhập lại.");
+        // navigate("/login");
       }
     } else {
-      message.info("Vui lòng đăng nhập để xem danh sách.");
+      message.info("Vui lòng đăng nhập.");
+      // navigate("/login");
     }
   }, [navigate]);
 
-  const fetchRepliedDocs = useCallback(
-    async (page = 1, size = 10, currentFilters = filters) => {
-      if (!userRole || !userId) {
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      setPagination((prev) => ({ ...prev, current: page, pageSize: size }));
-
-      console.log("Fetching with filters:", currentFilters); // Debug filters
-
-      try {
-        let response;
-        if (userRole === "manager" || userRole === "admin") {
-          response = await getPendingRepliesListForRecipient(userId, page, size, currentFilters);
-          if (response.success) {
-            setRepliedDocs(response.data || []);
-            setPagination((prev) => ({
-              ...prev,
-              total: response.total || 0,
-            }));
-          } else {
-            message.error(response.message || "Không thể tải danh sách văn bản chờ xử lý.");
-            setRepliedDocs([]);
-            setPagination((prev) => ({ ...prev, total: 0 }));
-          }
-        } else {
-          response = await fetchRepliedDocsByUserId(userId, 1, 9999);
-          const staffDocs = response.data || [];
-          const filteredStaffDocs = applyStaffFilters(staffDocs, currentFilters);
-          setRepliedDocs(filteredStaffDocs);
-          setPagination((prev) => ({
-            ...prev,
-            total: filteredStaffDocs.length,
-            current: page,
-            pageSize: size,
-          }));
-        }
-      } catch (error) {
-        console.error("Error fetching replied docs:", error);
-        message.error(`Lỗi khi tải danh sách: ${error.message || "Lỗi không xác định"}`);
-        setRepliedDocs([]);
-        setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
-      } finally {
-        setLoading(false);
-      }
-    },
-    [userId, userRole, filters]
-  );
-
-  const applyStaffFilters = (docs, currentFilters) => {
-    let filtered = [...docs];
-    if (currentFilters.searchKeyword) {
-      const lowerCaseSearch = currentFilters.searchKeyword.toLowerCase();
-      filtered = filtered.filter((doc) => {
-        const originalDocInfo = getOriginalDocDetails(doc.repliedDoc?._id || doc.repliedDoc);
-        const originalCodeNum = originalDocInfo
-          ? `${originalDocInfo.docNum || ""}/${originalDocInfo.docCode || ""}`
-          : "";
-        return (
-          doc.shortDescription?.toLowerCase().includes(lowerCaseSearch) ||
-          originalCodeNum.toLowerCase().includes(lowerCaseSearch)
-        );
-      });
-    }
-    if (currentFilters.originalDocIdentifier) {
-      const identifier = currentFilters.originalDocIdentifier.trim();
-      const parts = identifier.split("/").map((s) => s.trim());
-      const numPart = parts[0];
-      const codePart = parts.length > 1 ? parts[1] : null;
-      filtered = filtered.filter((doc) => {
-        const originalDoc = getOriginalDocDetails(doc.repliedDoc?._id || doc.repliedDoc);
-        if (!originalDoc) return false;
-        let docNumMatch = true;
-        let docCodeMatch = true;
-        if (numPart) {
-          docNumMatch = originalDoc.docNum?.toString().startsWith(numPart);
-        } else if (identifier.startsWith("/")) {
-          docNumMatch = !originalDoc.docNum;
-        }
-        if (codePart !== null || (identifier.startsWith("/") && !numPart)) {
-          docCodeMatch = originalDoc.docCode?.toLowerCase().includes((codePart || "").toLowerCase());
-        }
-        if (identifier.includes("/")) {
-          return docNumMatch && docCodeMatch;
-        } else {
-          return docNumMatch;
-        }
-      });
-    }
-    if (currentFilters.replyShortDescription) {
-      const lowerDesc = currentFilters.replyShortDescription.toLowerCase();
-      filtered = filtered.filter((doc) => doc.shortDescription?.toLowerCase().includes(lowerDesc));
-    }
-    if (currentFilters.replyAtRange?.[0] && currentFilters.replyAtRange?.[1]) {
-      const startReply = moment(currentFilters.replyAtRange[0]).startOf("day");
-      const endReply = moment(currentFilters.replyAtRange[1]).endOf("day");
-      filtered = filtered.filter((doc) =>
-        doc.replyAt && moment(doc.replyAt).isBetween(startReply, endReply, "day", "[]")
-      );
-    }
-    if (currentFilters.processedAtRange?.[0] && currentFilters.processedAtRange?.[1]) {
-      const startProcessed = moment(currentFilters.processedAtRange[0]).startOf("day");
-      const endProcessed = moment(currentFilters.processedAtRange[1]).endOf("day");
-      filtered = filtered.filter((doc) => {
-        const processedTime =
-          doc.status === "approved" ? doc.approvalTime : doc.status === "rejected" ? doc.rejectionTime : null;
-        return processedTime && moment(processedTime).isBetween(startProcessed, endProcessed, "day", "[]");
-      });
-    }
-    if (currentFilters.originalDocYear) {
-      const filterYearNum = Number(currentFilters.originalDocYear);
-      filtered = filtered.filter((doc) => {
-        const originalDoc = getOriginalDocDetails(doc.repliedDoc?._id || doc.repliedDoc);
-        const originalDocYear = originalDoc?.year;
-        const originalDocYearNum =
-          originalDocYear !== null && originalDocYear !== undefined ? Number(originalDocYear) : undefined;
-        return originalDocYearNum === filterYearNum;
-      });
-    }
-    if (currentFilters.originalDocVariant) {
-      filtered = filtered.filter((doc) => {
-        const originalDoc = getOriginalDocDetails(doc.repliedDoc?._id || doc.repliedDoc);
-        return (
-          originalDoc?.docVariant?._id === currentFilters.originalDocVariant ||
-          originalDoc?.docVariant === currentFilters.originalDocVariant
-        );
-      });
-    }
-    if (currentFilters.status) {
-      filtered = filtered.filter((doc) => doc.status === currentFilters.status);
-    }
-    if (currentFilters.replyBy) {
-      filtered = filtered.filter((doc) => {
-        const replyById = typeof doc.replyBy === "string" ? doc.replyBy : doc.replyBy?._id;
-        return replyById === currentFilters.replyBy;
-      });
-    }
-    return filtered;
-  };
-
   useEffect(() => {
     if (userRole && userId) {
-      fetchRepliedDocs(1, pagination.pageSize, filters);
+      fetchRepliedDocs();
       fetchAdditionalData();
     }
-  }, [userRole, userId, filters, fetchRepliedDocs]); // Thêm filters vào dependencies
-
-  const fetchAdditionalData = async () => {
-    try {
-      const [usersRes, docVariantsRes, documentsRes] = await Promise.all([
-        getAllUsers(),
-        getAllDocVariants(),
-        getAllDocuments(1, 9999, userId),
-      ]);
-      setUsers(usersRes.users || []);
-      setDocVariants(docVariantsRes || []);
-      setDocuments(documentsRes.data || []);
-    } catch (error) {
-      console.error("Error fetching additional data:", error);
-      message.error("Không thể tải dữ liệu bổ sung!");
-    }
-  };
-
-  const handleApprove = async (repliedDocId) => {
-    setLoading(true);
-    try {
-      await processRepliedDoc(repliedDocId, "approve");
-      message.success("Đã phê duyệt văn bản thành công!");
-      refetchNotificationCounts();
-      fetchRepliedDocs(pagination.current, pagination.pageSize, filters);
-    } catch (error) {
-      message.error(error.message || "Lỗi khi phê duyệt tài liệu!");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleOpenRejectModal = (repliedDocId) => {
-    setSelectedDoc(repliedDocs.find((doc) => doc._id === repliedDocId));
-    setIsRejectModalVisible(true);
-  };
-
-  const handleReject = async () => {
-    if (!rejectionReason) {
-      message.error("Vui lòng nhập lý do từ chối!");
-      return;
-    }
-    setLoading(true);
-    try {
-      await processRepliedDoc(selectedDoc._id, "reject", rejectionReason);
-      message.success("Đã từ chối văn bản thành công!");
-      setRejectionReason("");
-      setIsRejectModalVisible(false);
-      refetchNotificationCounts();
-      fetchRepliedDocs(pagination.current, pagination.pageSize, filters);
-    } catch (error) {
-      message.error(error.message || "Lỗi khi từ chối tài liệu!");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleViewDetail = (record) => {
-    console.log("Selected record:", record);
-    setSelectedDoc(record);
-    setIsModalVisible(true);
-  };
-
-  const handlePageChange = (page, newPageSize) => {
-    fetchRepliedDocs(page, newPageSize || pagination.pageSize, filters);
-  };
-
-  const handleFilterChange = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const handleSearch = () => {
-    fetchRepliedDocs(1, pagination.pageSize, filters);
-  };
-
-  const handleResetFilters = () => {
-    const resetFiltersState = {
-      searchKeyword: "",
-      originalDocIdentifier: "",
-      replyShortDescription: "",
-      replyAtRange: [null, null],
-      processedAtRange: [null, null],
-      originalDocYear: null,
-      originalDocVariant: null,
-      status: null,
-      replyBy: null,
-    };
-    setFilters(resetFiltersState);
-    fetchRepliedDocs(1, pagination.pageSize, resetFiltersState);
-  };
+  }, [userRole, userId, fetchRepliedDocs]);
 
   const getUserName = useCallback(
     (user) => {
@@ -347,7 +163,13 @@ const RepliedDocList = () => {
     documents.forEach((doc) => docMap.set(doc._id, doc));
     return (originalDocId) => {
       const foundDoc = docMap.get(originalDocId);
-      return foundDoc || { docCode: "N/A", shortDescription: "Không tìm thấy", docNum: "" };
+      return foundDoc || {
+        docCode: "N/A",
+        shortDescription: "Không tìm thấy",
+        docNum: "",
+        year: null,
+        docVariant: null,
+      };
     };
   }, [documents]);
 
@@ -369,10 +191,245 @@ const RepliedDocList = () => {
   const getRepliedDocInfo = useCallback(
     (docId) => {
       const doc = getOriginalDocDetails(docId);
-      return doc.shortDescription || `văn bản ${getDocCodeAndNum({ repliedDoc: docId })}`;
+      return doc?.shortDescription || `văn bản ${getDocCodeAndNum({ repliedDoc: docId })}`;
     },
     [getOriginalDocDetails, getDocCodeAndNum]
   );
+
+  const getRepresentForNames = useCallback(
+    (representFor) => {
+      if (!representFor || !Array.isArray(representFor) || representFor.length === 0) {
+        return "Không có";
+      }
+      return representFor
+        .map((item) => {
+          const { representForId, representForType } = item;
+          if (representForType === "User") {
+            const user = users.find((u) => u._id === representForId);
+            return user ? user.name : "Không xác định";
+          } else if (representForType === "Department") {
+            const dept = departments.find((d) => d._id === representForId);
+            return dept ? dept.departmentName : "Không xác định";
+          }
+          return "Không xác định";
+        })
+        .filter((name) => name !== "Không xác định")
+        .join(", ") || "Không có";
+    },
+    [users, departments]
+  );
+
+  const filteredAndPaginatedDocs = useMemo(() => {
+    let filtered = [...allRepliedDocs];
+
+    if (filters.searchKeyword) {
+      const lowerCaseSearch = filters.searchKeyword.toLowerCase();
+      filtered = filtered.filter((doc) => {
+        const replierName = getUserName(doc.replyBy);
+        const originalDocInfo = getOriginalDocDetails(doc.repliedDoc?._id || doc.repliedDoc);
+        const originalCodeNum = originalDocInfo
+          ? `${originalDocInfo.docNum || ""}/${originalDocInfo.docCode || ""}`
+          : "";
+        return (
+          doc.shortDescription?.toLowerCase().includes(lowerCaseSearch) ||
+          replierName?.toLowerCase().includes(lowerCaseSearch) ||
+          originalCodeNum.toLowerCase().includes(lowerCaseSearch)
+        );
+      });
+    }
+
+    if (filters.originalDocIdentifier) {
+      const identifier = filters.originalDocIdentifier.trim();
+      const parts = identifier.split("/").map((s) => s.trim());
+      const numPart = parts[0];
+      const codePart = parts.length > 1 ? parts[1] : null;
+
+      filtered = filtered.filter((doc) => {
+        const originalDoc = getOriginalDocDetails(doc.repliedDoc?._id || doc.repliedDoc);
+        if (!originalDoc) return false;
+        let docNumMatch = true;
+        let docCodeMatch = true;
+
+        if (numPart) {
+          docNumMatch = originalDoc.docNum?.toString().startsWith(numPart);
+        } else if (identifier.startsWith("/")) {
+          docNumMatch = !originalDoc.docNum;
+        }
+
+        if (codePart !== null || (identifier.startsWith("/") && !numPart)) {
+          docCodeMatch = originalDoc.docCode?.toLowerCase().includes((codePart || "").toLowerCase());
+        }
+
+        if (identifier.includes("/")) {
+          return docNumMatch && docCodeMatch;
+        } else {
+          return docNumMatch;
+        }
+      });
+    }
+
+    if (filters.replyShortDescription) {
+      const lowerDesc = filters.replyShortDescription.toLowerCase();
+      filtered = filtered.filter((doc) =>
+        doc.shortDescription?.toLowerCase().includes(lowerDesc)
+      );
+    }
+
+    if (filters.replyAtRange[0] && filters.replyAtRange[1]) {
+      const startReply = moment(filters.replyAtRange[0]).startOf("day");
+      const endReply = moment(filters.replyAtRange[1]).endOf("day");
+      filtered = filtered.filter((doc) =>
+        doc.replyAt && moment(doc.replyAt).isBetween(startReply, endReply, "day", "[]")
+      );
+    }
+
+    if (filters.processedAtRange[0] && filters.processedAtRange[1]) {
+      const startProcessed = moment(filters.processedAtRange[0]).startOf("day");
+      const endProcessed = moment(filters.processedAtRange[1]).endOf("day");
+      filtered = filtered.filter((doc) => {
+        const processedTime =
+          doc.status === "approved"
+            ? doc.approvalTime
+            : doc.status === "rejected"
+            ? doc.rejectionTime
+            : null;
+        return (
+          processedTime &&
+          moment(processedTime).isBetween(startProcessed, endProcessed, "day", "[]")
+        );
+      });
+    }
+
+    if (filters.originalDocYear) {
+      const filterYearNum = Number(filters.originalDocYear);
+      filtered = filtered.filter((doc) => {
+        const originalDoc = getOriginalDocDetails(doc.repliedDoc?._id || doc.repliedDoc);
+        return Number(originalDoc?.year) === filterYearNum;
+      });
+    }
+
+    if (filters.originalDocVariant) {
+      filtered = filtered.filter((doc) => {
+        const originalDoc = getOriginalDocDetails(doc.repliedDoc?._id || doc.repliedDoc);
+        return (
+          originalDoc?.docVariant?._id === filters.originalDocVariant ||
+          originalDoc?.docVariant === filters.originalDocVariant
+        );
+      });
+    }
+
+    if (filters.status) {
+      filtered = filtered.filter((doc) => doc.status === filters.status);
+    }
+
+    if (filters.replyBy) {
+      filtered = filtered.filter((doc) => {
+        const replyById = typeof doc.replyBy === "string" ? doc.replyBy : doc.replyBy?._id;
+        return replyById === filters.replyBy;
+      });
+    }
+
+    if (filters.representFor && filters.representFor.length > 0) {
+      filtered = filtered.filter((doc) => {
+        if (!doc.representFor || !Array.isArray(doc.representFor)) return false;
+        return filters.representFor.some((filterItem) => {
+          const [type, id] = filterItem.split("|");
+          return doc.representFor.some(
+            (rep) => rep.representForType === type && rep.representForId === id
+          );
+        });
+      });
+    }
+
+    setFilteredDocs(filtered);
+    setPagination((prev) => ({ ...prev, total: filtered.length }));
+    const startIndex = (pagination.current - 1) * pagination.pageSize;
+    const endIndex = startIndex + pagination.pageSize;
+    return filtered.slice(startIndex, endIndex);
+  }, [allRepliedDocs, filters, pagination.current, pagination.pageSize, getUserName, getOriginalDocDetails]);
+
+  const handleApprove = async (repliedDocId) => {
+    setLoading(true);
+    try {
+      await processRepliedDoc(repliedDocId, "approve");
+      message.success("Đã phê duyệt văn bản thành công!");
+      refetchNotificationCounts();
+      fetchRepliedDocs();
+    } catch (error) {
+      message.error(error.message || "Lỗi khi phê duyệt tài liệu!");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenRejectModal = (repliedDocId) => {
+    setSelectedDoc(allRepliedDocs.find((doc) => doc._id === repliedDocId));
+    setIsRejectModalVisible(true);
+  };
+
+  const handleReject = async () => {
+    if (!rejectionReason) {
+      message.error("Vui lòng nhập lý do từ chối!");
+      return;
+    }
+    setLoading(true);
+    try {
+      await processRepliedDoc(selectedDoc._id, "reject", rejectionReason);
+      message.success("Đã từ chối văn bản thành công!");
+      setRejectionReason("");
+      setIsRejectModalVisible(false);
+      refetchNotificationCounts();
+      fetchRepliedDocs();
+    } catch (error) {
+      message.error(error.message || "Lỗi khi từ chối tài liệu!");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleViewDetail = (record) => {
+    setSelectedDoc(record);
+    setIsModalVisible(true);
+  };
+
+  const handleTableChange = (paginationConfig, filtersFromTable) => {
+    setPagination((prev) => ({
+      ...prev,
+      current: paginationConfig.current,
+      pageSize: paginationConfig.pageSize,
+    }));
+    setFilters((prev) => ({
+      ...prev,
+      replyBy: filtersFromTable.replyBy ? filtersFromTable.replyBy[0] : null,
+      representFor: filtersFromTable.representFor || [],
+      originalDocVariant: filtersFromTable.docVariant ? filtersFromTable.docVariant[0] : null,
+      status: filtersFromTable.status ? filtersFromTable.status[0] : null,
+    }));
+  };
+
+  const handleFilterChange = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSearch = () => {
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  };
+
+  const handleResetFilters = () => {
+    setFilters({
+      searchKeyword: "",
+      originalDocIdentifier: "",
+      replyShortDescription: "",
+      replyAtRange: [null, null],
+      processedAtRange: [null, null],
+      originalDocYear: null,
+      originalDocVariant: null,
+      status: null,
+      replyBy: null,
+      representFor: [],
+    });
+    setPagination((prev) => ({ ...prev, current: 1 }));
+  };
 
   const columns = useMemo(
     () => [
@@ -384,74 +441,92 @@ const RepliedDocList = () => {
         align: "center",
       },
       ...(isAdmin()
-      ? [
-          {
-            title: "Người trình ký",
-            dataIndex: "replyBy",
-            key: "replyBy",
-            render: (replyBy) => getUserName(replyBy),
-            filters: users.map((user) => ({ text: user.name, value: user._id })),
-            onFilter: (value, record) => {
-              const replyById = typeof record.replyBy === "string" ? record.replyBy : record.replyBy?._id;
-              return replyById === value;
+        ? [
+            {
+              title: "Người trình ký",
+              dataIndex: "replyBy",
+              key: "replyBy",
+              render: (replyBy) => getUserName(replyBy),
+              width: 150,
+              filters: users.map((user) => ({
+                text: user.name,
+                value: user._id,
+              })),
+              filterMultiple: false,
             },
-            filterSearch: true,
-          },
-        ]
-      : [
-        {
-          title: "Đơn vị/Người nhận", // Giữ title
-          dataIndex: "intendedRecipient", // <-- SỬA Ở ĐÂY: dataIndex đúng
-          key: "intendedRecipient",      // <-- SỬA Ở ĐÂY: key tương ứng
-          render: (intendedRecipient) => { // <-- SỬA Ở ĐÂY: Tham số là intendedRecipient
-            // Kiểm tra xem có phải là mảng và không rỗng không
-            if (!Array.isArray(intendedRecipient) || intendedRecipient.length === 0) {
-              return "Không có";
-            }
-            // Map qua mảng người nhận để lấy tên
-            return intendedRecipient
-              .map(recipient => {
-                // Lấy ID từ object hoặc string
-                const userId = (typeof recipient === 'object' && recipient !== null) ? recipient._id : recipient;
-                return getUserName(userId); // Sử dụng hàm getUserName đã có
-              })
-              .filter(name => name && name !== 'N/A' && !name.startsWith('ID:')) // Lọc bỏ kết quả không mong muốn nếu cần
-              .join(", ") || "Không có"; // Nối tên lại
-          },
-          filters: users.map((user) => ({ text: user.name, value: user._id })), // Bộ lọc giữ nguyên
-          onFilter: (value, record) => { // <-- SỬA Ở ĐÂY: Lọc trên intendedRecipient
-            // Value là user._id được chọn từ bộ lọc
-            // Kiểm tra xem record.intendedRecipient có tồn tại và là mảng không
-            if (!Array.isArray(record.intendedRecipient)) {
-              return false;
-            }
-            // Lấy danh sách ID người nhận từ record
-            const recipientIds = record.intendedRecipient.map(recipient =>
-              (typeof recipient === 'object' && recipient !== null) ? recipient._id : recipient
-            );
-            // Kiểm tra xem ID được chọn (value) có nằm trong danh sách ID người nhận không
-            return recipientIds.includes(value);
-          },
-          filterSearch: true,
-        },
-      ]
-          ),
+          ]
+        : [
+            {
+              title: "Đơn vị/Người nhận",
+              dataIndex: "intendedRecipient",
+              key: "intendedRecipient",
+              render: (intendedRecipient) => {
+                if (!Array.isArray(intendedRecipient) || intendedRecipient.length === 0) {
+                  return "Không có";
+                }
+                return intendedRecipient
+                  .map((recipient) => {
+                    const userId =
+                      typeof recipient === "object" && recipient !== null ? recipient._id : recipient;
+                    return getUserName(userId);
+                  })
+                  .filter((name) => name && name !== "N/A" && !name.startsWith("ID:"))
+                  .join(", ") || "Không có";
+              },
+              width: 150,
+            },
+          ]),
       {
-        title: "Số ký hiệu văn bản ",
+        title: "Đại diện cho",
+        dataIndex: "representFor",
+        key: "representFor",
+        render: (representFor) => getRepresentForNames(representFor),
+        width: 150,
+        filters: [
+          ...users.map((user) => ({
+            text: user.name,
+            value: `User|${user._id}`,
+          })),
+          ...departments.map((department) => ({
+            text: department.departmentName,
+            value: `Department|${department._id}`,
+          })),
+        ],
+        filterMultiple: true,
+      },
+      {
+        title: "Loại văn bản",
+        dataIndex: "repliedDoc",
+        key: "docVariant",
+        render: (repliedDoc) => {
+          const originalDoc = getOriginalDocDetails(repliedDoc?._id || repliedDoc);
+          return getDocVariantName(originalDoc?.docVariant);
+        },
+        width: 150,
+        filters: docVariants.map((variant) => ({
+          text: variant.docVariantName,
+          value: variant._id,
+        })),
+        filterMultiple: false,
+      },
+      {
+        title: "Số ký hiệu văn bản",
         key: "docCodeAndNum",
         render: (text, record) => getDocCodeAndNum(record),
+        width: 150,
       },
       {
         title: "Trích yếu",
         dataIndex: "shortDescription",
         key: "shortDescription",
         ellipsis: true,
+        width: 200,
       },
       {
         title: "Ngày trình ký",
         dataIndex: "replyAt",
         key: "replyAt",
-        render: (date) => (date ? dayjs(date).format("DD/MM/YYYY HH:mm") : "N/A"),
+        render: (date) => (date ? moment(date).format("DD/MM/YYYY HH:mm") : "N/A"),
         width: 150,
         align: "center",
       },
@@ -479,21 +554,21 @@ const RepliedDocList = () => {
               <Tag color={color}>{text}</Tag>
               {time && (
                 <div style={{ fontSize: "12px", color: "#666", marginTop: "4px" }}>
-                  {dayjs(time).format("DD/MM/YYYY HH:mm")}
+                  {moment(time).format("DD/MM/YYYY HH:mm")}
                 </div>
               )}
             </div>
           );
         },
         filters: [
-          { text: 'Chờ chấp nhận', value: 'pending' },
-          { text: 'Đã chấp nhận', value: 'approved' },
-          { text: 'Đã từ chối', value: 'rejected' },
+          { text: "Chờ chấp nhận", value: "pending" },
+          { text: "Đã chấp nhận", value: "approved" },
+          { text: "Đã từ chối", value: "rejected" },
         ],
-        onFilter: (value, record) => record.status === value,
+        filterMultiple: false,
       },
       {
-        title: "Tệp đính kèm ",
+        title: "Tệp đính kèm",
         dataIndex: "files",
         key: "files",
         render: (files) =>
@@ -515,6 +590,7 @@ const RepliedDocList = () => {
           ) : (
             "Không có"
           ),
+        width: 200,
       },
       {
         title: "Thao tác",
@@ -522,15 +598,21 @@ const RepliedDocList = () => {
         width: 150,
         align: "center",
         render: (text, record) => (
-          <Space direction="vertical" size="small" style={{ width: "100%" }}>
-            <Button size="small" type="primary" block onClick={() => handleViewDetail(record)}>
+          <div className="flex flex-col gap-2">
+            <Button
+              size="small"
+              type="primary"
+              block
+              onClick={() => handleViewDetail(record)}
+              className="rounded-md"
+            >
               Xem chi tiết
             </Button>
             {userRole === "staff" && record.replyBy === userId && record.status !== "approved" && (
               <Button
                 size="small"
                 block
-                className="bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-500"
+                className="bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-500 rounded-md"
                 onClick={() => navigate(`/repliedDocs/edit/${record._id}`)}
               >
                 Cập nhật lại
@@ -541,7 +623,7 @@ const RepliedDocList = () => {
                 <Button
                   size="small"
                   block
-                  className="bg-green-500 hover:bg-green-600 text-white border-green-500"
+                  className="bg-green-500 hover:bg-green-600 text-white border-green-500 rounded-md"
                   onClick={() => handleApprove(record._id)}
                   loading={loading && selectedDoc?._id === record._id}
                 >
@@ -551,13 +633,14 @@ const RepliedDocList = () => {
                   size="small"
                   danger
                   block
+                  className="rounded-md"
                   onClick={() => handleOpenRejectModal(record._id)}
                 >
                   Từ chối
                 </Button>
               </>
             )}
-          </Space>
+          </div>
         ),
       },
     ],
@@ -568,48 +651,48 @@ const RepliedDocList = () => {
       pagination.pageSize,
       loading,
       selectedDoc,
+      users,
+      departments,
+      docVariants,
       getUserName,
       getDocCodeAndNum,
       navigate,
       handleViewDetail,
       handleApprove,
       handleOpenRejectModal,
-      users,
+      getRepresentForNames,
+      getOriginalDocDetails,
+      getDocVariantName,
     ]
   );
 
-  const displayDocs = useMemo(() => {
-    if (userRole === "staff") {
-      const startIndex = (pagination.current - 1) * pagination.pageSize;
-      return repliedDocs.slice(startIndex, startIndex + pagination.pageSize);
-    }
-    return repliedDocs;
-  }, [repliedDocs, userRole, pagination.current, pagination.pageSize]);
-
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
-      <h2 className="text-xl md:text-2xl font-bold mb-4 text-gray-800">
-        {userRole === "staff" ? "Danh sách văn bản" : "Danh sách văn bản"}
+      <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
+        Danh sách văn bản trình ký
       </h2>
 
-      <Card className="mb-4 bg-white p-4 rounded-md shadow-sm">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 items-end">
+      <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 md:gap-4 items-end">
           <Input
             placeholder="Tìm từ khóa chung..."
             value={filters.searchKeyword}
             onChange={(e) => handleFilterChange("searchKeyword", e.target.value)}
+            className="w-full rounded-md"
             allowClear
           />
           <Input
-            placeholder="Số/Ký hiệu văn bản "
+            placeholder="Số/Ký hiệu (VD: 63/KH-NSG)"
             value={filters.originalDocIdentifier}
             onChange={(e) => handleFilterChange("originalDocIdentifier", e.target.value)}
+            className="w-full rounded-md"
             allowClear
           />
           <Input
             placeholder="Trích yếu trả lời"
             value={filters.replyShortDescription}
             onChange={(e) => handleFilterChange("replyShortDescription", e.target.value)}
+            className="w-full rounded-md"
             allowClear
           />
           <DatePicker.RangePicker
@@ -625,9 +708,9 @@ const RepliedDocList = () => {
                 dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null]
               )
             }
+            className="w-full rounded-md"
             format="DD/MM/YYYY"
             allowClear
-            style={{ width: "100%" }}
           />
           <DatePicker.RangePicker
             placeholder={["Ngày xử lý từ", "đến"]}
@@ -642,107 +725,64 @@ const RepliedDocList = () => {
                 dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null]
               )
             }
+            className="w-full rounded-md"
             format="DD/MM/YYYY"
             allowClear
-            style={{ width: "100%" }}
           />
           <InputNumber
-            placeholder="Năm văn bản "
+            placeholder="Năm văn bản (VD: 2025)"
             value={filters.originalDocYear}
             onChange={(value) => handleFilterChange("originalDocYear", value)}
+            className="w-full rounded-md"
             min={1900}
             max={moment().year() + 5}
             controls={false}
             style={{ width: "100%" }}
           />
-          <Select
-            placeholder="Loại văn bản "
-            value={filters.originalDocVariant}
-            onChange={(value) => handleFilterChange("originalDocVariant", value)}
-            allowClear
-            showSearch
-            filterOption={(input, option) => (option?.children ?? "").toLowerCase().includes(input.toLowerCase())}
-            style={{ width: "100%" }}
-          >
-            {docVariants.map((variant) => (
-              <Option key={variant._id} value={variant._id}>
-                {variant.docVariantName}
-              </Option>
-            ))}
-          </Select>
-          <Select
-            placeholder="Trạng thái"
-            value={filters.status}
-            onChange={(value) => handleFilterChange("status", value)}
-            allowClear
-            style={{ width: "100%" }}
-          >
-            <Option value="pending">Chờ chấp nhận</Option>
-            <Option value="approved">Đã chấp nhận</Option>
-            <Option value="rejected">Đã từ chối</Option>
-          </Select>
-          <Select
-            placeholder="Người trình ký"
-            value={filters.replyBy}
-            onChange={(value) => handleFilterChange("replyBy", value)}
-            allowClear
-            showSearch
-            filterOption={(input, option) => (option?.children ?? "").toLowerCase().includes(input.toLowerCase())}
-            style={{ width: "100%" }}
-          >
-            {users.map((user) => (
-              <Option key={user._id} value={user._id}>
-                {user.name}
-              </Option>
-            ))}
-          </Select>
-
           <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
-            <Button type="primary" onClick={handleSearch}>
+            <Button type="primary" onClick={handleSearch} className="rounded-md">
               Lọc
             </Button>
-            <Button onClick={handleResetFilters}>Đặt lại</Button>
+            <Button type="default" onClick={handleResetFilters} className="rounded-md">
+              Đặt lại
+            </Button>
           </div>
         </div>
       </Card>
 
-      <div className="bg-white p-4 rounded-md shadow-sm overflow-x-auto">
-        <Spin spinning={loading}>
-          <Table
-            columns={columns}
-            dataSource={displayDocs}
-            rowKey="_id"
-            pagination={false}
-            scroll={{ x: 1200 }}
-            bordered
-          />
-        </Spin>
-      </div>
-
-      <div className="mt-4 flex justify-center md:justify-end bg-white p-4 rounded-md shadow-sm">
-        <Pagination
-          current={pagination.current}
-          total={pagination.total}
-          pageSize={pagination.pageSize}
-          pageSizeOptions={pagination.pageSizeOptions}
-          showSizeChanger
-          showTotal={(total, range) => `Hiển thị ${range[0]}-${range[1]} của ${total} mục`}
-          onChange={handlePageChange}
-          onShowSizeChange={handlePageChange}
+      <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
+        <Table
+          columns={columns}
+          dataSource={filteredAndPaginatedDocs}
+          rowKey="_id"
+          pagination={{
+            ...pagination,
+            showSizeChanger: true,
+            showQuickJumper: true,
+            showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} văn bản`,
+          }}
+          onChange={handleTableChange}
+          scroll={{ x: "max-content" }}
+          className="shadow-md rounded-lg overflow-hidden border border-gray-200"
+          rowClassName="cursor-pointer hover:bg-gray-50 transition-colors duration-150"
+          onRow={(record) => ({
+            onClick: () => handleViewDetail(record),
+          })}
         />
-      </div>
+      </Spin>
 
       <Modal
-        title={<span className="text-xl font-semibold text-gray-800">📄 Chi tiết văn bản trình ký</span>}
+        title={<span className="text-xl md:text-2xl font-bold text-gray-800">📄 Chi tiết văn bản trình ký</span>}
         open={isModalVisible}
         onCancel={() => setIsModalVisible(false)}
         footer={null}
-        width={850}
+        width={900}
+        className="rounded-lg"
         destroyOnClose
       >
         {selectedDoc ? (
-          <div className="space-y-4 p-2">
-            <Card size="small" bordered={false} className="bg-gray-50 rounded">
+          <div className="space-y-4 p-4">
+            <Card size="small" className="border-gray-200 rounded-lg">
               <p>
                 <strong>Loại văn bản:</strong>{" "}
                 <Tag color="cyan">{getDocVariantName(selectedDoc.docVariant)}</Tag>
@@ -757,54 +797,61 @@ const RepliedDocList = () => {
             </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Card size="small" title="Thông tin trình ký">
+              <Card size="small" className="border-gray-200 rounded-lg">
+                <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thông tin trình ký</h3>
                 <p>
                   <strong>Người trình ký:</strong> {getUserName(selectedDoc.replyBy)}
                 </p>
                 {selectedDoc.representFor && selectedDoc.representFor.length > 0 && (
-                  <>
-                     <p className="mt-2">
-                                          <strong>Đơn vị/Người nhận:</strong>
-                                      </p>
-                                      <ul className="list-disc pl-5 text-sm">
-                                          {selectedDoc.intendedRecipient.map((recipientId) => (
-                                              <li key={recipientId}>
-                                                  {getUserName(recipientId)}
-                                              </li>
-                                          ))}
-                                      </ul>
-                  </>
+                  <p>
+                    <strong>Đại diện cho:</strong> {getRepresentForNames(selectedDoc.representFor)}
+                  </p>
+                )}
+                {selectedDoc.intendedRecipient && selectedDoc.intendedRecipient.length > 0 && (
+                  <p>
+                    <strong>Đơn vị/Người nhận:</strong>{" "}
+                    {selectedDoc.intendedRecipient
+                      .map((recipientId) => getUserName(recipientId))
+                      .join(", ") || "Không có"}
+                  </p>
                 )}
               </Card>
-              <Card size="small" title="Thời gian">
+              <Card size="small" className="border-gray-200 rounded-lg">
+                <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thời gian</h3>
                 <p>
                   <strong>Ngày trình ký:</strong>{" "}
-                  {selectedDoc.replyAt ? dayjs(selectedDoc.replyAt).format("DD/MM/YYYY HH:mm") : "N/A"}
+                  {selectedDoc.replyAt ? moment(selectedDoc.replyAt).format("DD/MM/YYYY HH:mm") : "N/A"}
                 </p>
                 <p>
                   <strong>Ngày tạo phiếu:</strong>{" "}
-                  {selectedDoc.createdAt ? dayjs(selectedDoc.createdAt).format("DD/MM/YYYY HH:mm") : "N/A"}
+                  {selectedDoc.createdAt
+                    ? moment(selectedDoc.createdAt).format("DD/MM/YYYY HH:mm")
+                    : "N/A"}
                 </p>
                 {selectedDoc.status === "approved" && selectedDoc.approvalTime && (
                   <p>
                     <strong>Ngày chấp nhận:</strong>{" "}
-                    {dayjs(selectedDoc.approvalTime).format("DD/MM/YYYY HH:mm")}
+                    {moment(selectedDoc.approvalTime).format("DD/MM/YYYY HH:mm")}
                   </p>
                 )}
                 {selectedDoc.status === "rejected" && selectedDoc.rejectionTime && (
                   <p>
                     <strong>Ngày từ chối:</strong>{" "}
-                    {dayjs(selectedDoc.rejectionTime).format("DD/MM/YYYY HH:mm")}
+                    {moment(selectedDoc.rejectionTime).format("DD/MM/YYYY HH:mm")}
                   </p>
                 )}
               </Card>
             </div>
 
-            <Card size="small" title="Trích yếu (tóm tắt nội dung trình ký)">
+            <Card size="small" className="border-gray-200 rounded-lg">
+              <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">
+                Trích yếu (tóm tắt nội dung trình ký)
+              </h3>
               <p>{selectedDoc.shortDescription || "Không có"}</p>
             </Card>
 
-            <Card size="small" title="Tệp đính kèm">
+            <Card size="small" className="border-gray-200 rounded-lg">
+              <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">📎 Tệp đính kèm</h3>
               {selectedDoc.files && selectedDoc.files.length > 0 ? (
                 <ul className="list-disc pl-5 text-blue-600">
                   {selectedDoc.files.map((file) => (
@@ -859,13 +906,19 @@ const RepliedDocList = () => {
                 </p>
               )}
             </Card>
+            <div className="text-right mt-4">
+              <Button onClick={() => setIsModalVisible(false)} className="rounded-md">
+                Đóng
+              </Button>
+            </div>
           </div>
         ) : (
           <p>Không có dữ liệu để hiển thị.</p>
         )}
       </Modal>
+
       <Modal
-        title="Xác nhận từ chối văn bản"
+        title={<span className="text-lg font-bold text-gray-800">Xác nhận từ chối văn bản</span>}
         open={isRejectModalVisible}
         onOk={handleReject}
         onCancel={() => setIsRejectModalVisible(false)}
@@ -873,6 +926,7 @@ const RepliedDocList = () => {
         cancelText="Hủy bỏ"
         confirmLoading={loading}
         okButtonProps={{ danger: true }}
+        className="rounded-lg"
         destroyOnClose
       >
         <p className="mb-2">Vui lòng nhập lý do từ chối văn bản:</p>

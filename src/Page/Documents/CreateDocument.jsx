@@ -275,7 +275,7 @@ const DocumentForm = () => {
         unit: null,
         docType: 'sent',
       });
-      navigate("/documents/all");
+      navigate("/documents/SentDocumentList");
     } catch (error) {
       if (error.errorFields) {
         const firstErrorField = error.errorFields[0];
@@ -341,7 +341,7 @@ const DocumentForm = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="createAt" label="Ngày văn bản" rules={[{ required: true, message: "Chọn ngày văn bản!" }]}>
+                    <Form.Item name="createAt" label="Ngày nhận văn bản" rules={[{ required: true, message: "Chọn ngày nhận văn bản!" }]}>
                       <DatePicker style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
                     </Form.Item>
                   </Col>
@@ -354,7 +354,7 @@ const DocumentForm = () => {
                     <Form.Item label="Số/Ký hiệu văn bản" required>
                       <Space.Compact style={{ width: "100%" }}>
                         <Form.Item name="docNum" noStyle rules={[{ required: true, message: "Nhập số văn bản!" }]}>
-                          <InputNumber min={1} placeholder={nextDocNum ? `Gợi ý: ${nextDocNum}` : "Đang tải..."} style={{ width: "40%" }} />
+                          <InputNumber min={1} placeholder={nextDocNum ? `Gợi ý: ${nextDocNum}` : "Số văn bản đến"} style={{ width: "40%" }} />
                         </Form.Item>
                         <Input placeholder="/" disabled style={{ width: "10%", textAlign: "center", background: '#fff', borderColor: '#d9d9d9' }} />
                         <Form.Item name="docCode" noStyle rules={[{ required: true, message: "Nhập ký hiệu!" }]}>
@@ -467,7 +467,7 @@ const DocumentForm = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
-                    <Form.Item name="assignedToUsers" label="Người nhận trực tiếp">
+                    <Form.Item name="assignedToUsers" label="Người chủ trì (cho chọn nhiều người)">
                       <Select
                         mode="multiple"
                         placeholder="Chọn người nhận (nếu có)"

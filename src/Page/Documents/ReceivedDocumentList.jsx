@@ -339,7 +339,7 @@ const ReceivedDocumentList = () => {
                   ...doc,
                   assignedToUsers: doc.assignedToUsers.map((assignment) =>
                     (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
-                      ? { ...assignment, isRead: true }
+                      ? { ...assignment, isRead: true, receivedDate: response.data?.receivedDate || new Date().toISOString() }
                       : assignment
                   ),
                 }
@@ -521,6 +521,29 @@ const ReceivedDocumentList = () => {
       width: 120,
     },
     {
+      title: "Thời gian đã xem",
+      dataIndex: "receivedDate",
+      key: "receivedDate",
+      render: (receivedDate, record) => {
+        const userAssignment = record.assignedToUsers?.find(
+          (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+        );
+        return userAssignment?.isRead && userAssignment?.receivedDate
+          ? moment(userAssignment.receivedDate).format("DD/MM/YYYY HH:mm")
+          : "N/A";
+      },
+      sorter: (a, b) => {
+        const aTime = a.assignedToUsers?.find(
+          (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+        )?.receivedDate;
+        const bTime = b.assignedToUsers?.find(
+          (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+        )?.receivedDate;
+        return aTime && bTime ? moment(aTime).unix() - moment(bTime).unix() : 0;
+      },
+      width: 150,
+    },
+    {
       title: "Tệp đính kèm",
       dataIndex: "files",
       key: "files",
@@ -605,7 +628,7 @@ const ReceivedDocumentList = () => {
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
-      Danh sách văn bản
+        Danh sách văn bản
       </h2>
 
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
@@ -746,7 +769,7 @@ const ReceivedDocumentList = () => {
             <Card size="small" className="border-gray-200 rounded-lg">
               <div className="flex justify-between items-center">
                 <p className="text-gray-700 mb-0">
-                Loại văn bản: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
+                  Loại văn bản: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
                 </p>
                 <p className="text-gray-700 mb-0">
                   Độ khẩn:
@@ -799,16 +822,30 @@ const ReceivedDocumentList = () => {
                         .join(", ")
                     : "N/A"}
                 </p>
-                {/* <p>
-                  <strong>Đơn vị nhận:</strong>{" "}
+                <p>
+                  <strong>Người chủ trì:</strong>{" "}
                   {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
                     "N/A"}
-                </p> */}
+                </p>
                 <p>
                   <strong>Người nhận:</strong>{" "}
                   {selectedDocument.assignedToUsers
                     ?.map((assign) => findExecutorName(assign.userId?._id || assign.userId))
                     .join(", ") || "N/A"}
+                </p>
+                <p>
+                  <strong>Thời gian đã xem:</strong>{" "}
+                  {selectedDocument.assignedToUsers?.find(
+                    (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+                  )?.isRead && selectedDocument.assignedToUsers?.find(
+                    (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+                  )?.receivedDate
+                    ? moment(
+                        selectedDocument.assignedToUsers.find(
+                          (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+                        ).receivedDate
+                      ).format("DD/MM/YYYY HH:mm")
+                    : "Chưa xem"}
                 </p>
               </Card>
               <Card size="small" className="border-gray-200 rounded-lg">

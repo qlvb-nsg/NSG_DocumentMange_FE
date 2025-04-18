@@ -16,7 +16,7 @@ import Dashboard from "./Page/Dashboard/Dashboard";
 
 // Documents
 import CreateDocument from "./Page/Documents/CreateDocument";
-import AllDocuments from "./Page/Documents/AllDocuments";
+// import AllDocuments from "./Page/Documents/AllDocuments";
 import UpdateDocumentPage from "./Page/Documents/UpdateDocument";
 import SentDocumentList from "./Page/Documents/SentDocumentList.jsx";
 import ReceivedDocumentList from "./Page/Documents/ReceivedDocumentList.jsx";
@@ -94,7 +94,7 @@ function App() {
           <Route path="dashboard" element={<Dashboard />} /> 
 
           <Route path="documents/create" element={<CreateDocument />} />
-          <Route path="documents/all" element={<AllDocuments />} />
+          {/* <Route path="documents/all" element={<AllDocuments />} /> */}
           <Route path="documents/SentDocumentList" element={<SentDocumentList />} />
           <Route path="documents/ReceivedDocumentList" element={<ReceivedDocumentList />} />
           <Route path="/documents/edit/:documentId" element={<UpdateDocumentPage />} />
