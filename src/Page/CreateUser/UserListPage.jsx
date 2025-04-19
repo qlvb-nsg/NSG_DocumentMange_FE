@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Select, Form, Button, Table, message, Typography, Spin, Modal, Input, Space } from "antd";
-import { getAllUsers, updateUserInfo, deleteUser } from "../../api/auth";
+import { getAllUsers, updateUserInfo, deleteUser, disableUser, restoreUser } from "../../api/auth";
 import { getAllPositions } from "../../api/PositionAPI";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { Link } from "react-router-dom";
@@ -13,8 +13,12 @@ const UserListPage = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const [isRestoreModalVisible, setIsRestoreModalVisible] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  // eslint-disable-next-line no-unused-vars
+  const [selectedRole, setSelectedRole] = useState(null);
   const [form] = Form.useForm();
+  const [restoreForm] = Form.useForm();
   const [currentUserRole, setCurrentUserRole] = useState("");
   const [positions, setPositions] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -105,6 +109,59 @@ const UserListPage = () => {
     });
   };
 
+  // Vô hiệu hóa người dùng
+  const handleBan = async (userId) => {
+    Modal.confirm({
+      title: "Bạn có chắc chắn muốn vô hiệu hóa người dùng này?",
+      okText: "Vô hiệu hóa",
+      cancelText: "Hủy",
+      okType: "danger",
+      onOk: async () => {
+        try {
+          const response = await disableUser(userId);
+          if (response.success) {
+            setUsers(users.map((user) => (user._id === userId ? { ...user, role: null } : user)));
+            message.success("Vô hiệu hóa người dùng thành công!");
+          } else {
+            message.error(response.message || "Lỗi khi vô hiệu hóa người dùng!");
+          }
+        } catch (error) {
+          message.error(error.message);
+          console.error("Lỗi khi vô hiệu hóa:", error);
+        }
+      },
+    });
+  };
+
+  // Mở modal khôi phục
+  const handleUnban = (user) => {
+    setSelectedUser(user);
+    setIsRestoreModalVisible(true);
+  };
+
+  // Khôi phục người dùng
+  const handleRestore = async (values) => {
+    if (!selectedUser) return;
+    try {
+      const response = await restoreUser(selectedUser._id, values.role);
+      if (response.success) {
+        setUsers(
+          users.map((user) =>
+            user._id === selectedUser._id ? { ...user, role: values.role } : user
+          )
+        );
+        message.success("Khôi phục người dùng thành công!");
+        setIsRestoreModalVisible(false);
+        restoreForm.resetFields();
+      } else {
+        message.error(response.message || "Lỗi khi khôi phục người dùng!");
+      }
+    } catch (error) {
+      message.error(error.message);
+      console.error("Lỗi khi khôi phục:", error);
+    }
+  };
+
   // Mở modal chỉnh sửa
   const handleEdit = (user) => {
     setSelectedUser(user);
@@ -113,9 +170,10 @@ const UserListPage = () => {
       email: user.email,
       mobile: user.mobile,
       role: user.role,
-      position: user.position?._id, // Lấy ID của position
-      department: user.department?._id, // Lấy ID của department
+      position: user.position?._id,
+      department: user.department?._id,
       description: user.description || "",
+      password: "",
     });
     setIsModalVisible(true);
   };
@@ -132,6 +190,7 @@ const UserListPage = () => {
         position: values.position,
         department: values.department,
         description: values.description,
+        password: values.password || undefined,
       };
       const response = await updateUserInfo(selectedUser._id, updatedData);
       if (response.success) {
@@ -176,7 +235,7 @@ const UserListPage = () => {
       render: (departmentName) => departmentName || "Không có",
       width: 200,
     },
-    { title: "Vai Trò", dataIndex: "role", key: "role", render: (role) => role || "Chưa có" },
+    { title: "Vai Trò", dataIndex: "role", key: "role", render: (role) => role || "Bị vô hiệu hóa" },
     {
       title: "Hành Động",
       key: "action",
@@ -186,6 +245,15 @@ const UserListPage = () => {
             <Button type="primary" onClick={() => handleEdit(record)}>
               Sửa
             </Button>
+            {record.role ? (
+              <Button type="default" danger onClick={() => handleBan(record._id)}>
+                Vô hiệu hóa tài khoản
+              </Button>
+            ) : (
+              <Button type="default" onClick={() => handleUnban(record)}>
+                Khôi phục tài khoản
+              </Button>
+            )}
             <Button type="default" danger onClick={() => handleDelete(record._id)}>
               Xóa
             </Button>
@@ -226,10 +294,22 @@ const UserListPage = () => {
             <Input />
           </Form.Item>
           <Form.Item name="email" label="Email">
-            <Input  />
+            <Input />
           </Form.Item>
           <Form.Item name="mobile" label="Số Điện Thoại">
             <Input />
+          </Form.Item>
+          <Form.Item
+            name="password"
+            label="Mật Khẩu"
+            rules={[
+              {
+                min: 6,
+                message: "Mật khẩu phải có ít nhất 6 ký tự!",
+              },
+            ]}
+          >
+            <Input.Password placeholder="Nhập mật khẩu mới (để trống nếu không thay đổi)" />
           </Form.Item>
           <Form.Item
             name="position"
@@ -274,6 +354,38 @@ const UserListPage = () => {
               Cập nhật
             </Button>
             <Button style={{ marginLeft: 8 }} onClick={() => setIsModalVisible(false)}>
+              Hủy
+            </Button>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Modal khôi phục */}
+      <Modal
+        title="Khôi phục người dùng"
+        open={isRestoreModalVisible}
+        onCancel={() => setIsRestoreModalVisible(false)}
+        footer={null}
+      >
+        <Form form={restoreForm} onFinish={handleRestore} layout="vertical">
+          <Form.Item
+            name="role"
+            label="Vai Trò"
+            rules={[{ required: true, message: "Vui lòng chọn vai trò!" }]}
+          >
+            <Select placeholder="Chọn vai trò">
+              {roles.map((role) => (
+                <Select.Option key={role._id} value={role._id}>
+                  {role.name}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item>
+            <Button type="primary" htmlType="submit">
+              Khôi phục
+            </Button>
+            <Button style={{ marginLeft: 8 }} onClick={() => setIsRestoreModalVisible(false)}>
               Hủy
             </Button>
           </Form.Item>
