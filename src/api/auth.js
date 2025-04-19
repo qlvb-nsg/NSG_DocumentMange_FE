@@ -102,3 +102,22 @@ export const deleteUser = async (userId) => {
       throw error;
   }
 };
+
+export const disableUser = async (userId) => {
+  try {
+    const response = await axiosInstance.put(`/authen/disableUser/${userId}`);
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || "Lỗi khi vô hiệu hóa người dùng");
+  }
+};
+
+// Khôi phục người dùng
+export const restoreUser = async (userId, role) => {
+  try {
+    const response = await axiosInstance.put(`/authen/restore/${userId}`, { role });
+    return response.data;
+  } catch (error) { 
+    throw new Error(error.response?.data?.message || "Lỗi khi khôi phục người dùng");
+  }
+};

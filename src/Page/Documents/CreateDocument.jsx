@@ -354,7 +354,7 @@ const DocumentForm = () => {
                     <Form.Item label="Số/Ký hiệu văn bản" required>
                       <Space.Compact style={{ width: "100%" }}>
                         <Form.Item name="docNum" noStyle rules={[{ required: true, message: "Nhập số văn bản!" }]}>
-                          <InputNumber min={1} placeholder={nextDocNum ? `Gợi ý: ${nextDocNum}` : "Số văn bản đến"} style={{ width: "40%" }} />
+                          <InputNumber disabled min={1} placeholder={nextDocNum ? `Gợi ý: ${nextDocNum}` : "Số văn bản đến"} style={{ width: "40%" }} />
                         </Form.Item>
                         <Input placeholder="/" disabled style={{ width: "10%", textAlign: "center", background: '#fff', borderColor: '#d9d9d9' }} />
                         <Form.Item name="docCode" noStyle rules={[{ required: true, message: "Nhập ký hiệu!" }]}>
