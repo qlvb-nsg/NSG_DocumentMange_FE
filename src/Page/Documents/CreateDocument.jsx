@@ -370,7 +370,7 @@ const DocumentForm = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="createAt" label="Ngày nhận văn bản" rules={[{ required: true, message: "Chọn ngày nhận văn bản!" }]}>
+                    <Form.Item name="createAt" label="Ngày văn bản" rules={[{ required: true, message: "Chọn ngày nhận văn bản!" }]}>
                       <DatePicker style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
                     </Form.Item>
                   </Col>
