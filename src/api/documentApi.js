@@ -41,8 +41,15 @@ export const getNextDocNum = async (docType, docVariantId, year) => {
     const response = await axiosInstance.get(`/documents/nextdocnum/${docType}/${docVariantId}/${year}`);
     return response.data;
 };
-
-
+export const getTotalDocNum = async (docVariantId, year) => {
+  if (!docVariantId || !year) {
+      console.error("totalDocNum requires docType, docVariantId, and year.");
+      // Optionally throw an error or return a specific error object
+      throw new Error("Missing required parameters for totalDocNum");
+  }
+  const response = await axiosInstance.get(`/documents/totalDocNum/${docVariantId}/${year}`);
+  return response.data;
+};
 
 // export const getDocumentsByType = async (docType, page = 1, limit = 10) => {
 //     const response = await axiosInstance.get(`/documents/${docType}`, {
