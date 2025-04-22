@@ -409,7 +409,7 @@ const DocumentForm = () => {
                   {docTypeWatch === 'received' && (
                     <Col xs={24} sm={12} md={8}>
                       <Form.Item name="receivedAt" label="Ngày nhận văn bản đến" rules={[{ required: true, message: "Chọn ngày nhận văn bản đến!" }]}>
-                        <DatePicker disabled style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
+                        <DatePicker  style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
                       </Form.Item>
                     </Col>
                   )}
