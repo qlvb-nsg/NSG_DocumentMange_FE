@@ -394,10 +394,11 @@ const SentDocumentList = () => {
       title: "Ngày văn bản",
       dataIndex: "createdAt",
       key: "createdAt",
-      render: (createdAt) => (createdAt ? moment(createdAt).format("DD/MM/YYYY") : "N/A"),
+      render: (createdAt) => createdAt ? moment(createdAt).format("DD/MM/YYYY") : "N/A",
       sorter: (a, b) => moment(a.createdAt).unix() - moment(b.createdAt).unix(),
-      width: 140,
+      width: 100,
     },
+   
     {
       title: "Cơ quan ban hành",
       dataIndex: ["unit", "unitName"],
@@ -415,9 +416,6 @@ const SentDocumentList = () => {
           <p className="text-gray-700">
             Số ký hiệu:{" "}
             <span className="font-semibold text-blue-600">{record.docNum || "N/A"}/{record.docCode || "N/A"}</span>
-          </p>
-          <p className="text-gray-700">
-            Người gửi: <span className="font-semibold">{record.sentBy?.name || "Không rõ"}</span>
           </p>
           <p className="text-gray-700">
             Ngày ban hành:{" "}
@@ -441,21 +439,6 @@ const SentDocumentList = () => {
               {truncateText(record.shortDescription)}
             </span>
           </p>
-          {record.note && (
-            <p className="text-gray-700">
-              Ghi chú:
-              <span
-                className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedDocument(record);
-                  setIsNoteModalVisible(true);
-                }}
-              >
-                {truncateText(record.note)}
-              </span>
-            </p>
-          )}
           {record.principalIdea && (
             <p className="text-gray-700">
               Bút phê:
@@ -468,6 +451,24 @@ const SentDocumentList = () => {
                 }}
               >
                 {truncateText(record.principalIdea)}
+              </span>
+            </p>
+          )}
+          <p className="text-gray-700">
+            Người gửi: <span className="font-semibold">{record.sentBy?.name || "Không rõ"}</span>
+          </p>
+          {record.note && (
+            <p className="text-gray-700">
+              Ghi chú:
+              <span
+                className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedDocument(record);
+                  setIsNoteModalVisible(true);
+                }}
+              >
+                {truncateText(record.note)}
               </span>
             </p>
           )}
@@ -599,7 +600,7 @@ const SentDocumentList = () => {
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
-      Danh sách văn bản
+        Danh sách văn bản
       </h2>
 
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
@@ -793,11 +794,6 @@ const SentDocumentList = () => {
                         .join(", ")
                     : "N/A"}
                 </p>
-                {/* <p>
-                  <strong>Đơn vị nhận:</strong>{" "}
-                  {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
-                    "N/A"}
-                </p> */}
                 <p>
                   <strong>Người nhận:</strong>{" "}
                   {selectedDocument.assignedToUsers
@@ -810,10 +806,17 @@ const SentDocumentList = () => {
                 <p>
                   <strong>Số/Ký hiệu:</strong> {selectedDocument.docNum || "N/A"}/{selectedDocument.docCode || "N/A"}
                 </p>
+              
                 <p>
                   <strong>Ngày ban hành:</strong>{" "}
                   {selectedDocument.createdAt ? moment(selectedDocument.createdAt).format("DD/MM/YYYY") : "N/A"}
                 </p>
+                {selectedDocument.docType === "received" && (
+                  <p>
+                    <strong>Ngày nhận văn bản:</strong>{" "}
+                    {selectedDocument.receivedAt ? moment(selectedDocument.receivedAt).format("DD/MM/YYYY") : "N/A"}
+                  </p>
+                )}
                 <p>
                   <strong>Hạn xử lý:</strong>{" "}
                   {selectedDocument.deadlineDay

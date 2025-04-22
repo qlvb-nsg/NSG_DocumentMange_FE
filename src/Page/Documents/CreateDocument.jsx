@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Form, Input, InputNumber, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse, Tag, Spin } from "antd";
 import { UploadOutlined, InfoCircleOutlined, SaveOutlined, RedoOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import { uploadDocument, getNextDocNum } from "../../api/documentApi";
+import { uploadDocument, getNextDocNum, getTotalDocNum } from "../../api/documentApi";
 import { getAllDocVariants } from "../../api/docVariantApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { getAllUsers } from "../../api/auth";
@@ -33,6 +33,7 @@ const DocumentForm = () => {
   const [users, setUsers] = useState([]);
   const [docVariants, setDocVariants] = useState([]);
   const [nextDocNum, setNextDocNum] = useState(null);
+  const [nextDocNumReceived, setNextDocNumReceived] = useState(null);
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [fileList, setFileList] = useState([]);
@@ -77,6 +78,7 @@ const DocumentForm = () => {
 
         form.setFieldsValue({
           createAt: dayjs(),
+          receivedAt: dayjs(),
           year: dayjs().year(),
           urgency: "normal",
           numOfPages: 1,
@@ -88,6 +90,7 @@ const DocumentForm = () => {
         });
         setFileList([]);
         setNextDocNum(null);
+        setNextDocNumReceived(null);
       } catch (error) {
         console.error("Error fetching data:", error);
         message.error("Không thể tải dữ liệu cần thiết.");
@@ -98,7 +101,6 @@ const DocumentForm = () => {
     fetchData();
   }, [navigate, form]);
 
-  // Xử lý người ký cố định cho văn bản đến
   useEffect(() => {
     const fixedSignerId = import.meta.env.VITE_FIXED_RECEIVED_SIGNER_ID;
     if (!fixedSignerId) {
@@ -138,23 +140,50 @@ const DocumentForm = () => {
 
     if (!selectedDocType || !selectedVariant || !selectedYear) {
       setNextDocNum(null);
-      form.setFieldsValue({ docNum: null });
+      setNextDocNumReceived(null);
+      form.setFieldsValue({ docNum: null, docNumReceived: null });
       return;
     }
     try {
-      const response = await getNextDocNum(selectedDocType, selectedVariant, selectedYear);
-      if (response.success) {
-        setNextDocNum(response.nextDocNum);
-        form.setFieldsValue({ docNum: response.nextDocNum });
+      if (selectedDocType === 'received') {
+        const [nextDocNumRes, totalDocNumRes] = await Promise.all([
+          getNextDocNum(selectedDocType, selectedVariant, selectedYear),
+          getTotalDocNum(selectedVariant, selectedYear),
+        ]);
+
+        if (nextDocNumRes.success) {
+          setNextDocNum(nextDocNumRes.nextDocNum);
+          form.setFieldsValue({ docNum: nextDocNumRes.nextDocNum });
+        } else {
+          console.warn("Không thể lấy số tự động từ getNextDocNum:", nextDocNumRes.message);
+          setNextDocNum(null);
+          form.setFieldsValue({ docNum: null });
+        }
+
+        if (totalDocNumRes.success) {
+          setNextDocNumReceived(totalDocNumRes.totalNum);
+          form.setFieldsValue({ docNumReceived: totalDocNumRes.totalNum });
+        } else {
+          console.warn("Không thể lấy số văn bản đến từ getTotalDocNum:", totalDocNumRes.message);
+          setNextDocNumReceived(null);
+          form.setFieldsValue({ docNumReceived: null });
+        }
       } else {
-        console.warn("Không thể lấy số tự động:", response.message);
-        setNextDocNum(null);
-        form.setFieldsValue({ docNum: null });
+        const response = await getNextDocNum(selectedDocType, selectedVariant, selectedYear);
+        if (response.success) {
+          setNextDocNum(response.nextDocNum);
+          form.setFieldsValue({ docNum: response.nextDocNum });
+        } else {
+          console.warn("Không thể lấy số tự động:", response.message);
+          setNextDocNum(null);
+          form.setFieldsValue({ docNum: null });
+        }
       }
     } catch (error) {
       console.error("Lỗi khi lấy số thứ tự:", error);
       setNextDocNum(null);
-      form.setFieldsValue({ docNum: null });
+      setNextDocNumReceived(null);
+      form.setFieldsValue({ docNum: null, docNumReceived: null });
     }
   }, 500);
 
@@ -187,7 +216,6 @@ const DocumentForm = () => {
       let finalPositionId = values.position;
       let finalDepartments = values.departments;
 
-      // Determine final signer, position, departments based on docType
       if (values.docType === 'received') {
         const fixedSignerId = import.meta.env.VITE_FIXED_RECEIVED_SIGNER_ID;
         if (!fixedSignerId) throw new Error("Lỗi cấu hình: Thiếu ID người ký cố định cho văn bản đến.");
@@ -200,19 +228,16 @@ const DocumentForm = () => {
         const fixedSignerDepartmentId = fixedSignerDetails?.department?._id;
         finalDepartments = fixedSignerDepartmentId ? [fixedSignerDepartmentId] : [];
       } else {
-        // For 'sent', ensure position and departments correspond to the selected signer
         const selectedSignerDetails = signers.find(s => s._id === finalSignerId);
         if (!selectedSignerDetails) {
           throw new Error(`Người ký được chọn (ID: ${finalSignerId}) không hợp lệ hoặc không tìm thấy.`);
         }
         finalPositionId = selectedSignerDetails?.position?._id || '';
         const signerDepartmentId = selectedSignerDetails?.department?._id;
-        finalDepartments = signerDepartmentId ? [signerDepartmentId] : []; // Ensure departments match selected signer
-        // Update form state silently in case it was out of sync (e.g., due to initial load)
+        finalDepartments = signerDepartmentId ? [signerDepartmentId] : [];
         form.setFieldsValue({ position: finalPositionId, departments: finalDepartments });
       }
 
-      // Validation after determining final values
       if (!finalSignerId) {
         throw new Error("ID người ký không hợp lệ hoặc không được cung cấp.");
       }
@@ -233,6 +258,7 @@ const DocumentForm = () => {
       formData.append("year", values.year);
       formData.append("deadlineDay", values.deadlineDay ? values.deadlineDay.format("YYYY-MM-DD") : "");
       formData.append("docNum", values.docNum);
+      formData.append("docNumReceived", values.docNumReceived || "");
       formData.append("docCode", values.docCode);
       formData.append("signer", finalSignerId);
       formData.append("position", finalPositionId || "");
@@ -248,6 +274,7 @@ const DocumentForm = () => {
       formData.append("note", values.note || "");
       formData.append("urgency", values.urgency);
       formData.append("createAt", values.createAt ? values.createAt.format("YYYY-MM-DD") : "");
+      formData.append("receivedAt", values.receivedAt ? values.receivedAt.format("YYYY-MM-DD") : "");
 
       formData.append("executors", JSON.stringify(executors));
       formData.append("assignedToUsers", JSON.stringify(assignedToUsers));
@@ -264,8 +291,10 @@ const DocumentForm = () => {
       form.resetFields();
       setFileList([]);
       setNextDocNum(null);
+      setNextDocNumReceived(null);
       form.setFieldsValue({
         createAt: dayjs(),
+        receivedAt: dayjs(),
         year: dayjs().year(),
         urgency: "normal",
         numOfPages: 1,
@@ -347,14 +376,23 @@ const DocumentForm = () => {
                   </Col>
                   <Col xs={24} sm={12} md={8}>
                     <Form.Item name="deadlineDay" label="Hạn xử lý">
-                      <DatePicker style={{ width: "100%" }} placeholder="Chọn ngày (nếu có)" format="DD/MM/YYYY" />
+                      <DatePicker
+                        style={{ width: "100%" }}
+                        placeholder="Chọn ngày (nếu có)"
+                        format="DD/MM/YYYY"
+                        disabledDate={(current) => current && current < dayjs().startOf('day')} // Không cho chọn ngày quá khứ
+                      />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
                     <Form.Item label="Số/Ký hiệu văn bản" required>
                       <Space.Compact style={{ width: "100%" }}>
                         <Form.Item name="docNum" noStyle rules={[{ required: true, message: "Nhập số văn bản!" }]}>
-                          <InputNumber disabled min={1} placeholder={nextDocNum ? `Gợi ý: ${nextDocNum}` : "Số văn bản đến"} style={{ width: "40%" }} />
+                          <InputNumber
+                            min={1}
+                            placeholder={nextDocNum ? `Gợi ý: ${nextDocNum}` : "Số văn bản"}
+                            style={{ width: "40%" }}
+                          />
                         </Form.Item>
                         <Input placeholder="/" disabled style={{ width: "10%", textAlign: "center", background: '#fff', borderColor: '#d9d9d9' }} />
                         <Form.Item name="docCode" noStyle rules={[{ required: true, message: "Nhập ký hiệu!" }]}>
@@ -368,6 +406,29 @@ const DocumentForm = () => {
                       </Tooltip>
                     </Form.Item>
                   </Col>
+                  {docTypeWatch === 'received' && (
+                    <Col xs={24} sm={12} md={8}>
+                      <Form.Item name="receivedAt" label="Ngày nhận văn bản đến" rules={[{ required: true, message: "Chọn ngày nhận văn bản đến!" }]}>
+                        <DatePicker disabled style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
+                      </Form.Item>
+                    </Col>
+                  )}
+                  {docTypeWatch === 'received' && (
+                    <Col xs={24} sm={12} md={8}>
+                      <Form.Item
+                        name="docNumReceived"
+                        label="Số văn bản đến"
+                        rules={[{ required: true, message: "Số văn bản đến là bắt buộc!" }]}
+                      >
+                        <InputNumber
+                          min={1}
+                          placeholder={nextDocNumReceived ? `${nextDocNumReceived}` : "Số văn bản đến"}
+                          style={{ width: "100%" }}
+                          disabled
+                        />
+                      </Form.Item>
+                    </Col>
+                  )}
                   {docTypeWatch === 'received' && (
                     <Col xs={24}>
                       <Form.Item

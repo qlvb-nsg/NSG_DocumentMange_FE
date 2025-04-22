@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Form, Input, InputNumber, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse, Tag, Modal, Spin } from "antd";
 import { UploadOutlined, InfoCircleOutlined, SaveOutlined } from "@ant-design/icons";
 import { useParams, useNavigate } from "react-router-dom";
-import { getDocumentById, updateDocument } from "../../api/documentApi";
+import { getDocumentById, updateDocument, getTotalDocNum } from "../../api/documentApi";
 import { getAllDocVariants } from "../../api/docVariantApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { getAllUsers } from "../../api/auth";
@@ -10,6 +10,7 @@ import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import dayjs from "dayjs";
 import { getAllUnits } from "../../api/unitApi.js";
+import debounce from 'lodash/debounce';
 
 const { Option } = Select;
 const { Panel } = Collapse;
@@ -27,6 +28,7 @@ const UpdateDocumentPage = () => {
   const [docVariants, setDocVariants] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
   const [previewFile, setPreviewFile] = useState(null);
+  const [nextDocNumReceived, setNextDocNumReceived] = useState(null);
   const docTypeWatch = Form.useWatch('docType', form);
   const [displayPositionName, setDisplayPositionName] = useState('');
 
@@ -78,6 +80,7 @@ const UpdateDocumentPage = () => {
           year: doc.year,
           deadlineDay: doc.deadlineDay ? dayjs(doc.deadlineDay) : null,
           docNum: doc.docNum,
+          docNumReceived: doc.docNumReceived || null,
           docCode: doc.docCode,
           signer: doc.signer?._id,
           position: doc.signer?.position?.positionName || '',
@@ -90,6 +93,7 @@ const UpdateDocumentPage = () => {
           executors: doc.executors?.map(executor => `${executor.executorType}|${executor.executorId}`) || [],
           assignedToUsers: doc.assignedToUsers?.map(user => user.userId?._id || user.userId) || [],
           createAt: doc.createAt ? dayjs(doc.createAt) : null,
+          receivedAt: doc.receivedAt ? dayjs(doc.receivedAt) : null,
           unit: doc.unit?._id,
         });
 
@@ -170,6 +174,34 @@ const UpdateDocumentPage = () => {
     }
   }, [docTypeWatch, form, signers]);
 
+  const debouncedGetNextDocNum = debounce(async () => {
+    const selectedDocType = form.getFieldValue("docType");
+    const selectedVariant = form.getFieldValue("docVariant");
+    const selectedYear = form.getFieldValue("year");
+
+    if (selectedDocType !== 'received' || !selectedVariant || !selectedYear) {
+      setNextDocNumReceived(null);
+      return;
+    }
+
+    try {
+      const totalDocNumRes = await getTotalDocNum(selectedVariant, selectedYear);
+      if (totalDocNumRes.success) {
+        setNextDocNumReceived(totalDocNumRes.totalNum);
+      } else {
+        console.warn("Không thể lấy số văn bản đến từ getTotalDocNum:", totalDocNumRes.message);
+        setNextDocNumReceived(null);
+      }
+    } catch (error) {
+      console.error("Lỗi khi lấy số văn bản đến:", error);
+      setNextDocNumReceived(null);
+    }
+  }, 500);
+
+  useEffect(() => {
+    debouncedGetNextDocNum();
+  }, [docTypeWatch, form.getFieldValue('docVariant'), form.getFieldValue('year')]);
+
   const handleSignerChange = (signerId) => {
     if (form.getFieldValue('docType') === 'received') {
       return;
@@ -186,7 +218,6 @@ const UpdateDocumentPage = () => {
   };
 
   const handleFileChange = ({ fileList: newFileList }) => {
-    // Đảm bảo giữ thuộc tính isExisting cho file cũ
     const updatedFileList = newFileList.map(file => {
       const existingFile = fileList.find(f => f.uid === file.uid);
       if (existingFile && existingFile.isExisting) {
@@ -238,6 +269,7 @@ const UpdateDocumentPage = () => {
       formData.append('year', values.year);
       formData.append('deadlineDay', values.deadlineDay ? values.deadlineDay.format("YYYY-MM-DD") : "");
       formData.append('docNum', values.docNum);
+      formData.append('docNumReceived', values.docNumReceived || "");
       formData.append('docCode', values.docCode);
       formData.append('signer', finalSignerId);
       formData.append('position', finalPositionId || "");
@@ -248,6 +280,7 @@ const UpdateDocumentPage = () => {
       formData.append('note', values.note || '');
       formData.append('urgency', values.urgency);
       formData.append('createAt', values.createAt ? values.createAt.format("YYYY-MM-DD") : "");
+      formData.append('receivedAt', values.receivedAt ? values.receivedAt.format("YYYY-MM-DD") : "");
 
       if (values.docType === 'received' && values.unit) {
         formData.append('unit', values.unit);
@@ -274,7 +307,7 @@ const UpdateDocumentPage = () => {
           fileId: file.fileId,
           fileName: file.name,
           mimeType: file.type || '',
-          size: file.size || '', // Nếu server yêu cầu size
+          size: file.size || '',
         }));
 
       const newFiles = fileList
@@ -343,7 +376,7 @@ const UpdateDocumentPage = () => {
               <Panel header={<span className="font-semibold text-base md:text-lg">Thông tin cơ bản</span>} key="1" className="bg-white rounded-md mb-4 shadow-sm">
                 <Row gutter={[16, 16]}>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true }]}>
+                    <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true, message: "Chọn kiểu văn bản!" }]}>
                       <Select placeholder="Chọn kiểu văn bản">
                         <Option value="sent">Văn bản đi</Option>
                         <Option value="received">Văn bản đến</Option>
@@ -351,7 +384,7 @@ const UpdateDocumentPage = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="docVariant" label="Loại văn bản" rules={[{ required: true }]}>
+                    <Form.Item name="docVariant" label="Loại văn bản" rules={[{ required: true, message: "Chọn loại văn bản!" }]}>
                       <Select placeholder="Chọn loại văn bản" showSearch filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}>
                         {docVariants.map(variant => (
                           <Option key={variant._id} value={variant._id}>{variant.docVariantName}</Option>
@@ -360,18 +393,23 @@ const UpdateDocumentPage = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="year" label="Năm" rules={[{ required: true }]}>
+                    <Form.Item name="year" label="Năm" rules={[{ required: true, message: "Nhập năm!" }]}>
                       <InputNumber min={1900} max={dayjs().year() + 1} style={{ width: '100%' }} />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="createAt" label="Ngày văn bản" rules={[{ required: true }]}>
+                    <Form.Item name="createAt" label="Ngày văn bản" rules={[{ required: true, message: "Chọn ngày văn bản!" }]}>
                       <DatePicker style={{ width: '100%' }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
                     <Form.Item name="deadlineDay" label="Hạn xử lý">
-                      <DatePicker style={{ width: "100%" }} placeholder="Chọn ngày (nếu có)" format="DD/MM/YYYY" />
+                      <DatePicker
+                        style={{ width: "100%" }}
+                        placeholder="Chọn ngày (nếu có)"
+                        format="DD/MM/YYYY"
+                        disabledDate={(current) => current && current < dayjs().startOf('day')} // Không cho chọn ngày quá khứ
+                      />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
@@ -387,6 +425,29 @@ const UpdateDocumentPage = () => {
                       </Space.Compact>
                     </Form.Item>
                   </Col>
+                  {docTypeWatch === 'received' && (
+                    <Col xs={24} sm={12} md={8}>
+                      <Form.Item name="receivedAt" label="Ngày nhận văn bản đến" rules={[{ required: true, message: "Chọn ngày nhận văn bản đến!" }]}>
+                        <DatePicker disabled style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
+                      </Form.Item>
+                    </Col>
+                  )}
+                  {docTypeWatch === 'received' && (
+                    <Col xs={24} sm={12} md={8}>
+                      <Form.Item
+                        name="docNumReceived"
+                        label="Số văn bản đến"
+                     
+                      >
+                        <InputNumber
+                          min={1}
+                          placeholder={nextDocNumReceived ? `${nextDocNumReceived}` : "Số văn bản đến"}
+                          style={{ width: "100%" }}
+                          disabled
+                        />
+                      </Form.Item>
+                    </Col>
+                  )}
                 </Row>
                 <Row gutter={[16, 16]} className="mt-4">
                   <Col xs={24}>
@@ -420,7 +481,7 @@ const UpdateDocumentPage = () => {
                 <Row gutter={[16, 16]}>
                   {docTypeWatch !== 'received' && (
                     <Col xs={24} sm={12} md={8}>
-                      <Form.Item name="signer" label="Người ký" rules={[{ required: true }]}>
+                      <Form.Item name="signer" label="Người ký" rules={[{ required: true, message: "Chọn người ký!" }]}>
                         <Select
                           placeholder="Chọn người ký"
                           onChange={handleSignerChange}
@@ -533,7 +594,7 @@ const UpdateDocumentPage = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={6}>
-                    <Form.Item name="urgency" label="Độ khẩn" rules={[{ required: true }]}>
+                    <Form.Item name="urgency" label="Độ khẩn" rules={[{ required: true, message: "Chọn độ khẩn!" }]}>
                       <Select placeholder="Chọn độ khẩn" onChange={(value) => form.setFieldsValue({ urgency: value })}>
                         <Option value="normal">{urgencyTag('normal')}</Option>
                         <Option value="high">{urgencyTag('high')}</Option>
@@ -612,7 +673,7 @@ const UpdateDocumentPage = () => {
               style={{ maxWidth: '100%', maxHeight: 'calc(100vh - 120px)', display: 'block', margin: 'auto' }}
               onError={(e) => {
                 e.target.onerror = null;
-                 e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ccc' d='M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4.86 8.86l-3 3.87L9 13.14 6 17h12l-3.86-5.14z'/%3E%3C/svg%3E";
+                e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ccc' d='M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4.86 8.86l-3 3.87L9 13.14 6 17h12l-3.86-5.14z'/%3E%3C/svg%3E";
                 message.error("Không thể tải ảnh xem trước.");
               }}
             />
