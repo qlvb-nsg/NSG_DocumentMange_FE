@@ -457,7 +457,7 @@ const RepliedDocList = () => {
           ]
         : [
             {
-              title: "Đơn vị/Người nhận",
+              title: "Đơn vị / Người nhận",
               dataIndex: "intendedRecipient",
               key: "intendedRecipient",
               render: (intendedRecipient) => {
@@ -476,24 +476,24 @@ const RepliedDocList = () => {
               width: 150,
             },
           ]),
-      {
-        title: "Đại diện cho",
-        dataIndex: "representFor",
-        key: "representFor",
-        render: (representFor) => getRepresentForNames(representFor),
-        width: 150,
-        filters: [
-          ...users.map((user) => ({
-            text: user.name,
-            value: `User|${user._id}`,
-          })),
-          ...departments.map((department) => ({
-            text: department.departmentName,
-            value: `Department|${department._id}`,
-          })),
-        ],
-        filterMultiple: true,
-      },
+      // {
+      //   title: "Đại diện cho",
+      //   dataIndex: "representFor",
+      //   key: "representFor",
+      //   render: (representFor) => getRepresentForNames(representFor),
+      //   width: 150,
+      //   filters: [
+      //     ...users.map((user) => ({
+      //       text: user.name,
+      //       value: `User|${user._id}`,
+      //     })),
+      //     ...departments.map((department) => ({
+      //       text: department.departmentName,
+      //       value: `Department|${department._id}`,
+      //     })),
+      //   ],
+      //   filterMultiple: true,
+      // },
       {
         title: "Loại văn bản",
         dataIndex: "repliedDoc",
@@ -802,11 +802,11 @@ const RepliedDocList = () => {
                 <p>
                   <strong>Người trình ký:</strong> {getUserName(selectedDoc.replyBy)}
                 </p>
-                {selectedDoc.representFor && selectedDoc.representFor.length > 0 && (
+                {/* {selectedDoc.representFor && selectedDoc.representFor.length > 0 && (
                   <p>
                     <strong>Đại diện cho:</strong> {getRepresentForNames(selectedDoc.representFor)}
                   </p>
-                )}
+                )} */}
                 {selectedDoc.intendedRecipient && selectedDoc.intendedRecipient.length > 0 && (
                   <p>
                     <strong>Đơn vị/Người nhận:</strong>{" "}

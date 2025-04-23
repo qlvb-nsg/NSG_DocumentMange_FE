@@ -551,7 +551,7 @@ const UpdateDocumentPage = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
-                    <Form.Item name="assignedToUsers" label="Người nhận trực tiếp">
+                    <Form.Item name="assignedToUsers" label="Người chủ trì">
                       <Select
                         mode="multiple"
                         placeholder="Chọn người nhận"

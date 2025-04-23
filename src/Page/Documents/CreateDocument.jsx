@@ -104,7 +104,7 @@ const DocumentForm = () => {
   useEffect(() => {
     const fixedSignerId = import.meta.env.VITE_FIXED_RECEIVED_SIGNER_ID;
     if (!fixedSignerId) {
-      console.error("Lỗi: Biến môi trường VITE_FIXED_RECEIVED_SIGNER_ID chưa được đặt!");
+      console.error("Lỗi: Biến môi trường VITE_FIXED_RECEIVED_SIGNER_ID chưa được đặt. Vui lòng liên hệ quản trị viên.!");
       message.error("Lỗi cấu hình hệ thống. Vui lòng liên hệ quản trị viên.");
       form.setFieldsValue({ signer: undefined, position: '', departments: [] });
       setDisplayPositionName('');
@@ -374,6 +374,13 @@ const DocumentForm = () => {
                       <DatePicker style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
                     </Form.Item>
                   </Col>
+                  {docTypeWatch === 'received' && (
+                    <Col xs={24} sm={12} md={8}>
+                      <Form.Item name="receivedAt" label="Ngày nhận văn bản đến" rules={[{ required: true, message: "Chọn ngày nhận văn bản đến!" }]}>
+                        <DatePicker  style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
+                      </Form.Item>
+                    </Col>
+                  )}
                   <Col xs={24} sm={12} md={8}>
                     <Form.Item name="deadlineDay" label="Hạn xử lý">
                       <DatePicker
@@ -384,6 +391,22 @@ const DocumentForm = () => {
                       />
                     </Form.Item>
                   </Col>
+                  {docTypeWatch === 'received' && (
+                    <Col xs={24} sm={12} md={8}>
+                      <Form.Item
+                        name="docNumReceived"
+                        label="Số văn bản đến"
+                        rules={[{ required: true, message: "Số văn bản đến là bắt buộc!" }]}
+                      >
+                        <InputNumber
+                          min={1}
+                          placeholder={nextDocNumReceived ? `${nextDocNumReceived}` : "Số văn bản đến"}
+                          style={{ width: "100%" }}
+                          disabled
+                        />
+                      </Form.Item>
+                    </Col>
+                  )}
                   <Col xs={24} sm={12} md={8}>
                     <Form.Item label="Số/Ký hiệu văn bản" required>
                       <Space.Compact style={{ width: "100%" }}>
@@ -406,29 +429,8 @@ const DocumentForm = () => {
                       </Tooltip>
                     </Form.Item>
                   </Col>
-                  {docTypeWatch === 'received' && (
-                    <Col xs={24} sm={12} md={8}>
-                      <Form.Item name="receivedAt" label="Ngày nhận văn bản đến" rules={[{ required: true, message: "Chọn ngày nhận văn bản đến!" }]}>
-                        <DatePicker  style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
-                      </Form.Item>
-                    </Col>
-                  )}
-                  {docTypeWatch === 'received' && (
-                    <Col xs={24} sm={12} md={8}>
-                      <Form.Item
-                        name="docNumReceived"
-                        label="Số văn bản đến"
-                        rules={[{ required: true, message: "Số văn bản đến là bắt buộc!" }]}
-                      >
-                        <InputNumber
-                          min={1}
-                          placeholder={nextDocNumReceived ? `${nextDocNumReceived}` : "Số văn bản đến"}
-                          style={{ width: "100%" }}
-                          disabled
-                        />
-                      </Form.Item>
-                    </Col>
-                  )}
+           
+              
                   {docTypeWatch === 'received' && (
                     <Col xs={24}>
                       <Form.Item
@@ -502,7 +504,7 @@ const DocumentForm = () => {
                     </>
                   )}
                   <Col xs={24} md={12}>
-                    <Form.Item name="executors" label="Đơn vị nhận xử lý" rules={[{ required: true, message: "Chọn ít nhất một đơn vị nhận!" }]}>
+                    <Form.Item name="executors" label="Đơn vị / Người nhận" rules={[{ required: true, message: "Chọn ít nhất một đơn vị nhận!" }]}>
                       <Select
                         mode="multiple"
                         placeholder="Chọn đơn vị/cá nhân"
@@ -528,7 +530,7 @@ const DocumentForm = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
-                    <Form.Item name="assignedToUsers" label="Người chủ trì (cho chọn nhiều người)">
+                    <Form.Item name="assignedToUsers" label="Người chủ trì">
                       <Select
                         mode="multiple"
                         placeholder="Chọn người nhận (nếu có)"
