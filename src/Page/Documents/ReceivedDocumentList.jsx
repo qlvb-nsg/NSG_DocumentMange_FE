@@ -381,14 +381,14 @@ const ReceivedDocumentList = () => {
       render: (numOfPages) => numOfPages || "N/A",
       width: 80,
     },
-    {
-      title: "Ngày văn bản",
-      dataIndex: "createdAt",
-      key: "createdAt",
-      render: (createdAt) => (createdAt ? moment(createdAt).format("DD/MM/YYYY") : "N/A"),
-      sorter: (a, b) => moment(a.createdAt).unix() - moment(b.createdAt).unix(),
-      width: 140,
-    },
+    // {
+    //   title: "Ngày văn bản",
+    //   dataIndex: "createdAt",
+    //   key: "createdAt",
+    //   render: (createdAt) => (createdAt ? moment(createdAt).format("DD/MM/YYYY") : "N/A"),
+    //   sorter: (a, b) => moment(a.createdAt).unix() - moment(b.createdAt).unix(),
+    //   width: 140,
+    // },
     {
       title: "Cơ quan ban hành",
       dataIndex: ["unit", "unitName"],
@@ -820,16 +820,17 @@ const ReceivedDocumentList = () => {
                 </p>
                 <p>
                   <strong>Người chủ trì:</strong>{" "}
-                  {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
-                    "N/A"}
-                </p>
-                <p>
-                  <strong>Người nhận:</strong>{" "}
                   {selectedDocument.assignedToUsers
                     ?.map((assign) => findExecutorName(assign.userId?._id || assign.userId))
                     .join(", ") || "N/A"}
                 </p>
                 <p>
+                  <strong>Người nhận:</strong>{" "}
+                  {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
+                    "N/A"}
+                </p>
+              
+                {/* <p>
                   <strong>Trạng thái đọc:</strong>{" "}
                   {selectedDocument.assignedToUsers?.find(
                     (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
@@ -849,7 +850,7 @@ const ReceivedDocumentList = () => {
                   ) : (
                     <Tag color="red">Chưa xem</Tag>
                   )}
-                </p>
+                </p> */}
               </Card>
               <Card size="small" className="border-gray-200 rounded-lg">
                 <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thông tin văn bản</h3>

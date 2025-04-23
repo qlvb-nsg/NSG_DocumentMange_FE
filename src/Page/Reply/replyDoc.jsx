@@ -8,8 +8,8 @@ import { getDocumentById } from '../../api/documentApi';
 import { getAllDepartments } from '../../api/DepartmentAPI';
 import { createRepliedDoc } from '../../api/repliedDocApi';
 import { getDocumentsByUserAndType } from '../../api/documentApi';
-import Cookies from 'js-cookie';
-import { jwtDecode } from 'jwt-decode';
+import Cookies from "js-cookie";
+import { jwtDecode } from "jwt-decode";
 import dayjs from 'dayjs';
 
 const { Option } = Select;
@@ -20,12 +20,14 @@ const ReplyDocForm = () => {
   const [userId, setUserId] = useState(null);
   const [fileList, setFileList] = useState([]);
   const [loading, setLoading] = useState(false);
+  // eslint-disable-next-line no-unused-vars
   const [departments, setDepartments] = useState([]);
   const [docVariants, setDocVariants] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [users, setUsers] = useState([]);
   const [isRecipientRequired, setIsRecipientRequired] = useState(false);
-  const [isRepliedDocDisabled, setIsRepliedDocDisabled] = useState(false); // Trạng thái disable
+  // eslint-disable-next-line no-unused-vars
+  const [isRepliedDocDisabled, setIsRepliedDocDisabled] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -38,7 +40,7 @@ const ReplyDocForm = () => {
         setUserId(decodedToken.userId || decodedToken.id);
       // eslint-disable-next-line no-unused-vars
       } catch (err) {
-        message.error('Token không hợp lệ. Vui lòng đăng nhập lại.');
+        message.error('Token không hợp lệ. Vui lòng đăng nhập lại.',);
         navigate('/login');
       }
     } else {
@@ -69,8 +71,6 @@ const ReplyDocForm = () => {
         setDocuments(documentsRes?.data || []);
 
         const documentIdFromState = location.state?.documentId;
-        // const docNumFromState = location.state?.docNum;
-        // const docCodeFromState = location.state?.docCode;
 
         if (documentIdFromState) {
           const docResponse = await getDocumentById(documentIdFromState);
@@ -78,7 +78,6 @@ const ReplyDocForm = () => {
             const selectedDoc = docResponse.data;
             const originalSender = managers.find(u => u._id === selectedDoc.sentBy?._id);
 
-            // Điền form với dữ liệu văn bản gốc
             form.setFieldsValue({
               repliedDoc: selectedDoc._id,
               docVariant: selectedDoc.docVariant?._id,
@@ -86,7 +85,6 @@ const ReplyDocForm = () => {
               intendedRecipient: originalSender ? [`User|${originalSender._id}`] : [],
             });
 
-            // Vô hiệu hóa trường repliedDoc và đặt isRecipientRequired thành false
             setIsRepliedDocDisabled(true);
             setIsRecipientRequired(false);
           } else {
@@ -101,7 +99,6 @@ const ReplyDocForm = () => {
           setIsRepliedDocDisabled(false);
         }
 
-        // Trigger validation để đảm bảo không có lỗi sau khi điền giá trị
         form.validateFields(['intendedRecipient'], { force: true });
       } catch (error) {
         message.error(`Không thể tải dữ liệu cần thiết: ${error.message || 'Lỗi không xác định'}`);
@@ -137,13 +134,9 @@ const ReplyDocForm = () => {
         formDataToSend.append('repliedDoc', values.repliedDoc);
       }
 
-      if (values.representFor && values.representFor.length > 0) {
-        const representForData = values.representFor.map(item => {
-          const [type, id] = item.split('|');
-          return { representForId: id, representForType: type };
-        });
-        formDataToSend.append('representFor', JSON.stringify(representForData));
-      }
+      // Tự động thêm người dùng hiện tại làm representFor
+      const representForData = [{ representForId: userId, representForType: 'User' }];
+      formDataToSend.append('representFor', JSON.stringify(representForData));
 
       const recipientIds = values.intendedRecipient ? values.intendedRecipient.map(item => item.split('|')[1]) : [];
       formDataToSend.append('intendedRecipient', JSON.stringify(recipientIds));
@@ -235,17 +228,16 @@ const ReplyDocForm = () => {
                     tooltip="Văn bản đến mà bạn đang trả lời"
                   >
                     <Select
-                      placeholder="Chọn số ký hiệu (không bắt buộc)"
+                      placeholder="số ký hiệu"
                       onChange={handleRepliedDocChange}
                       className="input-shadow"
                       allowClear
                       showSearch
                       loading={loading}
-                      disabled={isRepliedDocDisabled} // Vô hiệu hóa nếu từ ReceivedDocumentList
+                      disabled
                       filterOption={(input, option) =>
                         option.children.toLowerCase().includes(input.toLowerCase())
                       }
-                      value={location.state?.documentId} // Đảm bảo hiển thị đúng văn bản
                     >
                       {documents.map(doc => (
                         <Option key={doc._id} value={doc._id}>
@@ -260,11 +252,10 @@ const ReplyDocForm = () => {
                   <Form.Item
                     name="replyAt"
                     label="Thời gian trình ký"
-                    
                     rules={[{ required: true, message: 'Vui lòng kiểm tra thời gian trình ký!' }]}
                   >
                     <DatePicker
-                    disabled
+                      disabled
                       format="YYYY-MM-DD HH:mm"
                       showTime={{ format: 'HH:mm' }}
                       style={{ width: '100%' }}
@@ -276,37 +267,8 @@ const ReplyDocForm = () => {
 
                 <Col xs={24}>
                   <Form.Item
-                    name="representFor"
-                    label="Đại diện cho"
-                    rules={[{ required: true, message: 'Vui lòng chọn ít nhất một đơn vị/cá nhân đại diện!' }]}
-                    tooltip="Chọn đơn vị hoặc cá nhân bạn đang đại diện để trình ký văn bản này"
-                  >
-                    <Select
-                      mode="multiple"
-                      showSearch
-                      placeholder="Tìm và chọn đơn vị hoặc cá nhân đại diện"
-                      filterOption={(input, option) =>
-                        option.children.toLowerCase().includes(input.toLowerCase())
-                      }
-                      className="input-shadow"
-                      loading={loading}
-                    >
-                      {users.map(user => (
-                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name}</Option>
-                      ))}
-                      {departments.map(department => (
-                        <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                          {department.departmentName}
-                        </Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-                </Col>
-
-                <Col xs={24}>
-                  <Form.Item
                     name="intendedRecipient"
-                    label="Đơn vị/Người nhận"
+                    label="Đơn vị / Người nhận"
                     rules={[{ required: isRecipientRequired, message: 'Vui lòng chọn người nhận!' }]}
                     tooltip={isRecipientRequired
                       ? "Bắt buộc chọn người nhận vì không trả lời cho Số ký hiệu cụ thể."
@@ -348,7 +310,7 @@ const ReplyDocForm = () => {
                       onChange={handleFileChange}
                       beforeUpload={() => false}
                       className="upload-custom"
-                      listType="picture"
+                      // listType="picture"
                     >
                       <Button
                         icon={<UploadOutlined />}

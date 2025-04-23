@@ -16,7 +16,7 @@ const { Panel } = Collapse;
 
 const EditRepliedDoc = () => {
   const [form] = Form.useForm();
-  const { id } = useParams(); // Lấy repliedDoc ID từ URL
+  const { id } = useParams();
   const navigate = useNavigate();
   const [userId, setUserId] = useState(null);
   const [fileList, setFileList] = useState([]);
@@ -24,7 +24,7 @@ const EditRepliedDoc = () => {
   const [docVariants, setDocVariants] = useState([]);
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [isRecipientRequired, setIsRecipientRequired] = useState(false); // Mặc định false khi có repliedDoc
+  const [isRecipientRequired, setIsRecipientRequired] = useState(false);
   const [originalDocDisplay, setOriginalDocDisplay] = useState({ id: null, text: 'Đang tải...' });
 
   // Lấy userId từ token
@@ -52,7 +52,6 @@ const EditRepliedDoc = () => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        // 1. Fetch replied document
         const repliedDocRes = await getRepliedDocById(id);
         const repliedDocData = repliedDocRes.data || repliedDocRes;
 
@@ -63,7 +62,6 @@ const EditRepliedDoc = () => {
         const originalDocId = repliedDocData.repliedDoc?._id || repliedDocData.repliedDoc;
         let originalDocData = null;
 
-        // 2. Fetch other necessary data
         const [usersRes, departmentsRes, docVariantsRes, originalDocResponse] = await Promise.all([
           getAllUsers(),
           getAllDepartments(),
@@ -77,7 +75,6 @@ const EditRepliedDoc = () => {
         setDepartments(departmentsRes?.AllDepartment || []);
         setDocVariants(docVariantsRes || []);
 
-        // 3. Xử lý original document display
         if (originalDocResponse && originalDocResponse.success && originalDocResponse.data) {
           originalDocData = originalDocResponse.data;
           const code = originalDocData.docCode || '';
@@ -90,22 +87,18 @@ const EditRepliedDoc = () => {
           setOriginalDocDisplay({ id: null, text: 'Không có văn bản gốc' });
         }
 
-        // 4. Điền form với dữ liệu từ repliedDoc
         const originalSender = originalDocData ? managers.find(u => u._id === originalDocData.sentBy?._id) : null;
         form.setFieldsValue({
           docVariant: repliedDocData.docVariant?._id || repliedDocData.docVariant,
           repliedDoc: originalDocId,
           shortDescription: repliedDocData.shortDescription || '',
           replyAt: repliedDocData.replyAt ? dayjs(repliedDocData.replyAt) : dayjs(),
-          representFor: repliedDocData.representFor?.map(item => `${item.representForType}|${item.representForId}`) || [],
           intendedRecipient: repliedDocData.intendedRecipient?.map(recipient => `User|${recipient._id || recipient}`) || 
                             (originalSender ? [`User|${originalSender._id}`] : []),
         });
 
-        // 5. Xử lý trạng thái required cho intendedRecipient
-        setIsRecipientRequired(!originalDocId); // Không bắt buộc nếu có repliedDoc
+        setIsRecipientRequired(!originalDocId);
 
-        // 6. Xử lý file hiện có
         if (repliedDocData.files && repliedDocData.files.length > 0) {
           setFileList(repliedDocData.files.map(file => ({
             uid: file.fileId || file._id,
@@ -118,9 +111,7 @@ const EditRepliedDoc = () => {
           })));
         }
 
-        // Trigger validation để xóa lỗi nếu có
         form.validateFields(['intendedRecipient'], { force: true });
-        
       } catch (error) {
         console.error('Lỗi khi tải dữ liệu:', error);
         message.error(`Không thể tải dữ liệu: ${error.message || 'Lỗi không xác định'}`);
@@ -143,11 +134,6 @@ const EditRepliedDoc = () => {
       return;
     }
 
-    if (!values.representFor || values.representFor.length === 0) {
-      message.error('Vui lòng chọn ít nhất một người hoặc phòng ban để trình ký.');
-      return;
-    }
-
     setLoading(true);
     try {
       const formDataToSend = new FormData();
@@ -161,11 +147,9 @@ const EditRepliedDoc = () => {
         formDataToSend.append('repliedDoc', values.repliedDoc);
       }
 
-      const representFor = values.representFor.map(item => {
-        const [type, representId] = item.split('|');
-        return { representForId: representId, representForType: type };
-      });
-      formDataToSend.append('representFor', JSON.stringify(representFor));
+      // Tự động thêm người dùng hiện tại làm representFor
+      const representForData = [{ representForId: userId, representForType: 'User' }];
+      formDataToSend.append('representFor', JSON.stringify(representForData));
 
       const recipientIds = values.intendedRecipient ? values.intendedRecipient.map(item => item.split('|')[1]) : [];
       formDataToSend.append('intendedRecipient', JSON.stringify(recipientIds));
@@ -261,37 +245,8 @@ const EditRepliedDoc = () => {
                       style={{ width: '100%' }}
                       className="input-shadow"
                       placeholder="Chọn ngày giờ trình ký"
-                      disabled // Giữ disabled để không thay đổi thời gian trình ký
+                      disabled
                     />
-                  </Form.Item>
-                </Col>
-
-                <Col xs={24}>
-                  <Form.Item
-                    name="representFor"
-                    label="Đại diện cho"
-                    rules={[{ required: true, message: 'Vui lòng chọn ít nhất một đơn vị/cá nhân đại diện!' }]}
-                    tooltip="Chọn đơn vị hoặc cá nhân bạn đang đại diện để trình ký văn bản này"
-                  >
-                    <Select
-                      mode="multiple"
-                      showSearch
-                      placeholder="Tìm và chọn đơn vị hoặc cá nhân đại diện"
-                      filterOption={(input, option) =>
-                        option.children.toLowerCase().includes(input.toLowerCase())
-                      }
-                      className="input-shadow"
-                      loading={loading}
-                    >
-                      {users.map(user => (
-                        <Option key={`User|${user._id}`} value={`User|${user._id}`}>{user.name}</Option>
-                      ))}
-                      {departments.map(department => (
-                        <Option key={`Department|${department._id}`} value={`Department|${department._id}`}>
-                          {department.departmentName}
-                        </Option>
-                      ))}
-                    </Select>
                   </Form.Item>
                 </Col>
 
@@ -340,7 +295,7 @@ const EditRepliedDoc = () => {
                       onChange={handleFileChange}
                       beforeUpload={() => false}
                       className="upload-custom"
-                      listType="picture"
+                      
                     >
                       <Button
                         icon={<UploadOutlined />}
