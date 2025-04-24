@@ -23,6 +23,7 @@ const EditRepliedDoc = () => {
   const [loading, setLoading] = useState(false);
   const [docVariants, setDocVariants] = useState([]);
   const [users, setUsers] = useState([]);
+  // eslint-disable-next-line no-unused-vars
   const [departments, setDepartments] = useState([]);
   const [isRecipientRequired, setIsRecipientRequired] = useState(false);
   const [originalDocDisplay, setOriginalDocDisplay] = useState({ id: null, text: 'Đang tải...' });
