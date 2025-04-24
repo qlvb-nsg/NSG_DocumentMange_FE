@@ -10,11 +10,21 @@ import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
-import moment from "moment";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
+import timezone from "dayjs/plugin/timezone";
+import utc from "dayjs/plugin/utc";
 import { getAllUnits } from "../../api/unitApi.js";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 
+dayjs.extend(customParseFormat);
+dayjs.extend(utc);
+dayjs.extend(timezone);
+dayjs.tz.setDefault("Asia/Ho_Chi_Minh");
+
+const { RangePicker } = DatePicker;
 const { Option } = Select;
+const dateFormat = "DD/MM/YYYY";
 
 const SentDocumentList = () => {
   // eslint-disable-next-line no-unused-vars
@@ -46,7 +56,7 @@ const SentDocumentList = () => {
   const [filters, setFilters] = useState({
     docIdentifier: "",
     shortDescription: "",
-    departments: [],
+    recipients: [], // Changed from departments to recipients
     deadlineRange: [null, null],
     createdAtRange: [null, null],
     unit: null,
@@ -158,30 +168,36 @@ const SentDocumentList = () => {
             doc.shortDescription?.toLowerCase().includes(filters.shortDescription.toLowerCase())
           );
         }
-        if (filters.departments.length > 0) {
+        if (filters.recipients.length > 0) { // Changed from departments to recipients
           filtered = filtered.filter((doc) =>
-            doc.departments?.some((dept) =>
-              filters.departments.includes(typeof dept === "object" ? dept._id : dept)
+            doc.assignedToUsers?.some((assign) =>
+              filters.recipients.includes(assign.userId?._id || assign.userId)
             )
           );
         }
         if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
-          const startDeadline = moment(filters.deadlineRange[0]).startOf("day");
-          const endDeadline = moment(filters.deadlineRange[1]).endOf("day");
+          const startDeadline = dayjs(filters.deadlineRange[0]).startOf("day");
+          const endDeadline = dayjs(filters.deadlineRange[1]).endOf("day");
           filtered = filtered.filter((doc) => {
+            const deadline = doc.deadlineDay ? dayjs(doc.deadlineDay) : null;
             return (
-              doc.deadlineDay &&
-              moment(doc.deadlineDay).isBetween(startDeadline, endDeadline, "day", "[]")
+              deadline &&
+              deadline.isValid() &&
+              !deadline.isBefore(startDeadline) &&
+              !deadline.isAfter(endDeadline)
             );
           });
         }
         if (filters.createdAtRange[0] && filters.createdAtRange[1]) {
-          const startCreatedAt = moment(filters.createdAtRange[0]).startOf("day");
-          const endCreatedAt = moment(filters.createdAtRange[1]).endOf("day");
+          const startCreatedAt = dayjs(filters.createdAtRange[0]).startOf("day");
+          const endCreatedAt = dayjs(filters.createdAtRange[1]).endOf("day");
           filtered = filtered.filter((doc) => {
+            const createdAt = doc.createdAt ? dayjs(doc.createdAt) : null;
             return (
-              doc.createdAt &&
-              moment(doc.createdAt).isBetween(startCreatedAt, endCreatedAt, "day", "[]")
+              createdAt &&
+              createdAt.isValid() &&
+              !createdAt.isBefore(startCreatedAt) &&
+              !createdAt.isAfter(endCreatedAt)
             );
           });
         }
@@ -194,7 +210,9 @@ const SentDocumentList = () => {
         if (filters.year) {
           filtered = filtered.filter((doc) => {
             return (
-              doc.year !== null && doc.year !== undefined && Number(doc.year) === Number(filters.year)
+              doc.year !== null &&
+              doc.year !== undefined &&
+              Number(doc.year) === Number(filters.year)
             );
           });
         }
@@ -258,7 +276,7 @@ const SentDocumentList = () => {
     setFilters({
       docIdentifier: "",
       shortDescription: "",
-      departments: [],
+      recipients: [], // Changed from departments to recipients
       deadlineRange: [null, null],
       createdAtRange: [null, null],
       unit: null,
@@ -369,36 +387,27 @@ const SentDocumentList = () => {
       width: 80,
     },
     ...(filterType === "all" && userRole !== "staff"
-        ? [
-            {
-              title: "Loại văn bản",
-              dataIndex: "docType",
-              key: "docType",
-              render: (docType) => {
-                return (
-                  <Tag color={docType === "sent" ? "green" : "purple"}>
-                    {docType === "sent" ? "Văn bản đi" : "Văn bản đến"}
-                  </Tag>
-                );
-              },
-              filters: [
-                { text: "Văn bản đi", value: "sent" },
-                { text: "Văn bản đến", value: "received" },
-              ],
-              onFilter: (value, record) => record.docType === value,
-              width: 120,
+      ? [
+          {
+            title: "Loại văn bản",
+            dataIndex: "docType",
+            key: "docType",
+            render: (docType) => {
+              return (
+                <Tag color={docType === "sent" ? "green" : "purple"}>
+                  {docType === "sent" ? "Văn bản đi" : "Văn bản đến"}
+                </Tag>
+              );
             },
-          ]
-        : []),
-    // {
-    //   title: "Ngày văn bản",
-    //   dataIndex: "createdAt",
-    //   key: "createdAt",
-    //   render: (createdAt) => createdAt ? moment(createdAt).format("DD/MM/YYYY") : "N/A",
-    //   sorter: (a, b) => moment(a.createdAt).unix() - moment(b.createdAt).unix(),
-    //   width: 100,
-    // },
-   
+            filters: [
+              { text: "Văn bản đi", value: "sent" },
+              { text: "Văn bản đến", value: "received" },
+            ],
+            onFilter: (value, record) => record.docType === value,
+            width: 120,
+          },
+        ]
+      : []),
     {
       title: "Cơ quan ban hành",
       dataIndex: ["unit", "unitName"],
@@ -419,7 +428,7 @@ const SentDocumentList = () => {
           </p>
           <p className="text-gray-700">
             Ngày ban hành:{" "}
-            <span className="font-semibold">{record.createdAt ? moment(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
+            <span className="font-semibold">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
           </p>
           <p className="text-gray-700">
             Trích yếu:
@@ -438,474 +447,488 @@ const SentDocumentList = () => {
             >
               {truncateText(record.shortDescription)}
             </span>
-          </p>
-          {record.principalIdea && (
-            <p className="text-gray-700">
-              Bút phê:
-              <span
-                className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedDocument(record);
-                  setIsPrincipalIdeaModalVisible(true);
-                }}
-              >
-                {truncateText(record.principalIdea)}
-              </span>
             </p>
-          )}
-          <p className="text-gray-700">
-            Người gửi: <span className="font-semibold">{record.sentBy?.name || "Không rõ"}</span>
-          </p>
-          {record.note && (
-            <p className="text-gray-700">
-              Ghi chú:
-              <span
-                className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedDocument(record);
-                  setIsNoteModalVisible(true);
-                }}
-              >
-                {truncateText(record.note)}
-              </span>
-            </p>
-          )}
-        </div>
-      ),
-      width: 300,
-    },
-    {
-      title: "Loại tài liệu",
-      dataIndex: ["docVariant", "docVariantName"],
-      key: "docVariant",
-      render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
-      width: 150,
-    },
-    {
-      title: "Độ khẩn",
-      dataIndex: "urgency",
-      key: "urgency",
-      render: (urgency) => {
-        const urgencyMap = {
-          normal: { color: "blue", label: "Bình thường" },
-          high: { color: "orange", label: "Khẩn" },
-          immediately: { color: "red", label: "Hỏa tốc" },
-        };
-        const { color, label } = urgencyMap[urgency] || { color: "default", label: "Không" };
-        return <Tag color={color}>{label}</Tag>;
-      },
-      filters: [
-        { text: "Bình thường", value: "normal" },
-        { text: "Khẩn", value: "high" },
-        { text: "Hỏa tốc", value: "immediately" },
-      ],
-      onFilter: (value, record) => record.urgency === value,
-      width: 120,
-    },
-    {
-      title: "Tệp đính kèm",
-      dataIndex: "files",
-      key: "files",
-      render: (files) =>
-        files && files.length > 0 ? (
-          <ul className="list-none p-0 m-0 space-y-1">
-            {files.map((file) => (
-              <li key={file.fileId}>
-                <a
-                  href={`https://drive.google.com/file/d/${file.fileId}/view?usp=sharing`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline text-sm break-all"
+            {record.principalIdea && (
+              <p className="text-gray-700">
+                Bút phê:
+                <span
+                  className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedDocument(record);
+                    setIsPrincipalIdeaModalVisible(true);
+                  }}
                 >
-                  {file.fileName}
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          "Không có"
+                  {truncateText(record.principalIdea)}
+                </span>
+              </p>
+            )}
+            <p className="text-gray-700">
+              Người gửi: <span className="font-semibold">{record.sentBy?.name || "Không rõ"}</span>
+            </p>
+            {record.note && (
+              <p className="text-gray-700">
+                Ghi chú:
+                <span
+                  className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedDocument(record);
+                    setIsNoteModalVisible(true);
+                  }}
+                >
+                  {truncateText(record.note)}
+                </span>
+              </p>
+            )}
+          </div>
         ),
-      width: 200,
-    },
-    {
-      title: "Thao tác",
-      key: "action",
-      fixed: "right",
-      render: (text, record) => {
-        const currentUserId = userId;
-        if (!currentUserId) return null;
+        width: 300,
+      },
+      {
+        title: "Loại tài liệu",
+        dataIndex: ["docVariant", "docVariantName"],
+        key: "docVariant",
+        render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
+        width: 150,
+      },
+      {
+        title: "Độ khẩn",
+        dataIndex: "urgency",
+        key: "urgency",
+        render: (urgency) => {
+          const urgencyMap = {
+            normal: { color: "blue", label: "Bình thường" },
+            high: { color: "orange", label: "Khẩn" },
+            immediately: { color: "red", label: "Hỏa tốc" },
+          };
+          const { color, label } = urgencyMap[urgency] || { color: "default", label: "Không" };
+          return <Tag color={color}>{label}</Tag>;
+        },
+        filters: [
+          { text: "Bình thường", value: "normal" },
+          { text: "Khẩn", value: "high" },
+          { text: "Hỏa tốc", value: "immediately" },
+        ],
+        onFilter: (value, record) => record.urgency === value,
+        width: 120,
+      },
+      {
+        title: "Tệp đính kèm",
+        dataIndex: "files",
+        key: "files",
+        render: (files) =>
+          files && files.length > 0 ? (
+            <ul className="list-none p-0 m-0 space-y-1">
+              {files.map((file) => (
+                <li key={file.fileId}>
+                  <a
+                    href={`https://drive.google.com/file/d/${file.fileId}/view?usp=sharing`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 hover:underline text-sm break-all"
+                  >
+                    {file.fileName}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            "Không có"
+          ),
+        width: 200,
+      },
+      {
+        title: "Thao tác",
+        key: "action",
+        fixed: "right",
+        render: (text, record) => {
+          const currentUserId = userId;
+          if (!currentUserId) return null;
 
-        const isSender = (typeof record.sentBy === "object" ? record.sentBy?._id : record.sentBy) === currentUserId;
-        const canDelete = userRole !== "staff" && isSender;
+          const isSender = (typeof record.sentBy === "object" ? record.sentBy?._id : record.sentBy) === currentUserId;
+          const canDelete = userRole !== "staff" && isSender;
 
-        return (
-          <div className="flex flex-col gap-2">
-            <Button
-              type="primary"
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowClick(record);
-              }}
-              className="w-full rounded-md"
-            >
-              Xem chi tiết
-            </Button>
-            {canDelete && (
+          return (
+            <div className="flex flex-col gap-2">
               <Button
-                type="default"
+                type="primary"
                 size="small"
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleEdit(record._id);
+                  handleRowClick(record);
                 }}
-                className="w-full rounded-md border-blue-500 text-blue-500 hover:bg-blue-50"
+                className="w-full rounded-md"
               >
-                Cập nhật
+                Xem chi tiết
               </Button>
-            )}
-            {canDelete && (
-              <Popconfirm
-                title="Bạn chắc chắn muốn xóa?"
-                onConfirm={(e) => {
-                  e.stopPropagation();
-                  handleDelete(record._id);
-                }}
-                onCancel={(e) => e?.stopPropagation?.()}
-                okText="Xóa"
-                cancelText="Hủy"
-                okButtonProps={{ danger: true, size: "small" }}
-                cancelButtonProps={{ size: "small" }}
-              >
+              {canDelete && (
                 <Button
                   type="default"
                   size="small"
-                  danger
-                  onClick={(e) => e.stopPropagation()}
-                  className="w-full rounded-md"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEdit(record._id);
+                  }}
+                  className="w-full rounded-md border-blue-500 text-blue-500 hover:bg-blue-50"
                 >
-                  Xóa
+                  Cập nhật
                 </Button>
-              </Popconfirm>
-            )}
-          </div>
-        );
-      },
-      width: 150,
-    },
-  ];
-
-  return (
-    <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
-      <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
-        Danh sách văn bản
-      </h2>
-
-      <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-3 md:gap-4 items-end">
-          <Input
-            placeholder="Số/Ký hiệu (VD: 63/KH-NSG)"
-            value={filters.docIdentifier}
-            onChange={(e) => handleFilterChange("docIdentifier", e.target.value)}
-            className="w-full rounded-md"
-            allowClear
-          />
-          <Input
-            placeholder="Trích yếu (từ khóa)"
-            value={filters.shortDescription}
-            onChange={(e) => handleFilterChange("shortDescription", e.target.value)}
-            className="w-full rounded-md"
-            allowClear
-          />
-          <Select
-            placeholder="Đơn vị liên quan"
-            value={filters.departments}
-            onChange={(value) => handleFilterChange("departments", value)}
-            mode="multiple"
-            allowClear
-            className="w-full"
-            maxTagCount="responsive"
-          >
-            {departments.map((dept) => (
-              <Option key={dept._id} value={dept._id}>
-                {dept.departmentName}
-              </Option>
-            ))}
-          </Select>
-          <DatePicker.RangePicker
-            placeholder={["Ngày văn bản từ", "đến"]}
-            value={
-              filters.createdAtRange[0] && filters.createdAtRange[1]
-                ? [moment(filters.createdAtRange[0]), moment(filters.createdAtRange[1])]
-                : null
-            }
-            onChange={(dates) =>
-              handleFilterChange(
-                "createdAtRange",
-                dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null]
-              )
-            }
-            className="w-full rounded-md"
-            format="DD/MM/YYYY"
-            allowClear
-          />
-          <DatePicker.RangePicker
-            placeholder={["Hạn xử lý từ", "đến"]}
-            value={
-              filters.deadlineRange[0] && filters.deadlineRange[1]
-                ? [moment(filters.deadlineRange[0]), moment(filters.deadlineRange[1])]
-                : null
-            }
-            onChange={(dates) =>
-              handleFilterChange(
-                "deadlineRange",
-                dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null]
-              )
-            }
-            className="w-full rounded-md"
-            format="DD/MM/YYYY"
-            allowClear
-          />
-          <InputNumber
-            placeholder="Năm VB (VD: 2025)"
-            value={filters.year}
-            onChange={(value) => handleFilterChange("year", value)}
-            className="w-full rounded-md"
-            min={1900}
-            max={moment().year() + 100}
-            controls={false}
-            style={{ width: "100%" }}
-          />
-          <Select
-            placeholder="Loại văn bản"
-            value={filters.docVariant}
-            onChange={(value) => handleFilterChange("docVariant", value)}
-            allowClear
-            className="w-full"
-            showSearch
-            filterOption={(input, option) =>
-              (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
-            }
-          >
-            {docVariants.map((variant) => (
-              <Option key={variant._id} value={variant._id}>
-                {variant.docVariantName}
-              </Option>
-            ))}
-          </Select>
-          <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
-            <Button type="primary" onClick={handleSearch} className="rounded-md">
-              Tìm kiếm
-            </Button>
-            <Button type="default" onClick={handleResetFilters} className="rounded-md">
-              Đặt lại
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
-        <Table
-          columns={columns}
-          dataSource={filteredDocuments}
-          rowKey="_id"
-          pagination={{
-            ...pagination,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} tài liệu`,
-          }}
-          onChange={handleTableChange}
-          scroll={{ x: "max-content" }}
-          className="shadow-md rounded-lg overflow-hidden border border-gray-200"
-          rowClassName="cursor-pointer hover:bg-gray-50 transition-colors duration-150"
-          onRow={(record) => ({
-            onClick: () => handleRowClick(record),
-          })}
-        />
-      </Spin>
-
-      <Modal
-        title={<span className="text-xl md:text-2xl font-bold text-gray-800">📄 Chi tiết văn bản</span>}
-        open={isModalVisible}
-        onCancel={() => setIsModalVisible(false)}
-        footer={null}
-        width={900}
-        className="rounded-lg"
-        destroyOnClose
-      >
-        {selectedDocument && (
-          <div className="space-y-4 p-4">
-            <Card size="small" className="border-gray-200 rounded-lg">
-              <div className="flex justify-between items-center">
-                <p className="text-gray-700 mb-0">
-                  Loại tài liệu: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
-                </p>
-                <p className="text-gray-700 mb-0">
-                  Độ khẩn:
-                  <Tag
-                    color={
-                      selectedDocument.urgency === "high"
-                        ? "orange"
-                        : selectedDocument.urgency === "immediately"
-                        ? "red"
-                        : selectedDocument.urgency === "normal"
-                        ? "blue"
-                        : "default"
-                    }
-                  >
-                    {selectedDocument.urgency === "high"
-                      ? "Khẩn"
-                      : selectedDocument.urgency === "immediately"
-                      ? "Hỏa tốc"
-                      : selectedDocument.urgency === "normal"
-                      ? "Bình thường"
-                      : "Không"}
-                  </Tag>
-                </p>
-              </div>
-            </Card>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Card size="small" className="border-gray-200 rounded-lg">
-                <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thông tin gửi/nhận</h3>
-                <p>
-                  <strong>Người gửi:</strong> {selectedDocument.sentBy?.name || "N/A"}
-                </p>
-                <p>
-                  <strong>Người ký:</strong>{" "}
-                  {selectedDocument.signer?.name ||
-                    (typeof selectedDocument.signer === "string"
-                      ? findExecutorName(selectedDocument.signer)
-                      : "N/A")}
-                </p>
-                <p>
-                  <strong>Chức vụ:</strong>{" "}
-                  {selectedDocument.position?.positionName ||
-                    selectedDocument.signer?.position?.positionName ||
-                    "N/A"}
-                </p>
-                <p>
-                  <strong>Đơn vị:</strong>{" "}
-                  {selectedDocument.departments?.length > 0
-                    ? selectedDocument.departments
-                        .map((dept) => dept.departmentName || "N/A")
-                        .join(", ")
-                    : "N/A"}
-                </p>
-                <p>
-                  <strong>Người chủ trì:</strong>{" "}
-                  {selectedDocument.assignedToUsers
-                    ?.map((assign) => findExecutorName(assign.userId?._id || assign.userId))
-                    .join(", ") || "N/A"}
-                </p>
-                <p>
-                  <strong>Người nhận:</strong>{" "}
-                  {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
-                    "N/A"}
-                </p>
-              
-              </Card>
-              <Card size="small" className="border-gray-200 rounded-lg">
-                <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thông tin văn bản</h3>
-                <p>
-                  <strong>Số/Ký hiệu:</strong> {selectedDocument.docNum || "N/A"}/{selectedDocument.docCode || "N/A"}
-                </p>
-              
-                <p>
-                  <strong>Ngày ban hành:</strong>{" "}
-                  {selectedDocument.createdAt ? moment(selectedDocument.createdAt).format("DD/MM/YYYY") : "N/A"}
-                </p>
-                {selectedDocument.docType === "received" && (
-                  <p>
-                    <strong>Ngày nhận văn bản:</strong>{" "}
-                    {selectedDocument.receivedAt ? moment(selectedDocument.receivedAt).format("DD/MM/YYYY") : "N/A"}
-                  </p>
-                )}
-                <p>
-                  <strong>Hạn xử lý:</strong>{" "}
-                  {selectedDocument.deadlineDay
-                    ? moment(selectedDocument.deadlineDay).format("DD/MM/YYYY")
-                    : "N/A"}
-                </p>
-                <p>
-                  <strong>Số lượng phát hành:</strong> {selectedDocument.numOfPages || "N/A"}
-                </p>
-                <p>
-                  <strong>Năm:</strong> {selectedDocument.year || "N/A"}
-                </p>
-              </Card>
-            </div>
-            <Card size="small" className="border-gray-200 rounded-lg">
-              <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Nội dung</h3>
-              <p>
-                <strong>Trích yếu:</strong> {selectedDocument.shortDescription || "Không có"}
-              </p>
-              <p>
-                <strong>Bút phê:</strong> {selectedDocument.principalIdea || "Không có"}
-              </p>
-              <p>
-                <strong>Ghi chú:</strong> {selectedDocument.note || "Không có"}
-              </p>
-            </Card>
-            <Card size="small" className="border-gray-200 rounded-lg">
-              <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">📎 Tệp đính kèm</h3>
-              {selectedDocument.files && selectedDocument.files.length > 0 ? (
-                <ul className="list-disc pl-5 space-y-1">
-                  {selectedDocument.files.map((file) => (
-                    <li key={file.fileId}>
-                      <a
-                        href={`https://drive.google.com/file/d/${file.fileId}/view?usp=sharing`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:underline break-all"
-                      >
-                        {file.fileName}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Không có tệp đính kèm.</p>
               )}
-            </Card>
-            <div className="text-right mt-4">
-              <Button onClick={() => setIsModalVisible(false)} className="rounded-md">
-                Đóng
+              {canDelete && (
+                <Popconfirm
+                  title transitory="Bạn chắc chắn muốn xóa?"
+                  onConfirm={(e) => {
+                    e.stopPropagation();
+                    handleDelete(record._id);
+                  }}
+                  onCancel={(e) => e?.stopPropagation?.()}
+                  okText="Xóa"
+                  cancelText="Hủy"
+                  okButtonProps={{ danger: true, size: "small" }}
+                  cancelButtonProps={{ size: "small" }}
+                >
+                  <Button
+                    type="default"
+                    size="small"
+                    danger
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full rounded-md"
+                  >
+                    Xóa
+                  </Button>
+                </Popconfirm>
+              )}
+            </div>
+          );
+        },
+        width: 150,
+      },
+    ];
+
+    const disabledDate = (current) => {
+      return current && (current < dayjs("1900-01-01") || current > dayjs().add(1, "year"));
+    };
+
+    return (
+      <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
+        <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
+          Danh sách văn bản
+        </h2>
+
+        <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-3 md:gap-4 items-end">
+            <Input
+              placeholder="Số/Ký hiệu (VD: 63/KH-NSG)"
+              value={filters.docIdentifier}
+              onChange={(e) => handleFilterChange("docIdentifier", e.target.value)}
+              className="w-full rounded-md"
+              allowClear
+            />
+            <Input
+              placeholder="Trích yếu (từ khóa)"
+              value={filters.shortDescription}
+              onChange={(e) => handleFilterChange("shortDescription", e.target.value)}
+              className="w-full rounded-md"
+              allowClear
+            />
+            <Select
+              placeholder="Đơn vị/Người nhận" // Updated placeholder
+              value={filters.recipients} // Changed from departments to recipients
+              onChange={(value) => handleFilterChange("recipients", value)} // Changed key
+              mode="multiple"
+              allowClear
+              className="w-full"
+              maxTagCount="responsive"
+              showSearch
+              filterOption={(input, option) =>
+                (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+              }
+            >
+              {users.map((user) => (
+                <Option key={user._id} value={user._id}>
+                  {user.name}
+                </Option>
+              ))}
+              {departments.map((dept) => (
+                <Option key={dept._id} value={dept._id}>
+                  {dept.departmentName}
+                </Option>
+              ))}
+            </Select>
+            <RangePicker
+              placeholder={["Ngày văn bản từ", "đến"]}
+              value={
+                filters.createdAtRange[0] && filters.createdAtRange[1]
+                  ? [dayjs(filters.createdAtRange[0]), dayjs(filters.createdAtRange[1])]
+                  : null
+              }
+              onChange={(dates) =>
+                handleFilterChange(
+                  "createdAtRange",
+                  dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null]
+                )
+              }
+              className="w-full rounded-md"
+              format={dateFormat}
+              allowClear
+              disabledDate={disabledDate}
+            />
+            <RangePicker
+              placeholder={["Hạn xử lý từ", "đến"]}
+              value={
+                filters.deadlineRange[0] && filters.deadlineRange[1]
+                  ? [dayjs(filters.deadlineRange[0]), dayjs(filters.deadlineRange[1])]
+                  : null
+              }
+              onChange={(dates) =>
+                handleFilterChange(
+                  "deadlineRange",
+                  dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null]
+                )
+              }
+              className="w-full rounded-md"
+              format={dateFormat}
+              allowClear
+              disabledDate={disabledDate}
+            />
+            <InputNumber
+              placeholder="Năm VB (VD: 2025)"
+              value={filters.year}
+              onChange={(value) => handleFilterChange("year", value)}
+              className="w-full rounded-md"
+              min={1900}
+              max={dayjs().year() + 100}
+              controls={false}
+              style={{ width: "100%" }}
+            />
+            <Select
+              placeholder="Loại văn bản"
+              value={filters.docVariant}
+              onChange={(value) => handleFilterChange("docVariant", value)}
+              allowClear
+              className="w-full"
+              showSearch
+              filterOption={(input, option) =>
+                (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+              }
+            >
+              {docVariants.map((variant) => (
+                <Option key={variant._id} value={variant._id}>
+                  {variant.docVariantName}
+                </Option>
+              ))}
+            </Select>
+            <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
+              <Button type="primary" onClick={handleSearch} className="rounded-md">
+                Tìm kiếm
+              </Button>
+              <Button type="default" onClick={handleResetFilters} className="rounded-md">
+                Đặt lại
               </Button>
             </div>
           </div>
-        )}
-      </Modal>
+        </Card>
 
-      <Modal
-        title={<span className="text-lg font-bold text-gray-800">📝 Ghi chú</span>}
-        open={isNoteModalVisible}
-        onCancel={() => setIsNoteModalVisible(false)}
-        footer={<Button onClick={() => setIsNoteModalVisible(false)} className="rounded-md">Đóng</Button>}
-        width={600}
-        className="rounded-lg"
-      >
-        {selectedDocument && (
-          <p className="text-gray-700 whitespace-pre-wrap">{selectedDocument.note || "Không có ghi chú"}</p>
-        )}
-      </Modal>
+        <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
+          <Table
+            columns={columns}
+            dataSource={filteredDocuments}
+            rowKey="_id"
+            pagination={{
+              ...pagination,
+              showSizeChanger: true,
+              showQuickJumper: true,
+              showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} tài liệu`,
+            }}
+            onChange={handleTableChange}
+            scroll={{ x: "max-content" }}
+            className="shadow-md rounded-lg overflow-hidden border border-gray-200"
+            rowClassName="cursor-pointer hover:bg-gray-50 transition-colors duration-150"
+            onRow={(record) => ({
+              onClick: () => handleRowClick(record),
+            })}
+          />
+        </Spin>
 
-      <Modal
-        title={<span className="text-lg font-bold text-gray-800">💡 Ý kiến lãnh đạo</span>}
-        open={isPrincipalIdeaModalVisible}
-        onCancel={() => setIsPrincipalIdeaModalVisible(false)}
-        footer={<Button onClick={() => setIsPrincipalIdeaModalVisible(false)} className="rounded-md">Đóng</Button>}
-        width={600}
-        className="rounded-lg"
-      >
-        {selectedDocument && (
-          <p className="text-gray-700 whitespace-pre-wrap">{selectedDocument.principalIdea || "Không có bút phê"}</p>
-        )}
-      </Modal>
-    </div>
-  );
-};
+        <Modal
+          title={<span className="text-xl md:text-2xl font-bold text-gray-800">📄 Chi tiết văn bản</span>}
+          open={isModalVisible}
+          onCancel={() => setIsModalVisible(false)}
+          footer={null}
+          width={900}
+          className="rounded-lg"
+          destroyOnClose
+        >
+          {selectedDocument && (
+            <div className="space-y-4 p-4">
+              <Card size="small" className="border-gray-200 rounded-lg">
+                <div className="flex justify-between items-center">
+                  <p className="text-gray-700 mb-0">
+                    Loại tài liệu: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
+                  </p>
+                  <p className="text-gray-700 mb-0">
+                    Độ khẩn:
+                    <Tag
+                      color={
+                        selectedDocument.urgency === "high"
+                          ? "orange"
+                          : selectedDocument.urgency === "immediately"
+                          ? "red"
+                          : selectedDocument.urgency === "normal"
+                          ? "blue"
+                          : "default"
+                      }
+                    >
+                      {selectedDocument.urgency === "high"
+                        ? "Khẩn"
+                        : selectedDocument.urgency === "immediately"
+                        ? "Hỏa tốc"
+                        : selectedDocument.urgency === "normal"
+                        ? "Bình thường"
+                        : "Không"}
+                    </Tag>
+                  </p>
+                </div>
+              </Card>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card size="small" className="border-gray-200 rounded-lg">
+                  <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thông tin gửi/nhận</h3>
+                  <p>
+                    <strong>Người gửi:</strong> {selectedDocument.sentBy?.name || "N/A"}
+                  </p>
+                  <p>
+                    <strong>Người ký:</strong>{" "}
+                    {selectedDocument.signer?.name ||
+                      (typeof selectedDocument.signer === "string"
+                        ? findExecutorName(selectedDocument.signer)
+                        : "N/A")}
+                  </p>
+                  <p>
+                    <strong>Chức vụ:</strong>{" "}
+                    {selectedDocument.position?.positionName ||
+                      selectedDocument.signer?.position?.positionName ||
+                      "N/A"}
+                  </p>
+                  <p>
+                    <strong>Đơn vị:</strong>{" "}
+                    {selectedDocument.departments?.length > 0
+                      ? selectedDocument.departments
+                          .map((dept) => dept.departmentName || "N/A")
+                          .join(", ")
+                      : "N/A"}
+                  </p>
+                  <p>
+                    <strong>Người nhận:</strong>{" "}
+                    {selectedDocument.assignedToUsers
+                      ?.map((assign) => findExecutorName(assign.userId?._id || assign.userId))
+                      .join(", ") || "N/A"}
+                  </p>
+                  <p>
+                    <strong>Người chủ trì:</strong>{" "}
+                    {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
+                      "N/A"}
+                  </p>
+                 
+                </Card>
+                <Card size="small" className="border-gray-200 rounded-lg">
+                  <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thông tin văn bản</h3>
+                  <p>
+                    <strong>Số/Ký hiệu:</strong> {selectedDocument.docNum || "N/A"}/{selectedDocument.docCode || "N/A"}
+                  </p>
+                  <p>
+                    <strong>Ngày ban hành:</strong>{" "}
+                    {selectedDocument.createdAt ? dayjs(selectedDocument.createdAt).format("DD/MM/YYYY") : "N/A"}
+                  </p>
+                  {selectedDocument.docType === "received" && (
+                    <p>
+                      <strong>Ngày nhận văn bản:</strong>{" "}
+                      {selectedDocument.receivedAt ? dayjs(selectedDocument.receivedAt).format("DD/MM/YYYY") : "N/A"}
+                    </p>
+                  )}
+                  <p>
+                    <strong>Hạn xử lý:</strong>{" "}
+                    {selectedDocument.deadlineDay
+                      ? dayjs(selectedDocument.deadlineDay).format("DD/MM/YYYY")
+                      : "N/A"}
+                  </p>
+                  <p>
+                    <strong>Số lượng phát hành:</strong> {selectedDocument.numOfPages || "N/A"}
+                  </p>
+                  <p>
+                    <strong>Năm:</strong> {selectedDocument.year || "N/A"}
+                  </p>
+                </Card>
+              </div>
+              <Card size="small" className="border-gray-200 rounded-lg">
+                <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Nội dung</h3>
+                <p>
+                  <strong>Trích yếu:</strong> {selectedDocument.shortDescription || "Không có"}
+                </p>
+                <p>
+                  <strong>Bút phê:</strong> {selectedDocument.principalIdea || "Không có"}
+                </p>
+                <p>
+                  <strong>Ghi chú:</strong> {selectedDocument.note || "Không có"}
+                </p>
+              </Card>
+              <Card size="small" className="border-gray-200 rounded-lg">
+                <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">📎 Tệp đính kèm</h3>
+                {selectedDocument.files && selectedDocument.files.length > 0 ? (
+                  <ul className="list-disc pl-5 space-y-1">
+                    {selectedDocument.files.map((file) => (
+                      <li key={file.fileId}>
+                        <a
+                          href={`https://drive.google.com/file/d/${file.fileId}/view?usp=sharing`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:underline break-all"
+                        >
+                          {file.fileName}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Không có tệp đính kèm.</p>
+                )}
+              </Card>
+              <div className="text-right mt-4">
+                <Button onClick={() => setIsModalVisible(false)} className="rounded-md">
+                  Đóng
+                </Button>
+              </div>
+            </div>
+          )}
+        </Modal>
 
-export default SentDocumentList;
+        <Modal
+          title={<span className="text-lg font-bold text-gray-800">📝 Ghi chú</span>}
+          open={isNoteModalVisible}
+          onCancel={() => setIsNoteModalVisible(false)}
+          footer={<Button onClick={() => setIsNoteModalVisible(false)} className="rounded-md">Đóng</Button>}
+          width={600}
+          className="rounded-lg"
+        >
+          {selectedDocument && (
+            <p className="text-gray-700 whitespace-pre-wrap">{selectedDocument.note || "Không có ghi chú"}</p>
+          )}
+        </Modal>
+
+        <Modal
+          title={<span className="text-lg font-bold text-gray-800">💡 Ý kiến lãnh đạo</span>}
+          open={isPrincipalIdeaModalVisible}
+          onCancel={() => setIsPrincipalIdeaModalVisible(false)}
+          footer={<Button onClick={() => setIsPrincipalIdeaModalVisible(false)} className="rounded-md">Đóng</Button>}
+          width={600}
+          className="rounded-lg"
+        >
+          {selectedDocument && (
+            <p className="text-gray-700 whitespace-pre-wrap">{selectedDocument.principalIdea || "Không có bút phê"}</p>
+          )}
+        </Modal>
+      </div>
+    );
+  };
+
+  export default SentDocumentList;

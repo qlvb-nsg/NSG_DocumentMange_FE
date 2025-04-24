@@ -77,7 +77,15 @@ export const NotificationProvider = ({ children }) => {
 
   useEffect(() => {
     if (userInfo.userId && userInfo.role) {
-      fetchNotificationCounts();
+      fetchNotificationCounts(); // Gọi lần đầu
+  
+      // Polling mỗi 30 giây
+      const interval = setInterval(() => {
+        fetchNotificationCounts();
+      }, 30000);
+  
+      // Cleanup interval
+      return () => clearInterval(interval);
     } else {
       setUnreadDocCount(0);
       setPendingReplyCount(0);

@@ -10,11 +10,21 @@ import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
-import moment from "moment";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
+import timezone from "dayjs/plugin/timezone";
+import utc from "dayjs/plugin/utc";
 import { getAllUnits } from "../../api/unitApi.js";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 
+dayjs.extend(customParseFormat);
+dayjs.extend(utc);
+dayjs.extend(timezone);
+dayjs.tz.setDefault("Asia/Ho_Chi_Minh");
+
+const { RangePicker } = DatePicker;
 const { Option } = Select;
+const dateFormat = "DD/MM/YYYY";
 
 const ReceivedDocumentList = () => {
   const { refetchNotificationCounts } = useNotificationContext();
@@ -29,8 +39,7 @@ const ReceivedDocumentList = () => {
   });
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
-  // eslint-disable-next-line no-unused-vars
-  const [units, setUnits] = useState([]);
+  const [units, setUnits] = useState([]); // Removed eslint-disable-next-line since we're now using units
   const [docVariants, setDocVariants] = useState([]);
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -43,10 +52,9 @@ const ReceivedDocumentList = () => {
   const [filters, setFilters] = useState({
     docIdentifier: "",
     shortDescription: "",
-    departments: [],
+    issuingUnit: null, // Renamed from departments to issuingUnit, repurposed the unit filter
     deadlineRange: [null, null],
     createdAtRange: [null, null],
-    unit: null,
     urgency: null,
     year: null,
     docVariant: null,
@@ -155,35 +163,34 @@ const ReceivedDocumentList = () => {
             doc.shortDescription?.toLowerCase().includes(filters.shortDescription.toLowerCase())
           );
         }
-        if (filters.departments.length > 0) {
-          filtered = filtered.filter((doc) =>
-            doc.departments?.some((dept) =>
-              filters.departments.includes(typeof dept === "object" ? dept._id : dept)
-            )
-          );
+        if (filters.issuingUnit) { // Changed from departments to issuingUnit
+          filtered = filtered.filter((doc) => doc.unit?._id === filters.issuingUnit);
         }
         if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
-          const startDeadline = moment(filters.deadlineRange[0]).startOf("day");
-          const endDeadline = moment(filters.deadlineRange[1]).endOf("day");
+          const startDeadline = dayjs(filters.deadlineRange[0]).startOf("day");
+          const endDeadline = dayjs(filters.deadlineRange[1]).endOf("day");
           filtered = filtered.filter((doc) => {
+            const deadline = doc.deadlineDay ? dayjs(doc.deadlineDay) : null;
             return (
-              doc.deadlineDay &&
-              moment(doc.deadlineDay).isBetween(startDeadline, endDeadline, "day", "[]")
+              deadline &&
+              deadline.isValid() &&
+              !deadline.isBefore(startDeadline) &&
+              !deadline.isAfter(endDeadline)
             );
           });
         }
         if (filters.createdAtRange[0] && filters.createdAtRange[1]) {
-          const startCreatedAt = moment(filters.createdAtRange[0]).startOf("day");
-          const endCreatedAt = moment(filters.createdAtRange[1]).endOf("day");
+          const startCreatedAt = dayjs(filters.createdAtRange[0]).startOf("day");
+          const endCreatedAt = dayjs(filters.createdAtRange[1]).endOf("day");
           filtered = filtered.filter((doc) => {
+            const createdAt = doc.createdAt ? dayjs(doc.createdAt) : null;
             return (
-              doc.createdAt &&
-              moment(doc.createdAt).isBetween(startCreatedAt, endCreatedAt, "day", "[]")
+              createdAt &&
+              createdAt.isValid() &&
+              !createdAt.isBefore(startCreatedAt) &&
+              !createdAt.isAfter(endCreatedAt)
             );
           });
-        }
-        if (filters.unit) {
-          filtered = filtered.filter((doc) => doc.unit?._id === filters.unit);
         }
         if (filters.urgency) {
           filtered = filtered.filter((doc) => doc.urgency === filters.urgency);
@@ -191,7 +198,9 @@ const ReceivedDocumentList = () => {
         if (filters.year) {
           filtered = filtered.filter((doc) => {
             return (
-              doc.year !== null && doc.year !== undefined && Number(doc.year) === Number(filters.year)
+              doc.year !== null &&
+              doc.year !== undefined &&
+              Number(doc.year) === Number(filters.year)
             );
           });
         }
@@ -255,10 +264,9 @@ const ReceivedDocumentList = () => {
     setFilters({
       docIdentifier: "",
       shortDescription: "",
-      departments: [],
+      issuingUnit: null, // Changed from departments to issuingUnit
       deadlineRange: [null, null],
       createdAtRange: [null, null],
-      unit: null,
       urgency: null,
       year: null,
       docVariant: null,
@@ -381,14 +389,6 @@ const ReceivedDocumentList = () => {
       render: (numOfPages) => numOfPages || "N/A",
       width: 80,
     },
-    // {
-    //   title: "Ngày văn bản",
-    //   dataIndex: "createdAt",
-    //   key: "createdAt",
-    //   render: (createdAt) => (createdAt ? moment(createdAt).format("DD/MM/YYYY") : "N/A"),
-    //   sorter: (a, b) => moment(a.createdAt).unix() - moment(b.createdAt).unix(),
-    //   width: 140,
-    // },
     {
       title: "Cơ quan ban hành",
       dataIndex: ["unit", "unitName"],
@@ -409,7 +409,7 @@ const ReceivedDocumentList = () => {
           </p>
           <p className="text-gray-700">
             Ngày ban hành:{" "}
-            <span className="font-semibold">{record.createdAt ? moment(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
+            <span className="font-semibold">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
           </p>
           <p className="text-gray-700">
             Trích yếu:
@@ -447,8 +447,6 @@ const ReceivedDocumentList = () => {
           <p className="text-gray-700">
             Người gửi: <span className="font-semibold">{record.sentBy?.name || "Không rõ"}</span>
           </p>
-        
-      
           {record.note && (
             <p className="text-gray-700">
               Ghi chú:
@@ -464,7 +462,6 @@ const ReceivedDocumentList = () => {
               </span>
             </p>
           )}
-       
         </div>
       ),
       width: 300,
@@ -522,7 +519,7 @@ const ReceivedDocumentList = () => {
             <Tag color={color}>{text}</Tag>
             {time && (
               <div className="text-gray-600 text-xs mt-1">
-                {moment(time).format("DD/MM/YYYY HH:mm")}
+                {dayjs(time).format("DD/MM/YYYY HH:mm")}
               </div>
             )}
           </div>
@@ -621,6 +618,10 @@ const ReceivedDocumentList = () => {
     },
   ];
 
+  const disabledDate = (current) => {
+    return current && (current < dayjs("1900-01-01") || current > dayjs().add(1, "year"));
+  };
+
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
@@ -644,25 +645,27 @@ const ReceivedDocumentList = () => {
             allowClear
           />
           <Select
-            placeholder="Đơn vị liên quan"
-            value={filters.departments}
-            onChange={(value) => handleFilterChange("departments", value)}
-            mode="multiple"
+            placeholder="Cơ quan ban hành" // Updated placeholder
+            value={filters.issuingUnit} // Changed from departments to issuingUnit
+            onChange={(value) => handleFilterChange("issuingUnit", value)} // Changed key
             allowClear
             className="w-full"
-            maxTagCount="responsive"
+            showSearch
+            filterOption={(input, option) =>
+              (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+            }
           >
-            {departments.map((dept) => (
-              <Option key={dept._id} value={dept._id}>
-                {dept.departmentName}
+            {units.map((unit) => (
+              <Option key={unit._id} value={unit._id}>
+                {unit.unitName}
               </Option>
             ))}
           </Select>
-          <DatePicker.RangePicker
+          <RangePicker
             placeholder={["Ngày VB từ", "đến"]}
             value={
               filters.createdAtRange[0] && filters.createdAtRange[1]
-                ? [moment(filters.createdAtRange[0]), moment(filters.createdAtRange[1])]
+                ? [dayjs(filters.createdAtRange[0]), dayjs(filters.createdAtRange[1])]
                 : null
             }
             onChange={(dates) =>
@@ -672,14 +675,15 @@ const ReceivedDocumentList = () => {
               )
             }
             className="w-full rounded-md"
-            format="DD/MM/YYYY"
+            format={dateFormat}
             allowClear
+            disabledDate={disabledDate}
           />
-          <DatePicker.RangePicker
+          <RangePicker
             placeholder={["Hạn xử lý từ", "đến"]}
             value={
               filters.deadlineRange[0] && filters.deadlineRange[1]
-                ? [moment(filters.deadlineRange[0]), moment(filters.deadlineRange[1])]
+                ? [dayjs(filters.deadlineRange[0]), dayjs(filters.deadlineRange[1])]
                 : null
             }
             onChange={(dates) =>
@@ -689,8 +693,9 @@ const ReceivedDocumentList = () => {
               )
             }
             className="w-full rounded-md"
-            format="DD/MM/YYYY"
+            format={dateFormat}
             allowClear
+            disabledDate={disabledDate}
           />
           <InputNumber
             placeholder="Năm VB (VD: 2025)"
@@ -698,7 +703,7 @@ const ReceivedDocumentList = () => {
             onChange={(value) => handleFilterChange("year", value)}
             className="w-full rounded-md"
             min={1900}
-            max={moment().year() + 100}
+            max={dayjs().year() + 100}
             controls={false}
             style={{ width: "100%" }}
           />
@@ -829,28 +834,6 @@ const ReceivedDocumentList = () => {
                   {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
                     "N/A"}
                 </p>
-              
-                {/* <p>
-                  <strong>Trạng thái đọc:</strong>{" "}
-                  {selectedDocument.assignedToUsers?.find(
-                    (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
-                  )?.isRead ? (
-                    <Tag color="green">
-                      Đã xem{" "}
-                      {selectedDocument.assignedToUsers?.find(
-                        (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
-                      )?.receivedDate
-                        ? moment(
-                            selectedDocument.assignedToUsers.find(
-                              (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
-                            ).receivedDate
-                          ).format("DD/MM/YYYY HH:mm")
-                        : ""}
-                    </Tag>
-                  ) : (
-                    <Tag color="red">Chưa xem</Tag>
-                  )}
-                </p> */}
               </Card>
               <Card size="small" className="border-gray-200 rounded-lg">
                 <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thông tin văn bản</h3>
@@ -859,12 +842,12 @@ const ReceivedDocumentList = () => {
                 </p>
                 <p>
                   <strong>Ngày ban hành:</strong>{" "}
-                  {selectedDocument.createdAt ? moment(selectedDocument.createdAt).format("DD/MM/YYYY") : "N/A"}
+                  {selectedDocument.createdAt ? dayjs(selectedDocument.createdAt).format("DD/MM/YYYY") : "N/A"}
                 </p>
                 <p>
                   <strong>Hạn xử lý:</strong>{" "}
                   {selectedDocument.deadlineDay
-                    ? moment(selectedDocument.deadlineDay).format("DD/MM/YYYY")
+                    ? dayjs(selectedDocument.deadlineDay).format("DD/MM/YYYY")
                     : "N/A"}
                 </p>
                 <p>

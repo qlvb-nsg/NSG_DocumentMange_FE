@@ -596,7 +596,8 @@ const RepliedDocList = () => {
         title: "Thao tác",
         key: "action",
         width: 150,
-        align: "center",
+     
+        fixed: "right",
         render: (text, record) => (
           <div className="flex flex-col gap-2">
             <Button

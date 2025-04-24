@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 // eslint-disable-next-line no-unused-vars
 import React, { useEffect, useState } from "react";
 import { Menu, Badge } from "antd";
@@ -18,23 +19,28 @@ function Sidebar() {
 
   useEffect(() => {
     const fetchPendingReplies = async () => {
-     
-      if (isAdmin() && userId) { 
+      if (isAdmin() && userId) {
         try {
-          const count = await getPendingRepliesForRecipient(userId); 
+          const count = await getPendingRepliesForRecipient(userId);
           setTotalPendingReplies(count);
-        // eslint-disable-next-line no-unused-vars
         } catch (error) {
-          setTotalPendingReplies(0); 
+          setTotalPendingReplies(0);
         }
       } else {
-        setTotalPendingReplies(0); 
-        console.log("Not an admin or no userId, skipping fetch."); // Debug log
+        setTotalPendingReplies(0);
       }
     };
-
+  
     fetchPendingReplies();
-  }, [userId, userRole]); 
+  
+    // Polling mỗi 30 giây
+    const interval = setInterval(() => {
+      fetchPendingReplies();
+    }, 30000);
+  
+    // Cleanup interval
+    return () => clearInterval(interval);
+  }, [userId, userRole]);
 
   const menuItems = [
     {
