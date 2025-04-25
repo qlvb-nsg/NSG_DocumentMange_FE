@@ -10,11 +10,10 @@ const Sidebar = () => {
   const { unreadDocCount, myPendingReplyCount, userRole, userId } = useNotificationContext();
   const [totalPendingReplies, setTotalPendingReplies] = useState(0);
   const [isCollapsed, setIsCollapsed] = useState(false);
-  
 
   const isAdmin = userRole === "admin" || userRole === "manager";
   const isStaff = userRole === "staff";
-  const ZaloOAID = import.meta.env.VITE_ZALO_OAID;
+
   // Fetch pending replies
   useEffect(() => {
     let interval;
@@ -34,29 +33,6 @@ const Sidebar = () => {
 
     return () => clearInterval(interval);
   }, [userId, isAdmin]);
-
-  // Load Zalo SDK script
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.src = "https://sp.zalo.me/plugins/sdk.js";
-    script.async = true;
-    document.body.appendChild(script);
-  
-    script.onload = () => {
-      // Initialize Zalo SDK manually
-      if (window.Zalo) {
-        window.Zalo.init({
-          oaid: import.meta.env.VITE_ZALO_OAID,
-          welcomeMessage: "Rất vui khi được hỗ trợ bạn!",
-          autopopup: 0,
-        });
-      }
-    };
-  
-    return () => {
-      document.body.removeChild(script);
-    };
-  }, []);
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed);
@@ -136,29 +112,8 @@ const Sidebar = () => {
         defaultSelectedKeys={["/"]}
         className="flex-1 border-none bg-gray-800"
         style={{ fontSize: "16px", fontWeight: "bold" }}
-      items={menuItems}
+        items={menuItems}
       />
-      <div
-        className="zalo-chat-widget-container p-2"
-        style={{ display: isCollapsed ? "none" : "block", position: "relative" }}
-      >
-        <div
-          className="zalo-chat-widget"
-          data-oaid={ZaloOAID}
-          data-welcome-message="Rất vui khi được hỗ trợ bạn!"
-          data-autopopup="0"
-          data-width=""
-          data-height=""
-          style={{
-            position: "relative !important",  
-            bottom: "auto !important",
-            left: "auto !important",
-            width: "100%",
-            height: "auto",
-            zIndex: 1,
-          }}
-        />
-      </div>
     </div>
   );
 };

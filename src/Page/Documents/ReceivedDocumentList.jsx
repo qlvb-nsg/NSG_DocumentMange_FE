@@ -39,7 +39,7 @@ const ReceivedDocumentList = () => {
   });
   const [users, setUsers] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [units, setUnits] = useState([]); // Removed eslint-disable-next-line since we're now using units
+  const [units, setUnits] = useState([]);
   const [docVariants, setDocVariants] = useState([]);
   const [selectedDocument, setSelectedDocument] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -52,7 +52,7 @@ const ReceivedDocumentList = () => {
   const [filters, setFilters] = useState({
     docIdentifier: "",
     shortDescription: "",
-    issuingUnit: null, // Renamed from departments to issuingUnit, repurposed the unit filter
+    issuingUnit: null,
     deadlineRange: [null, null],
     createdAtRange: [null, null],
     urgency: null,
@@ -163,7 +163,7 @@ const ReceivedDocumentList = () => {
             doc.shortDescription?.toLowerCase().includes(filters.shortDescription.toLowerCase())
           );
         }
-        if (filters.issuingUnit) { // Changed from departments to issuingUnit
+        if (filters.issuingUnit) {
           filtered = filtered.filter((doc) => doc.unit?._id === filters.issuingUnit);
         }
         if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
@@ -264,7 +264,7 @@ const ReceivedDocumentList = () => {
     setFilters({
       docIdentifier: "",
       shortDescription: "",
-      issuingUnit: null, // Changed from departments to issuingUnit
+      issuingUnit: null,
       deadlineRange: [null, null],
       createdAtRange: [null, null],
       urgency: null,
@@ -400,70 +400,83 @@ const ReceivedDocumentList = () => {
       title: "Thông tin văn bản",
       dataIndex: "title",
       key: "info",
-      render: (title, record) => (
-        <div className="space-y-1 text-sm">
-          {title && <strong className="text-base text-blue-700 block mb-1">{title}</strong>}
-          <p className="text-gray-700">
-            Số ký hiệu:{" "}
-            <span className="font-semibold text-blue-600">{record.docNum || "N/A"}/{record.docCode || "N/A"}</span>
-          </p>
-          <p className="text-gray-700">
-            Ngày ban hành:{" "}
-            <span className="font-semibold">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
-          </p>
-          <p className="text-gray-700">
-            Trích yếu:
-            <span
-              className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSelectedDocument(record);
-                Modal.info({
-                  title: "Trích yếu",
-                  content: <p className="whitespace-pre-wrap">{record.shortDescription || "Không có"}</p>,
-                  okText: "Đóng",
-                  centered: true,
-                });
-              }}
-            >
-              {truncateText(record.shortDescription)}
-            </span>
-          </p>
-          {record.principalIdea && (
+      render: (title, record) => {
+        // Lọc assignedToUsers để chỉ hiển thị những người có onTime khác null
+        const filteredAssignedToUsers = record.assignedToUsers?.filter((assignment) => assignment.onTime !== null) || [];
+        return (
+          <div className="space-y-1 text-sm">
+            {title && <strong className="text-base text-blue-700 block mb-1">{title}</strong>}
             <p className="text-gray-700">
-              Bút phê:
+              Số ký hiệu:{" "}
+              <span className="font-semibold text-blue-600">{record.docNum || "N/A"}/{record.docCode || "N/A"}</span>
+            </p>
+            <p className="text-gray-700">
+              Ngày ban hành:{" "}
+              <span className="font-semibold">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
+            </p>
+            <p className="text-gray-700">
+              Trích yếu:
               <span
                 className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
                 onClick={(e) => {
                   e.stopPropagation();
                   setSelectedDocument(record);
-                  setIsPrincipalIdeaModalVisible(true);
+                  Modal.info({
+                    title: "Trích yếu",
+                    content: <p className="whitespace-pre-wrap">{record.shortDescription || "Không có"}</p>,
+                    okText: "Đóng",
+                    centered: true,
+                  });
                 }}
               >
-                {truncateText(record.principalIdea)}
+                {truncateText(record.shortDescription)}
               </span>
             </p>
-          )}
-          <p className="text-gray-700">
-            Người gửi: <span className="font-semibold">{record.sentBy?.name || "Không rõ"}</span>
-          </p>
-          {record.note && (
+            {record.principalIdea && (
+              <p className="text-gray-700">
+                Bút phê:
+                <span
+                  className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedDocument(record);
+                    setIsPrincipalIdeaModalVisible(true);
+                  }}
+                >
+                  {truncateText(record.principalIdea)}
+                </span>
+              </p>
+            )}
             <p className="text-gray-700">
-              Ghi chú:
-              <span
-                className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedDocument(record);
-                  setIsNoteModalVisible(true);
-                }}
-              >
-                {truncateText(record.note)}
+              Người gửi: <span className="font-semibold">{record.sentBy?.name || "Không rõ"}</span>
+            </p>
+            <p className="text-gray-700">
+              Người chủ trì: <span className="font-semibold">
+                {filteredAssignedToUsers.length > 0
+                  ? filteredAssignedToUsers
+                      .map((assign) => findExecutorName(assign.userId?._id || assign.userId))
+                      .join(", ") || "N/A"
+                  : "N/A"}
               </span>
             </p>
-          )}
-        </div>
-      ),
+            {record.note && (
+              <p className="text-gray-700">
+                Ghi chú:
+                <span
+                  className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedDocument(record);
+                    setIsNoteModalVisible(true);
+                  }}
+                >
+                  {truncateText(record.note)}
+                </span>
+              </p>
+            )}
+          </div>
+        );
+      },
       width: 300,
     },
     {
@@ -573,6 +586,8 @@ const ReceivedDocumentList = () => {
           (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === currentUserId
         );
         const isRead = userAssignment?.isRead;
+        // Kiểm tra xem người dùng hiện tại có onTime khác null hay không
+        const canReply = userAssignment?.onTime !== null;
 
         return (
           <div className="flex flex-col gap-2">
@@ -600,17 +615,19 @@ const ReceivedDocumentList = () => {
                 Đã xem
               </Button>
             )}
-            <Button
-              type="default"
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleReply(record);
-              }}
-              className="w-full rounded-md border-blue-500 text-blue-500 hover:bg-blue-50"
-            >
-              Trả lời
-            </Button>
+            {canReply && (
+              <Button
+                type="default"
+                size="small"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleReply(record);
+                }}
+                className="w-full rounded-md border-blue-500 text-blue-500 hover:bg-blue-50"
+              >
+                Trả lời
+              </Button>
+            )}
           </div>
         );
       },
@@ -645,9 +662,9 @@ const ReceivedDocumentList = () => {
             allowClear
           />
           <Select
-            placeholder="Cơ quan ban hành" // Updated placeholder
-            value={filters.issuingUnit} // Changed from departments to issuingUnit
-            onChange={(value) => handleFilterChange("issuingUnit", value)} // Changed key
+            placeholder="Cơ quan ban hành"
+            value={filters.issuingUnit}
+            onChange={(value) => handleFilterChange("issuingUnit", value)}
             allowClear
             className="w-full"
             showSearch
@@ -825,9 +842,12 @@ const ReceivedDocumentList = () => {
                 </p>
                 <p>
                   <strong>Người chủ trì:</strong>{" "}
-                  {selectedDocument.assignedToUsers
-                    ?.map((assign) => findExecutorName(assign.userId?._id || assign.userId))
-                    .join(", ") || "N/A"}
+                  {selectedDocument.assignedToUsers?.length > 0
+                    ? selectedDocument.assignedToUsers
+                        .filter((assign) => assign.onTime !== null)
+                        .map((assign) => findExecutorName(assign.userId?._id || assign.userId))
+                        .join(", ") || "N/A"
+                    : "N/A"}
                 </p>
                 <p>
                   <strong>Người nhận:</strong>{" "}

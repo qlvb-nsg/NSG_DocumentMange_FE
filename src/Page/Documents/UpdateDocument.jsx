@@ -74,6 +74,11 @@ const UpdateDocumentPage = () => {
         }
         const doc = response.data;
 
+        // Lọc assignedToUsers để chỉ lấy những người có onTime !== null
+        const filteredAssignedToUsers = doc.assignedToUsers
+          ?.filter(user => user.onTime !== null)
+          .map(user => user.userId?._id || user.userId) || [];
+
         form.setFieldsValue({
           docType: doc.docType,
           docVariant: doc.docVariant?._id,
@@ -91,7 +96,7 @@ const UpdateDocumentPage = () => {
           note: doc.note,
           urgency: doc.urgency,
           executors: doc.executors?.map(executor => `${executor.executorType}|${executor.executorId}`) || [],
-          assignedToUsers: doc.assignedToUsers?.map(user => user.userId?._id || user.userId) || [],
+          assignedToUsers: filteredAssignedToUsers,
           createAt: doc.createAt ? dayjs(doc.createAt) : null,
           receivedAt: doc.receivedAt ? dayjs(doc.receivedAt) : null,
           unit: doc.unit?._id,
@@ -295,6 +300,8 @@ const UpdateDocumentPage = () => {
       }).filter(Boolean);
       formData.append('executors', JSON.stringify(executors));
 
+      // Lọc assignedToUsers để chỉ gửi những người có onTime !== null (nếu cần)
+      // Tuy nhiên, vì form đã lọc giá trị ban đầu, logic hiện tại đủ tốt
       const assignedToUsers = (values.assignedToUsers || []).map(userId => ({
         userId,
         status: "received",
@@ -437,7 +444,6 @@ const UpdateDocumentPage = () => {
                       <Form.Item
                         name="docNumReceived"
                         label="Số văn bản đến"
-                     
                       >
                         <InputNumber
                           min={1}
@@ -525,7 +531,7 @@ const UpdateDocumentPage = () => {
                     </>
                   )}
                   <Col xs={24} md={12}>
-                    <Form.Item name="executors" label="Đơn vị nhận xử lý">
+                    <Form.Item name="executors" label="Đơn vị / Người nhận">
                       <Select
                         mode="multiple"
                         placeholder="Chọn đơn vị/cá nhân"

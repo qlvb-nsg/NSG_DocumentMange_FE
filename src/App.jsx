@@ -1,58 +1,77 @@
 /* eslint-disable no-unused-vars */
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Outlet } from "react-router-dom";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-// Private Route
 import PrivateRoute from "./Page/Authentication/PrivateRoute";
-//NotAuthorized
 import NotAuthorized from "./components/Notauthorized";
-// Notification Context
 import { NotificationProvider } from "./context/NotificationContext.jsx";
-
 import Sidebar from "./Page/Navbar/Navbar";
 import AppHeader from "./Page/Navbar/Header";
-
 import Dashboard from "./Page/Dashboard/Dashboard";
-
-// Documents
 import CreateDocument from "./Page/Documents/CreateDocument";
-// import AllDocuments from "./Page/Documents/AllDocuments";
 import UpdateDocumentPage from "./Page/Documents/UpdateDocument";
 import SentDocumentList from "./Page/Documents/SentDocumentList.jsx";
 import ReceivedDocumentList from "./Page/Documents/ReceivedDocumentList.jsx";
-//reply
- import AllRepliedDoc from "./Page/Reply/getAllRepliedDoc";
- import Replylist from "./Page/Reply/replyDoc";
- import EditRepliedDoc from "./Page/Reply/EditRepliedDoc";
-
-// DocVariant
-import DocVariantPage from "./Page/DocVariant/DocVariantPage"
-
-
-//menber
+import AllRepliedDoc from "./Page/Reply/getAllRepliedDoc";
+import Replylist from "./Page/Reply/replyDoc";
+import EditRepliedDoc from "./Page/Reply/EditRepliedDoc";
+import DocVariantPage from "./Page/DocVariant/DocVariantPage";
 import Members from "./Page/Members/Menber";
-// import UnitInformation from "./Page/Members/UnitInformation";
-
-// Login
 import Login from "./Page/Authentication/Login";
-//resetpass
 import ResetPass from "./Page/Authentication/resetPassword";
-
-//Department 
 import DepartmentForm from "./Page/Department/DepartmentForm";
-//Position
 import Position from "./Page/Position/PositionFrom";
-//CreateUser
 import CreateUser from "./Page/CreateUser/Createuser";
 import UserListPage from "./Page/CreateUser/UserListPage";
-// Units
 import UnitList from './Page/Units/UnitList';
-//Report
-import Report from './Page/Report/Report.jsx'
-
+import Report from './Page/Report/Report.jsx';
 import ProtectedRoute from "./components/ProtectedRoute";
+import Draggable from "react-draggable";
 
 function App() {
+  const ZaloOAID = import.meta.env.VITE_ZALO_OAID;
+  const zaloWidgetRef = useRef(null);
+
+  // Load Zalo SDK script
+  useEffect(() => {
+    console.log("Checking for Zalo SDK script...");
+    if (document.querySelector('script[src="https://sp.zalo.me/plugins/sdk.js"]')) {
+      console.log("Zalo SDK script already exists, skipping...");
+      return;
+    }
+
+    console.log("Loading Zalo SDK script...");
+    const script = document.createElement("script");
+    script.src = "https://sp.zalo.me/plugins/sdk.js";
+    script.async = true;
+    document.body.appendChild(script);
+
+    script.onload = () => {
+      console.log("Zalo SDK script loaded.");
+      if (window.Zalo) {
+        console.log("Initializing Zalo SDK with OAID:", ZaloOAID);
+        window.Zalo.init({
+          oaid: ZaloOAID,
+          welcomeMessage: "Rất vui khi được hỗ trợ bạn!",
+          autopopup: 0,
+        });
+      } else {
+        console.error("Zalo SDK not available.");
+      }
+    };
+
+    script.onerror = () => {
+      console.error("Failed to load Zalo SDK script.");
+    };
+
+    return () => {
+      console.log("Cleaning up Zalo SDK script...");
+      if (script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
+    };
+  }, []);
+
   return (
     <Router>
       <Routes>
@@ -81,41 +100,66 @@ function App() {
                         backgroundColor: "#f0f2f5",
                       }}
                     >
-                      <Outlet /> 
+                      <Outlet />
                     </div>
                   </div>
+                  {/* Zalo Widget */}
+                  <Draggable
+                    defaultPosition={{ x: 20, y: 20 }}
+                    bounds="body"
+                    handle=".zalo-chat-widget-container"
+                  >
+                    <div
+                      className="zalo-chat-widget-container"
+                      ref={zaloWidgetRef}
+                      style={{
+                        position: "fixed",
+                        cursor: "move",
+                        zIndex: 2000,
+                        bottom: "20px",
+                        right: "20px",
+                        width: "60px", // Tăng kích thước để bao quanh icon
+                        height: "60px",
+                      }}
+                    >
+                      <div
+                        className="zalo-chat-widget"
+                        data-oaid={ZaloOAID}
+                        data-welcome-message="Rất vui khi được hỗ trợ bạn!"
+                        data-autopopup="0"
+                        data-width="350"
+                        data-height="420"
+                        style={{
+                          width: "350px",
+                          height: "420px",
+                        }}
+                      />
+                    </div>
+                  </Draggable>
                 </div>
               </NotificationProvider>
             </PrivateRoute>
           }
-        > 
-           <Route path="not-authorized" element={<NotAuthorized />} /> 
-          <Route index element={<Dashboard />} /> 
-          <Route path="dashboard" element={<Dashboard />} /> 
-
+        >
+          <Route path="not-authorized" element={<NotAuthorized />} />
+          <Route index element={<Dashboard />} />
+          <Route path="dashboard" element={<Dashboard />} />
           <Route path="documents/create" element={<CreateDocument />} />
-          {/* <Route path="documents/all" element={<AllDocuments />} /> */}
           <Route path="documents/SentDocumentList" element={<SentDocumentList />} />
           <Route path="documents/ReceivedDocumentList" element={<ReceivedDocumentList />} />
           <Route path="/documents/edit/:documentId" element={<UpdateDocumentPage />} />
-
-
           <Route path="members" element={<Members />} />
-          {/* <Route path="UnitInformation" element={<UnitInformation />} /> */}
-
           <Route path="replyDoc" element={<Replylist />} />
           <Route path="getAllRepliedDoc" element={<AllRepliedDoc />} />
           <Route path="/repliedDocs/edit/:id" element={<EditRepliedDoc />} />
-
           <Route element={<ProtectedRoute />}>
-          <Route path="DepartmentForm" element={<DepartmentForm />} />
-          <Route path="Position" element={<Position />} />
-          <Route path="DocVariantPage" element={<DocVariantPage />} />
-          <Route path="CreateUser" element={<CreateUser />} />
-          <Route path="Listusers" element={<UserListPage />} />
-          <Route path="Units" element={<UnitList />} />
-          <Route path="Report" element={<Report />} />
-
+            <Route path="DepartmentForm" element={<DepartmentForm />} />
+            <Route path="Position" element={<Position />} />
+            <Route path="DocVariantPage" element={<DocVariantPage />} />
+            <Route path="CreateUser" element={<CreateUser />} />
+            <Route path="Listusers" element={<UserListPage />} />
+            <Route path="Units" element={<UnitList />} />
+            <Route path="Report" element={<Report />} />
           </Route>
         </Route>
       </Routes>
