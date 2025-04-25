@@ -74,9 +74,9 @@ export const getDocumentsByUserAndType = async (userId, docType, page = 1, limit
     }
 };
 
-export const deleteDocument = async (documentId) => {
+export const deleteDocument = async (documentId,userId) => {
     try {
-      const response = await axiosInstance.delete(`/documents/${documentId}`);
+      const response = await axiosInstance.delete(`/documents/${documentId}/${userId}`);
       return response.data; // Trả về kết quả từ API
     } catch (error) {
       console.error("lỗi ko thể xóa văn bản:", error.response?.data || error.message);

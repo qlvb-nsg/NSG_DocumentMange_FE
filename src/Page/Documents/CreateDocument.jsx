@@ -1,5 +1,22 @@
 import { useState, useEffect } from "react";
-import { Form, Input, InputNumber, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Tooltip, Collapse, Tag, Spin } from "antd";
+import {
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Button,
+  DatePicker,
+  Upload,
+  message,
+  Row,
+  Col,
+  Card,
+  Space,
+  Tooltip,
+  Collapse,
+  Tag,
+  Spin,
+} from "antd";
 import { UploadOutlined, InfoCircleOutlined, SaveOutlined, RedoOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { uploadDocument, getNextDocNum, getTotalDocNum } from "../../api/documentApi";
@@ -10,17 +27,21 @@ import { getAllUnits } from "../../api/unitApi.js";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import dayjs from "dayjs";
-import debounce from 'lodash/debounce';
+import debounce from "lodash/debounce";
 
 const { Option } = Select;
 const { Panel } = Collapse;
 
 const urgencyTag = (urgency) => {
   switch (urgency) {
-    case "normal": return <Tag color="blue">Bình thường</Tag>;
-    case "high": return <Tag color="orange">Khẩn</Tag>;
-    case "immediately": return <Tag color="red">Hỏa tốc</Tag>;
-    default: return null;
+    case "normal":
+      return <Tag color="blue">Bình thường</Tag>;
+    case "high":
+      return <Tag color="orange">Khẩn</Tag>;
+    case "immediately":
+      return <Tag color="red">Hỏa tốc</Tag>;
+    default:
+      return null;
   }
 };
 
@@ -38,9 +59,9 @@ const DocumentForm = () => {
   const [loadingData, setLoadingData] = useState(true);
   const [fileList, setFileList] = useState([]);
   const [currentUserId, setCurrentUserId] = useState(null);
-  const [displayPositionName, setDisplayPositionName] = useState('');
+  const [displayPositionName, setDisplayPositionName] = useState("");
 
-  const docTypeWatch = Form.useWatch('docType', form);
+  const docTypeWatch = Form.useWatch("docType", form);
 
   useEffect(() => {
     const token = Cookies.get("accessToken");
@@ -86,7 +107,7 @@ const DocumentForm = () => {
           executors: [],
           departments: [],
           unit: null,
-          docType: 'sent',
+          docType: "sent",
         });
         setFileList([]);
         setNextDocNum(null);
@@ -104,32 +125,32 @@ const DocumentForm = () => {
   useEffect(() => {
     const fixedSignerId = import.meta.env.VITE_FIXED_RECEIVED_SIGNER_ID;
     if (!fixedSignerId) {
-      console.error("Lỗi: Biến môi trường VITE_FIXED_RECEIVED_SIGNER_ID chưa được đặt. Vui lòng liên hệ quản trị viên.!");
+      console.error("Lỗi: Biến môi trường VITE_FIXED_RECEIVED_SIGNER_ID chưa được đặt.");
       message.error("Lỗi cấu hình hệ thống. Vui lòng liên hệ quản trị viên.");
-      form.setFieldsValue({ signer: undefined, position: '', departments: [] });
-      setDisplayPositionName('');
+      form.setFieldsValue({ signer: undefined, position: "", departments: [] });
+      setDisplayPositionName("");
       return;
     }
 
-    if (docTypeWatch === 'received') {
-      const fixedSignerDetails = signers.find(s => s._id === fixedSignerId);
-      const fixedSignerPositionId = fixedSignerDetails?.position?._id || '';
-      const fixedSignerPositionName = fixedSignerDetails?.position?.positionName || '';
+    if (docTypeWatch === "received") {
+      const fixedSignerDetails = signers.find((s) => s._id === fixedSignerId);
+      const fixedSignerPositionId = fixedSignerDetails?.position?._id || "";
+      const fixedSignerPositionName = fixedSignerDetails?.position?.positionName || "";
       const fixedSignerDepartmentId = fixedSignerDetails?.department?._id;
 
       form.setFieldsValue({
         signer: fixedSignerId || undefined,
         position: fixedSignerPositionId,
-        departments: fixedSignerDepartmentId ? [fixedSignerDepartmentId] : []
+        departments: fixedSignerDepartmentId ? [fixedSignerDepartmentId] : [],
       });
       setDisplayPositionName(fixedSignerPositionName);
-    } else if (docTypeWatch === 'sent') {
+    } else if (docTypeWatch === "sent") {
       form.setFieldsValue({
         signer: undefined,
-        position: '',
-        departments: []
+        position: "",
+        departments: [],
       });
-      setDisplayPositionName('');
+      setDisplayPositionName("");
     }
   }, [docTypeWatch, form, signers]);
 
@@ -145,7 +166,7 @@ const DocumentForm = () => {
       return;
     }
     try {
-      if (selectedDocType === 'received') {
+      if (selectedDocType === "received") {
         const [nextDocNumRes, totalDocNumRes] = await Promise.all([
           getNextDocNum(selectedDocType, selectedVariant, selectedYear),
           getTotalDocNum(selectedVariant, selectedYear),
@@ -190,13 +211,13 @@ const DocumentForm = () => {
   const handleFileChange = ({ fileList: newFileList }) => setFileList(newFileList);
 
   const handleSignerChange = (signerId) => {
-    if (form.getFieldValue('docType') === 'received') {
+    if (form.getFieldValue("docType") === "received") {
       return;
     }
     const selectedSigner = signers.find((signer) => signer._id === signerId);
     const signerDepartmentId = selectedSigner?.department?._id;
-    const signerPositionId = selectedSigner?.position?._id || '';
-    const signerPositionName = selectedSigner?.position?.positionName || '';
+    const signerPositionId = selectedSigner?.position?._id || "";
+    const signerPositionName = selectedSigner?.position?.positionName || "";
     form.setFieldsValue({
       position: signerPositionId,
       departments: signerDepartmentId ? [signerDepartmentId] : [],
@@ -216,23 +237,23 @@ const DocumentForm = () => {
       let finalPositionId = values.position;
       let finalDepartments = values.departments;
 
-      if (values.docType === 'received') {
+      if (values.docType === "received") {
         const fixedSignerId = import.meta.env.VITE_FIXED_RECEIVED_SIGNER_ID;
         if (!fixedSignerId) throw new Error("Lỗi cấu hình: Thiếu ID người ký cố định cho văn bản đến.");
 
-        const fixedSignerDetails = signers.find(s => s._id === fixedSignerId);
+        const fixedSignerDetails = signers.find((s) => s._id === fixedSignerId);
         if (!fixedSignerDetails) throw new Error(`Không tìm thấy thông tin người ký cố định (ID: ${fixedSignerId})`);
 
         finalSignerId = fixedSignerId;
-        finalPositionId = fixedSignerDetails?.position?._id || '';
+        finalPositionId = fixedSignerDetails?.position?._id || "";
         const fixedSignerDepartmentId = fixedSignerDetails?.department?._id;
         finalDepartments = fixedSignerDepartmentId ? [fixedSignerDepartmentId] : [];
       } else {
-        const selectedSignerDetails = signers.find(s => s._id === finalSignerId);
+        const selectedSignerDetails = signers.find((s) => s._id === finalSignerId);
         if (!selectedSignerDetails) {
           throw new Error(`Người ký được chọn (ID: ${finalSignerId}) không hợp lệ hoặc không tìm thấy.`);
         }
-        finalPositionId = selectedSignerDetails?.position?._id || '';
+        finalPositionId = selectedSignerDetails?.position?._id || "";
         const signerDepartmentId = selectedSignerDetails?.department?._id;
         finalDepartments = signerDepartmentId ? [signerDepartmentId] : [];
         form.setFieldsValue({ position: finalPositionId, departments: finalDepartments });
@@ -242,43 +263,57 @@ const DocumentForm = () => {
         throw new Error("ID người ký không hợp lệ hoặc không được cung cấp.");
       }
 
+      if (!finalDepartments.length) {
+        throw new Error("Phải chọn ít nhất một đơn vị (departments).");
+      }
+
+      // Format executors
       const executors = (values.executors || []).map((e) => {
         const [type, id] = e.split("|");
         if (!type || !id) throw new Error(`Định dạng không hợp lệ cho đơn vị nhận: ${e}`);
         return { executorId: id, executorType: type };
       });
+
+      // Format assignedToUsers with status and onTime
       const assignedToUsers = (values.assignedToUsers || []).map((userId) => {
         if (!userId) throw new Error(`ID người nhận không hợp lệ: ${userId}`);
-        return { userId, status: "received" };
+        return {
+          userId,
+          status: "received",
+          onTime: values.deadlineDay ? "pending" : "onTime",
+          isRead: false,
+          receivedDate: null,
+        };
       });
 
+      // Append form data
       formData.append("sentBy", currentUserId);
       formData.append("docType", values.docType);
       formData.append("docVariant", values.docVariant);
       formData.append("year", values.year);
       formData.append("deadlineDay", values.deadlineDay ? values.deadlineDay.format("YYYY-MM-DD") : "");
       formData.append("docNum", values.docNum);
-      formData.append("docNumReceived", values.docNumReceived || "");
       formData.append("docCode", values.docCode);
       formData.append("signer", finalSignerId);
       formData.append("position", finalPositionId || "");
-      formData.append("departments", JSON.stringify(finalDepartments || []));
-      if (values.docType === 'received' && values.unit) {
-        formData.append("unit", values.unit);
-      } else if (values.docType === 'received' && !values.unit) {
-        throw new Error("Cơ quan ban hành là bắt buộc đối với văn bản đến.");
-      }
+      formData.append("departments", JSON.stringify(finalDepartments));
+      formData.append("executors", JSON.stringify(executors));
+      formData.append("assignedToUsers", JSON.stringify(assignedToUsers));
       formData.append("principalIdea", values.principalIdea || "");
-      formData.append("numOfPages", values.numOfPages || 0);
+      formData.append("numOfPages", values.numOfPages || 1);
       formData.append("shortDescription", values.shortDescription || "");
       formData.append("note", values.note || "");
       formData.append("urgency", values.urgency);
       formData.append("createAt", values.createAt ? values.createAt.format("YYYY-MM-DD") : "");
-      formData.append("receivedAt", values.receivedAt ? values.receivedAt.format("YYYY-MM-DD") : "");
+      
+      if (values.docType === "received") {
+        if (!values.unit) throw new Error("Cơ quan ban hành là bắt buộc đối với văn bản đến.");
+        formData.append("unit", values.unit);
+        formData.append("receivedAt", values.receivedAt ? values.receivedAt.format("YYYY-MM-DD") : "");
+        formData.append("docNumReceived", values.docNumReceived || "");
+      }
 
-      formData.append("executors", JSON.stringify(executors));
-      formData.append("assignedToUsers", JSON.stringify(assignedToUsers));
-
+      // Append files
       fileList.forEach((file) => {
         if (file.originFileObj) {
           formData.append("files", file.originFileObj);
@@ -302,7 +337,7 @@ const DocumentForm = () => {
         executors: [],
         departments: [],
         unit: null,
-        docType: 'sent',
+        docType: "sent",
       });
       navigate("/documents/SentDocumentList");
     } catch (error) {
@@ -311,7 +346,7 @@ const DocumentForm = () => {
         const fieldName = firstErrorField.name.join(".");
         const errorMessage = firstErrorField.errors[0];
         form.scrollToField(fieldName, { behavior: "smooth", block: "center" });
-        message.error(`Lỗi nhập liệu: ${errorMessage || 'Vui lòng kiểm tra lại các trường đã nhập.'}`);
+        message.error(`Lỗi nhập liệu: ${errorMessage || "Vui lòng kiểm tra lại các trường đã nhập."}`);
       } else {
         console.error("Error uploading document:", error);
         const serverErrorMessage = error.response?.data?.message || error.message || "Lỗi không xác định.";
@@ -335,20 +370,33 @@ const DocumentForm = () => {
             </Space>
           }
           bordered={false}
-          className={`shadow-md rounded-lg transition-all ${loadingData ? 'blur-sm' : ''}`}
+          className={`shadow-md rounded-lg transition-all ${loadingData ? "blur-sm" : ""}`}
         >
           <Form
             form={form}
             layout="vertical"
             onFinish={handleSubmit}
             disabled={loadingData || loading}
-            onKeyDown={(e) => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); form.submit(); } }}
+            onKeyDown={(e) => {
+              if (e.ctrlKey && e.key === "s") {
+                e.preventDefault();
+                form.submit();
+              }
+            }}
           >
             <Collapse defaultActiveKey={["1", "2", "3"]} expandIconPosition="right" ghost className="mb-6">
-              <Panel header={<span className="font-semibold text-base md:text-lg">Thông tin cơ bản</span>} key="1" className="bg-white rounded-md mb-4 shadow-sm">
+              <Panel
+                header={<span className="font-semibold text-base md:text-lg">Thông tin cơ bản</span>}
+                key="1"
+                className="bg-white rounded-md mb-4 shadow-sm"
+              >
                 <Row gutter={[16, 16]}>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="docType" label="Kiểu văn bản" rules={[{ required: true, message: "Chọn kiểu văn bản!" }]}>
+                    <Form.Item
+                      name="docType"
+                      label="Kiểu văn bản"
+                      rules={[{ required: true, message: "Chọn kiểu văn bản!" }]}
+                    >
                       <Select placeholder="Chọn kiểu văn bản" onChange={debouncedGetNextDocNum}>
                         <Option value="sent">Văn bản đi</Option>
                         <Option value="received">Văn bản đến</Option>
@@ -356,28 +404,58 @@ const DocumentForm = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="docVariant" label="Loại văn bản" rules={[{ required: true, message: "Chọn loại văn bản!" }]}>
-                      <Select placeholder="Chọn loại văn bản" onChange={debouncedGetNextDocNum} showSearch filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}>
+                    <Form.Item
+                      name="docVariant"
+                      label="Loại văn bản"
+                      rules={[{ required: true, message: "Chọn loại văn bản!" }]}
+                    >
+                      <Select
+                        placeholder="Chọn loại văn bản"
+                        onChange={debouncedGetNextDocNum}
+                        showSearch
+                        filterOption={(input, option) =>
+                          (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+                        }
+                      >
                         {docVariants.map((variant) => (
-                          <Option key={variant._id} value={variant._id}>{variant.docVariantName}</Option>
+                          <Option key={variant._id} value={variant._id}>
+                            {variant.docVariantName}
+                          </Option>
                         ))}
                       </Select>
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
                     <Form.Item name="year" label="Năm" rules={[{ required: true, message: "Nhập năm!" }]}>
-                      <InputNumber min={1900} max={dayjs().year() + 1} style={{ width: "100%" }} onChange={debouncedGetNextDocNum} />
+                      <InputNumber
+                        min={1900}
+                        max={dayjs().year() + 1}
+                        style={{ width: "100%" }}
+                        onChange={debouncedGetNextDocNum}
+                      />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="createAt" label="Ngày văn bản" rules={[{ required: true, message: "Chọn ngày nhận văn bản!" }]}>
+                    <Form.Item
+                      name="createAt"
+                      label="Ngày văn bản"
+                      rules={[{ required: true, message: "Chọn ngày văn bản!" }]}
+                    >
                       <DatePicker style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
                     </Form.Item>
                   </Col>
-                  {docTypeWatch === 'received' && (
+                  {docTypeWatch === "received" && (
                     <Col xs={24} sm={12} md={8}>
-                      <Form.Item name="receivedAt" label="Ngày nhận văn bản đến" rules={[{ required: true, message: "Chọn ngày nhận văn bản đến!" }]}>
-                        <DatePicker  style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
+                      <Form.Item
+                        name="receivedAt"
+                        label="Ngày nhận văn bản đến"
+                        rules={[{ required: true, message: "Chọn ngày nhận văn bản đến!" }]}
+                      >
+                        <DatePicker
+                          style={{ width: "100%" }}
+                          placeholder="Chọn ngày"
+                          format="DD/MM/YYYY"
+                        />
                       </Form.Item>
                     </Col>
                   )}
@@ -387,11 +465,11 @@ const DocumentForm = () => {
                         style={{ width: "100%" }}
                         placeholder="Chọn ngày (nếu có)"
                         format="DD/MM/YYYY"
-                        disabledDate={(current) => current && current < dayjs().startOf('day')} // Không cho chọn ngày quá khứ
+                        disabledDate={(current) => current && current < dayjs().startOf("day")}
                       />
                     </Form.Item>
                   </Col>
-                  {docTypeWatch === 'received' && (
+                  {docTypeWatch === "received" && (
                     <Col xs={24} sm={12} md={8}>
                       <Form.Item
                         name="docNumReceived"
@@ -410,41 +488,58 @@ const DocumentForm = () => {
                   <Col xs={24} sm={12} md={8}>
                     <Form.Item label="Số/Ký hiệu văn bản" required>
                       <Space.Compact style={{ width: "100%" }}>
-                        <Form.Item name="docNum" noStyle rules={[{ required: true, message: "Nhập số văn bản!" }]}>
+                        <Form.Item
+                          name="docNum"
+                          noStyle
+                          rules={[{ required: true, message: "Nhập số văn bản!" }]}
+                        >
                           <InputNumber
                             min={1}
                             placeholder={nextDocNum ? `Gợi ý: ${nextDocNum}` : "Số văn bản"}
                             style={{ width: "40%" }}
                           />
                         </Form.Item>
-                        <Input placeholder="/" disabled style={{ width: "10%", textAlign: "center", background: '#fff', borderColor: '#d9d9d9' }} />
-                        <Form.Item name="docCode" noStyle rules={[{ required: true, message: "Nhập ký hiệu!" }]}>
+                        <Input
+                          placeholder="/"
+                          disabled
+                          style={{ width: "10%", textAlign: "center", background: "#fff", borderColor: "#d9d9d9" }}
+                        />
+                        <Form.Item
+                          name="docCode"
+                          noStyle
+                          rules={[{ required: true, message: "Nhập ký hiệu!" }]}
+                        >
                           <Input placeholder="Ký hiệu" style={{ width: "50%" }} />
                         </Form.Item>
                       </Space.Compact>
                       <Tooltip title={nextDocNum ? "Số đã được lấy tự động" : "Lấy gợi ý số tiếp theo (nếu cần)"}>
-                        <Button type="link" onClick={debouncedGetNextDocNum} icon={<RedoOutlined />} className="p-0 mt-1 text-xs">
+                        <Button
+                          type="link"
+                          onClick={debouncedGetNextDocNum}
+                          icon={<RedoOutlined />}
+                          className="p-0 mt-1 text-xs"
+                        >
                           {nextDocNum ? "Đã lấy số" : "Gợi ý số"}
                         </Button>
                       </Tooltip>
                     </Form.Item>
                   </Col>
-           
-              
-                  {docTypeWatch === 'received' && (
+                  {docTypeWatch === "received" && (
                     <Col xs={24}>
                       <Form.Item
                         name="unit"
                         label="Cơ quan ban hành"
-                        rules={[{ required: true, message: 'Vui lòng chọn cơ quan ban hành!' }]}
+                        rules={[{ required: true, message: "Vui lòng chọn cơ quan ban hành!" }]}
                       >
                         <Select
                           placeholder="Chọn cơ quan ban hành"
                           allowClear
                           showSearch
-                          filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
+                          filterOption={(input, option) =>
+                            (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+                          }
                         >
-                          {units.map(unit => (
+                          {units.map((unit) => (
                             <Option key={unit._id} value={unit._id}>
                               {unit.unitName}
                             </Option>
@@ -456,11 +551,19 @@ const DocumentForm = () => {
                 </Row>
               </Panel>
 
-              <Panel header={<span className="font-semibold text-base md:text-lg">Người ký & Người nhận</span>} key="2" className="bg-white rounded-md mb-4 shadow-sm">
+              <Panel
+                header={<span className="font-semibold text-base md:text-lg">Người ký & Người nhận</span>}
+                key="2"
+                className="bg-white rounded-md mb-4 shadow-sm"
+              >
                 <Row gutter={[16, 16]}>
-                  {docTypeWatch !== 'received' && (
+                  {docTypeWatch !== "received" && (
                     <Col xs={24} sm={12} md={8}>
-                      <Form.Item name="signer" label="Người ký" rules={[{ required: true, message: "Chọn người ký!" }]}>
+                      <Form.Item
+                        name="signer"
+                        label="Người ký"
+                        rules={[{ required: true, message: "Chọn người ký!" }]}
+                      >
                         <Select
                           placeholder="Chọn người ký"
                           onChange={handleSignerChange}
@@ -468,35 +571,49 @@ const DocumentForm = () => {
                           filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
                         >
                           {signers.map((signer) => (
-                            <Option key={signer._id} value={signer._id}>{signer.name}</Option>
+                            <Option key={signer._id} value={signer._id}>
+                              {signer.name}
+                            </Option>
                           ))}
                         </Select>
                       </Form.Item>
                     </Col>
                   )}
-                  {docTypeWatch !== 'received' && (
+                  {docTypeWatch !== "received" && (
                     <>
                       <Col xs={24} sm={12} md={8}>
-                        <label className="ant-form-item-label"><label title="Chức vụ">Chức vụ</label></label>
+                        <label className="ant-form-item-label">
+                          <label title="Chức vụ">Chức vụ</label>
+                        </label>
                         <Input
                           disabled
                           placeholder="Tự động"
                           className="bg-gray-100"
                           value={displayPositionName}
                         />
-                        <Form.Item name="position" hidden><Input /></Form.Item>
+                        <Form.Item name="position" hidden>
+                          <Input />
+                        </Form.Item>
                       </Col>
                       <Col xs={24} md={8}>
-                        <Form.Item name="departments" label="Đơn vị">
+                        <Form.Item
+                          name="departments"
+                          label="Đơn vị"
+                          rules={[{ required: true, message: "Chọn ít nhất một đơn vị!" }]}
+                        >
                           <Select
                             mode="multiple"
                             placeholder="Tự động điền theo người ký"
                             disabled
                             allowClear
-                            filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
+                            filterOption={(input, option) =>
+                              (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+                            }
                           >
-                            {departments.map(dept => (
-                              <Option key={dept._id} value={dept._id}>{dept.departmentName}</Option>
+                            {departments.map((dept) => (
+                              <Option key={dept._id} value={dept._id}>
+                                {dept.departmentName}
+                              </Option>
                             ))}
                           </Select>
                         </Form.Item>
@@ -504,28 +621,40 @@ const DocumentForm = () => {
                     </>
                   )}
                   <Col xs={24} md={12}>
-                    <Form.Item name="executors" label="Đơn vị / Người nhận" rules={[{ required: true, message: "Chọn ít nhất một đơn vị nhận!" }]}>
+                    <Form.Item
+                      name="executors"
+                      label="Đơn vị / Người nhận"
+                      rules={[{ required: true, message: "Chọn ít nhất một đơn vị hoặc người nhận!" }]}
+                    >
                       <Select
                         mode="multiple"
                         placeholder="Chọn đơn vị/cá nhân"
                         allowClear
                         showSearch
                         filterOption={(input, option) => {
-                          let optionText = '';
+                          let optionText = "";
                           if (Array.isArray(option?.children)) {
-                            optionText = option.children.join('');
+                            optionText = option.children.join("");
                           } else if (option?.children) {
                             optionText = String(option.children);
                           }
-                          return (optionText || '').toLowerCase().includes((input || '').toLowerCase());
+                          return (optionText || "").toLowerCase().includes((input || "").toLowerCase());
                         }}
                       >
-                        {users.map((user) => (
-                          <Option key={`User|${user._id}`} value={`User|${user._id}`}>{String(user.name || '')}</Option>
-                        ))}
-                        {departments.map((dept) => (
-                          <Option key={`Department|${dept._id}`} value={`Department|${dept._id}`}>{String(dept.departmentName || '')}</Option>
-                        ))}
+                        <Select.OptGroup label="Người dùng">
+                          {users.map((user) => (
+                            <Option key={`User|${user._id}`} value={`User|${user._id}`}>
+                              {String(user.name || "")}
+                            </Option>
+                          ))}
+                        </Select.OptGroup>
+                        <Select.OptGroup label="Đơn vị">
+                          {departments.map((dept) => (
+                            <Option key={`Department|${dept._id}`} value={`Department|${dept._id}`}>
+                              {String(dept.departmentName || "")}
+                            </Option>
+                          ))}
+                        </Select.OptGroup>
                       </Select>
                     </Form.Item>
                   </Col>
@@ -533,13 +662,17 @@ const DocumentForm = () => {
                     <Form.Item name="assignedToUsers" label="Người chủ trì">
                       <Select
                         mode="multiple"
-                        placeholder="Chọn người nhận (nếu có)"
+                        placeholder="Chọn người chủ trì (nếu có)"
                         allowClear
                         showSearch
-                        filterOption={(input, option) => (option?.children ?? '').toLowerCase().includes(input.toLowerCase())}
+                        filterOption={(input, option) =>
+                          (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+                        }
                       >
                         {users.map((user) => (
-                          <Option key={user._id} value={user._id}>{user.name}</Option>
+                          <Option key={user._id} value={user._id}>
+                            {user.name}
+                          </Option>
                         ))}
                       </Select>
                     </Form.Item>
@@ -547,10 +680,18 @@ const DocumentForm = () => {
                 </Row>
               </Panel>
 
-              <Panel header={<span className="font-semibold text-base md:text-lg">Nội dung & Tệp</span>} key="3" className="bg-white rounded-md shadow-sm">
+              <Panel
+                header={<span className="font-semibold text-base md:text-lg">Nội dung & Tệp</span>}
+                key="3"
+                className="bg-white rounded-md shadow-sm"
+              >
                 <Row gutter={[16, 16]}>
                   <Col xs={24}>
-                    <Form.Item name="shortDescription" label="Trích yếu" rules={[{ required: true, message: "Vui lòng nhập trích yếu!" }]}>
+                    <Form.Item
+                      name="shortDescription"
+                      label="Trích yếu"
+                      rules={[{ required: true, message: "Vui lòng nhập trích yếu!" }]}
+                    >
                       <Input.TextArea rows={3} placeholder="Tóm tắt nội dung chính của văn bản" />
                     </Form.Item>
                   </Col>
@@ -560,13 +701,24 @@ const DocumentForm = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={6}>
-                    <Form.Item name="numOfPages" label="Số lượng phát hành" rules={[{ type: 'number', min: 0, message: 'Số lượng phát hành không hợp lệ!' }]}>
-                      <InputNumber min={0} style={{ width: "100%" }} placeholder="Số lượng phát hành" />
+                    <Form.Item
+                      name="numOfPages"
+                      label="Số lượng phát hành"
+                      rules={[{ type: "number", min: 1, message: "Số lượng phát hành không hợp lệ!" }]}
+                    >
+                      <InputNumber min={1} style={{ width: "100%" }} placeholder="Số lượng phát hành" />
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={6}>
-                    <Form.Item name="urgency" label="Độ khẩn" rules={[{ required: true, message: "Chọn độ khẩn!" }]}>
-                      <Select placeholder="Chọn độ khẩn" onChange={(value) => form.setFieldsValue({ urgency: value })}>
+                    <Form.Item
+                      name="urgency"
+                      label="Độ khẩn"
+                      rules={[{ required: true, message: "Chọn độ khẩn!" }]}
+                    >
+                      <Select
+                        placeholder="Chọn độ khẩn"
+                        onChange={(value) => form.setFieldsValue({ urgency: value })}
+                      >
                         <Option value="normal">{urgencyTag("normal")}</Option>
                         <Option value="high">{urgencyTag("high")}</Option>
                         <Option value="immediately">{urgencyTag("immediately")}</Option>
@@ -575,7 +727,10 @@ const DocumentForm = () => {
                   </Col>
                   <Col xs={24}>
                     <Form.Item name="note" label="Ghi chú thêm">
-                      <Input.TextArea rows={3} placeholder="Thông tin bổ sung, diễn giải thêm (nếu có)" />
+                      <Input.TextArea
+                        rows={3}
+                        placeholder="Thông tin bổ sung, diễn giải thêm (nếu có)"
+                      />
                     </Form.Item>
                   </Col>
                   <Col xs={24}>
@@ -584,7 +739,9 @@ const DocumentForm = () => {
                       label="Tệp đính kèm"
                       valuePropName="fileList"
                       getValueFromEvent={(e) => {
-                        if (Array.isArray(e)) { return e; }
+                        if (Array.isArray(e)) {
+                          return e;
+                        }
                         return e && e.fileList;
                       }}
                     >
@@ -606,11 +763,7 @@ const DocumentForm = () => {
             </Collapse>
 
             <div className="mt-6 text-right space-x-2">
-              <Button
-                onClick={() => navigate(-1)}
-                size="large"
-                disabled={loading}
-              >
+              <Button onClick={() => navigate(-1)} size="large" disabled={loading}>
                 Hủy
               </Button>
               <Button
