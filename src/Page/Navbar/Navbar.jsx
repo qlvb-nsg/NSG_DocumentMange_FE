@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React, { useEffect, useState } from "react";
 import { Menu, Badge, Button } from "antd";
-import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from "@ant-design/icons";
+import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined,ProjectOutlined,LineChartOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
@@ -75,12 +75,31 @@ const Sidebar = () => {
         ...(isStaff ? [{ key: "/replyDoc", label: <Link to="/replyDoc">Trình ký</Link> }] : []),
       ],
     },
+
+
+          {
+            key: "/Task",
+            icon: <ProjectOutlined />,
+            label: "Công việc",
+            children: [
+              { key: "task/AllWork", label: <Link to="task/AllWork">Tất cả công việc</Link> },
+              { key: "task/PersonalWork", label: <Link to="task/PersonalWork">Công việc cá nhân</Link> },
+              { key: "task/AssignedWork", label: <Link to="task/AssignedWork">Công việc được giao</Link> },
+              { key: "task/WorkinProgress", label: <Link to="task/WorkinProgress">Công việc đang thực hiện</Link> },
+              { key: "task/CompletedWork", label: <Link to="task/CompletedWork">Công việc đã xong</Link> },
+            ],
+          },
+ 
+
     ...(isAdmin
       ? [
+         
+          { key: "/report", icon: <LineChartOutlined />, label: <Link to="/report">Báo cáo - Thống kê </Link> },
+
           {
             key: "/MenberManager",
             icon: <AppstoreAddOutlined />,
-            label: "Quản trị",
+            label: "Quản lý",
             children: [
               { key: "/MenberManager/DepartmentForm", label: <Link to="/DepartmentForm">Quản lý phòng ban</Link> },
               { key: "/MenberManager/Position", label: <Link to="/Position">Quản lý Chức vụ</Link> },
@@ -89,7 +108,6 @@ const Sidebar = () => {
               { key: "/Units", label: <Link to="/Units">Cơ quan ban hành</Link> },
             ],
           },
-          { key: "/report", icon: <AppstoreAddOutlined />, label: <Link to="/report">Báo cáo</Link> },
         ]
       : []),
     { key: "/members", icon: <TeamOutlined />, label: <Link to="/members">Thông tin cá nhân</Link> },
