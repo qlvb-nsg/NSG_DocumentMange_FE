@@ -6,9 +6,7 @@ const Report = () => {
   return (
     <div className="container mx-auto p-6 min-h-screen bg-gray-100">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-800 mb-6 text-center">
-          Báo cáo & Thống kê
-        </h1>
+      
 
         <div className="bg-white rounded-lg shadow-lg p-8 text-center">
           <img
@@ -20,7 +18,7 @@ const Report = () => {
             Tính năng đang được bổ sung
           </h2>
           <p className="text-gray-500 mb-6">
-            Chúng tôi đang nỗ lực xây dựng các báo cáo và biểu đồ thống kê chi tiết để hỗ trợ bạn quản lý tài liệu hiệu quả hơn. Vui lòng quay lại sau để trải nghiệm!
+            Chúng tôi đang nỗ lực xây dựng để hỗ trợ bạn quản lý tài liệu hiệu quả hơn. Vui lòng quay lại sau để trải nghiệm!
           </p>
          
         </div>
