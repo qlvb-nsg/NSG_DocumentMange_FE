@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Table, Spin, message, Modal, Card, Tag, Button, Popconfirm, Select, DatePicker, Input, InputNumber } from "antd";
 import {
@@ -70,164 +70,162 @@ const SentDocumentList = () => {
     });
   }, [filters]);
 
-  const fetchDocuments = useCallback(
-    async (page = 1, size = pagination.pageSize) => {
-      setLoading(true);
-      try {
-        const accessToken = Cookies.get("accessToken");
-        if (!accessToken) {
-          message.error("Không tìm thấy accessToken!");
-          setLoading(false);
-          return;
-        }
+  const fetchDocuments = useCallback(async () => {
+    setLoading(true);
+    try {
+      const accessToken = Cookies.get("accessToken");
+      if (!accessToken) {
+        message.error("Không tìm thấy accessToken!");
+        return;
+      }
 
-        let currentUserId = userId;
-        let currentUserRole = userRole;
-        if (!currentUserId || !currentUserRole) {
-          const decodedToken = jwtDecode(accessToken);
-          currentUserId = decodedToken?.userId;
-          currentUserRole = decodedToken?.role;
-          setUserId(currentUserId);
-          setUserRole(currentUserRole);
-        }
+      let currentUserId = userId;
+      let currentUserRole = userRole;
+      if (!currentUserId || !currentUserRole) {
+        const decodedToken = jwtDecode(accessToken);
+        currentUserId = decodedToken?.userId;
+        currentUserRole = decodedToken?.role;
+        setUserId(currentUserId);
+        setUserRole(currentUserRole);
+      }
 
-        if (!currentUserId) {
-          message.error("Không tìm thấy userId trong token!");
-          setLoading(false);
-          return;
-        }
+      if (!currentUserId) {
+        message.error("Không tìm thấy userId trong token!");
+        return;
+      }
 
-        const response = await getDocumentsBySentByApi(currentUserId, page, size);
+      const largePageSize = 9999; // Fetch all documents at once
+      const response = await getDocumentsBySentByApi(currentUserId, 1, largePageSize);
 
-        if (response && response.success) {
-          const allDocs = response.data || [];
-          setDocuments(allDocs);
-          applyFilters(allDocs);
-          setPagination((prev) => ({
-            ...prev,
-            current: page,
-            total: response.totalDocuments || allDocs.length,
-            pageSize: size,
-          }));
-        } else {
-          message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
-          setDocuments([]);
-          setFilteredDocuments([]);
-          setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
-        }
-      } catch (error) {
-        message.error("Lỗi khi lấy dữ liệu tài liệu: " + error.message);
-        console.error("Error fetching documents:", error);
+      if (response && response.success) {
+        const allDocs = response.data || [];
+        setDocuments(allDocs);
+        setFilteredDocuments(allDocs);
+        setPagination((prev) => ({
+          ...prev,
+          total: allDocs.length,
+        }));
+      } else {
+        message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
         setDocuments([]);
         setFilteredDocuments([]);
-        setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
-      } finally {
-        setLoading(false);
+        setPagination((prev) => ({ ...prev, total: 0 }));
       }
-    },
-    [pagination.pageSize, userId, userRole]
-  );
+    } catch (error) {
+      message.error("Lỗi khi lấy dữ liệu tài liệu: " + error.message);
+      console.error("Error fetching documents:", error);
+      setDocuments([]);
+      setFilteredDocuments([]);
+      setPagination((prev) => ({ ...prev, total: 0 }));
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, userRole]);
 
-  const applyFilters = useCallback(
-    (docsToFilter) => {
-      let filtered = [...docsToFilter];
-      const filtersActive = areFiltersActive();
+  const filteredAndPaginatedDocs = useMemo(() => {
+    let filtered = [...documents];
 
-      if (filtersActive) {
-        if (filters.docIdentifier) {
-          const identifier = filters.docIdentifier.trim();
-          const parts = identifier.split("/").map((s) => s.trim());
-          const numPart = parts[0];
-          const codePart = parts.length > 1 ? parts[1] : null;
+    if (areFiltersActive()) {
+      if (filters.docIdentifier) {
+        const identifier = filters.docIdentifier.trim();
+        const parts = identifier.split("/").map((s) => s.trim());
+        const numPart = parts[0];
+        const codePart = parts.length > 1 ? parts[1] : null;
 
-          filtered = filtered.filter((doc) => {
-            let docNumMatch = true;
-            let docCodeMatch = true;
+        filtered = filtered.filter((doc) => {
+          let docNumMatch = true;
+          let docCodeMatch = true;
 
-            if (numPart) {
-              docNumMatch = doc.docNum?.toString().startsWith(numPart);
-            } else if (identifier.startsWith("/")) {
-              docNumMatch = !doc.docNum;
-            }
+          if (numPart) {
+            docNumMatch = doc.docNum?.toString().startsWith(numPart);
+          } else if (identifier.startsWith("/")) {
+            docNumMatch = !doc.docNum;
+          }
 
-            if (codePart !== null || (identifier.startsWith("/") && !numPart)) {
-              docCodeMatch = doc.docCode?.toLowerCase().includes((codePart || "").toLowerCase());
-            }
+          if (codePart !== null || (identifier.startsWith("/") && !numPart)) {
+            docCodeMatch = doc.docCode?.toLowerCase().includes((codePart || "").toLowerCase());
+          }
 
-            if (identifier.includes("/")) {
-              return docNumMatch && docCodeMatch;
-            } else {
-              return docNumMatch;
-            }
-          });
-        }
-        if (filters.shortDescription) {
-          filtered = filtered.filter((doc) =>
-            doc.shortDescription?.toLowerCase().includes(filters.shortDescription.toLowerCase())
-          );
-        }
-        if (filters.recipients.length > 0) {
-          filtered = filtered.filter((doc) =>
-            doc.assignedToUsers?.some((assign) =>
-              filters.recipients.includes(assign.userId?._id || assign.userId)
-            )
-          );
-        }
-        if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
-          const startDeadline = dayjs(filters.deadlineRange[0]).startOf("day");
-          const endDeadline = dayjs(filters.deadlineRange[1]).endOf("day");
-          filtered = filtered.filter((doc) => {
-            const deadline = doc.deadlineDay ? dayjs(doc.deadlineDay) : null;
-            return (
-              deadline &&
-              deadline.isValid() &&
-              !deadline.isBefore(startDeadline) &&
-              !deadline.isAfter(endDeadline)
-            );
-          });
-        }
-        if (filters.createdAtRange[0] && filters.createdAtRange[1]) {
-          const startCreatedAt = dayjs(filters.createdAtRange[0]).startOf("day");
-          const endCreatedAt = dayjs(filters.createdAtRange[1]).endOf("day");
-          filtered = filtered.filter((doc) => {
-            const createdAt = doc.createdAt ? dayjs(doc.createdAt) : null;
-            return (
-              createdAt &&
-              createdAt.isValid() &&
-              !createdAt.isBefore(startCreatedAt) &&
-              !createdAt.isAfter(endCreatedAt)
-            );
-          });
-        }
-        if (filters.unit) {
-          filtered = filtered.filter((doc) => doc.unit?._id === filters.unit);
-        }
-        if (filters.urgency) {
-          filtered = filtered.filter((doc) => doc.urgency === filters.urgency);
-        }
-        if (filters.year) {
-          filtered = filtered.filter((doc) => {
-            return (
-              doc.year !== null &&
-              doc.year !== undefined &&
-              Number(doc.year) === Number(filters.year)
-            );
-          });
-        }
-        if (filters.docVariant) {
-          filtered = filtered.filter((doc) =>
-            doc.docVariant?._id
-              ? doc.docVariant._id === filters.docVariant
-              : doc.docVariant === filters.docVariant
-          );
-        }
+          if (identifier.includes("/")) {
+            return docNumMatch && docCodeMatch;
+          } else {
+            return docNumMatch;
+          }
+        });
       }
+      if (filters.shortDescription) {
+        filtered = filtered.filter((doc) =>
+          doc.shortDescription?.toLowerCase().includes(filters.shortDescription.toLowerCase())
+        );
+      }
+      if (filters.recipients.length > 0) {
+        filtered = filtered.filter((doc) =>
+          doc.assignedToUsers?.some((assign) =>
+            filters.recipients.includes(assign.userId?._id || assign.userId)
+          )
+        );
+      }
+      if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
+        const startDeadline = dayjs(filters.deadlineRange[0]).startOf("day");
+        const endDeadline = dayjs(filters.deadlineRange[1]).endOf("day");
+        filtered = filtered.filter((doc) => {
+          const deadline = doc.deadlineDay ? dayjs(doc.deadlineDay) : null;
+          return (
+            deadline &&
+            deadline.isValid() &&
+            !deadline.isBefore(startDeadline) &&
+            !deadline.isAfter(endDeadline)
+          );
+        });
+      }
+      if (filters.createdAtRange[0] && filters.createdAtRange[1]) {
+        const startCreatedAt = dayjs(filters.createdAtRange[0]).startOf("day");
+        const endCreatedAt = dayjs(filters.createdAtRange[1]).endOf("day");
+        filtered = filtered.filter((doc) => {
+          const createdAt = doc.createdAt ? dayjs(doc.createdAt) : null;
+          return (
+            createdAt &&
+            createdAt.isValid() &&
+            !createdAt.isBefore(startCreatedAt) &&
+            !createdAt.isAfter(endCreatedAt)
+          );
+        });
+      }
+      if (filters.unit) {
+        filtered = filtered.filter((doc) => doc.unit?._id === filters.unit);
+      }
+      if (filters.urgency) {
+        filtered = filtered.filter((doc) => doc.urgency === filters.urgency);
+      }
+      if (filters.year) {
+        filtered = filtered.filter((doc) => {
+          return (
+            doc.year !== null &&
+            doc.year !== undefined &&
+            Number(doc.year) === Number(filters.year)
+          );
+        });
+      }
+      if (filters.docVariant) {
+        filtered = filtered.filter((doc) =>
+          doc.docVariant?._id
+            ? doc.docVariant._id === filters.docVariant
+            : doc.docVariant === filters.docVariant
+        );
+      }
+    }
 
-      setFilteredDocuments(filtered);
-      setPagination((prev) => ({ ...prev, total: filtered.length }));
-    },
-    [filters, areFiltersActive]
-  );
+    // Apply docType filter based on filterType
+    if (filterType !== "all") {
+      filtered = filtered.filter((doc) => doc.docType === filterType);
+    }
+
+    setFilteredDocuments(filtered);
+    setPagination((prev) => ({ ...prev, total: filtered.length }));
+    const startIndex = (pagination.current - 1) * pagination.pageSize;
+    const endIndex = startIndex + pagination.pageSize;
+    return filtered.slice(startIndex, endIndex);
+  }, [documents, filters, filterType, pagination.current, pagination.pageSize, areFiltersActive]);
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -249,25 +247,24 @@ const SentDocumentList = () => {
 
   useEffect(() => {
     if (userId) {
-      fetchDocuments(pagination.current, pagination.pageSize);
+      fetchDocuments();
     }
   }, [fetchDocuments, userId]);
-
-  useEffect(() => {
-    applyFilters(documents);
-  }, [filters, documents, applyFilters]);
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleTableChange = (paginationConfig) => {
-    fetchDocuments(paginationConfig.current, paginationConfig.pageSize);
+    setPagination((prev) => ({
+      ...prev,
+      current: paginationConfig.current,
+      pageSize: paginationConfig.pageSize,
+    }));
   };
 
   const handleSearch = () => {
     setPagination((prev) => ({ ...prev, current: 1 }));
-    applyFilters(documents);
   };
 
   const handleResetFilters = () => {
@@ -282,8 +279,8 @@ const SentDocumentList = () => {
       year: null,
       docVariant: null,
     });
+    setFilterType("all");
     setPagination((prev) => ({ ...prev, current: 1 }));
-    setFilteredDocuments(documents);
   };
 
   const fetchUsers = async () => {
@@ -356,7 +353,8 @@ const SentDocumentList = () => {
         message.success("Xóa văn bản thành công!");
         const updatedDocs = documents.filter((doc) => doc._id !== documentId);
         setDocuments(updatedDocs);
-        applyFilters(updatedDocs);
+        setFilteredDocuments(updatedDocs);
+        setPagination((prev) => ({ ...prev, total: updatedDocs.length }));
         refetchNotificationCounts();
       } else {
         message.error(response.message || "Xóa văn bản thất bại!");
@@ -421,7 +419,6 @@ const SentDocumentList = () => {
       dataIndex: "title",
       key: "info",
       render: (title, record) => {
-        // Lọc assignedToUsers và executors để chỉ hiển thị những người có onTime khác null
         const filteredAssignedToUsers = record.assignedToUsers?.filter((assignment) => assignment.onTime !== null) || [];
         const filteredExecutors = record.executors?.filter((executor) => executor.onTime !== null) || [];
         return (
@@ -481,7 +478,7 @@ const SentDocumentList = () => {
               </span>
             </p>
             <p className="text-gray-700">
-            Người nhận: <span className="font-semibold">
+              Người nhận: <span className="font-semibold">
                 {filteredExecutors.length > 0
                   ? filteredExecutors
                       .map((exec) => findExecutorName(exec.executorId))
@@ -757,7 +754,7 @@ const SentDocumentList = () => {
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
         <Table
           columns={columns}
-          dataSource={filteredDocuments}
+          dataSource={filteredAndPaginatedDocs}
           rowKey="_id"
           pagination={{
             ...pagination,
@@ -852,7 +849,7 @@ const SentDocumentList = () => {
                     : "N/A"}
                 </p>
                 <p>
-                  <strong> Người nhận:</strong>{" "}
+                  <strong>Người nhận:</strong>{" "}
                   {selectedDocument.executors?.length > 0
                     ? selectedDocument.executors
                         .filter((exec) => exec.onTime !== null)
