@@ -202,6 +202,8 @@ const UserListPage = () => {
         message.success("Cập nhật thông tin người dùng thành công!");
         setIsModalVisible(false);
         form.resetFields();
+        setTimeout(300);
+        location.reload();
       } else {
         message.error(response.message || "Lỗi khi cập nhật thông tin người dùng!");
       }
@@ -211,9 +213,14 @@ const UserListPage = () => {
     }
   };
 
-  // Kiểm tra quyền chỉnh sửa/xóa
+  // Kiểm tra quyền chỉnh sửa/vô hiệu hóa/khôi phục
   const hasPermission = () => {
     return currentUserRole === "admin" || currentUserRole === "manager";
+  };
+
+  // Kiểm tra quyền xóa
+  const hasDeletePermission = () => {
+    return currentUserRole === "admin";
   };
 
   // Cấu hình bảng
@@ -254,9 +261,11 @@ const UserListPage = () => {
                 Khôi phục tài khoản
               </Button>
             )}
-            <Button type="default" danger onClick={() => handleDelete(record._id)}>
-              Xóa
-            </Button>
+            {hasDeletePermission() && (
+              <Button type="default" danger onClick={() => handleDelete(record._id)}>
+                Xóa
+              </Button>
+            )}
           </Space>
         ),
     },

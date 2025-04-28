@@ -8,10 +8,9 @@ export const login = (email, password) => async (dispatch) => {
     const response = await axiosInstance.post('/authen/signin', { email, password });
 
     const { name, accessToken } = response.data;
-
-    // Lưu token vào cookie với thời gian hết hạn (1 ngày)
-    document.cookie = `accessToken=${accessToken}; path=/; max-age=${ 60*15 }; Secure`;
-    document.cookie = `currentUser=${encodeURIComponent(name)}; path=/; max-age=${60*15}; Secure`;
+// Lưu token vào cookie với thời gian hết hạn (4 tiếng)
+document.cookie = `accessToken=${accessToken}; path=/; max-age=${4 * 60 * 60}; Secure`;
+document.cookie = `currentUser=${encodeURIComponent(name)}; path=/; max-age=${4 * 60 * 60}; Secure`;
 
     // Gửi dữ liệu đăng nhập thành công
     dispatch(loginSuccess({ name, accessToken }));
