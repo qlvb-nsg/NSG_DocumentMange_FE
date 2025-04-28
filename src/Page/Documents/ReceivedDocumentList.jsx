@@ -401,7 +401,11 @@ const ReceivedDocumentList = () => {
               <span className="font-semibold text-blue-600">{record.docNum || "N/A"}/{record.docCode || "N/A"}</span>
             </p>
             <p className="text-gray-700">
-              Ngày ăn bản:{" "}
+              Ngày văn bản:{" "}
+              <span className="font-semibold">{record.createAt ? dayjs(record.createAt).format("DD/MM/YYYY") : "N/A"}</span>
+            </p>
+            <p className="text-gray-700">
+              Ngày ban hành:{" "}
               <span className="font-semibold">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
             </p>
             <p className="text-gray-700">
@@ -851,6 +855,10 @@ const ReceivedDocumentList = () => {
                 </p>
                 <p>
                   <strong>Ngày văn bản:</strong>{" "}
+                  {selectedDocument.createAt ? dayjs(selectedDocument.createAt).format("DD/MM/YYYY") : "N/A"}
+                </p>
+                <p>
+                  <strong>Ngày ban hành:</strong>{" "}
                   {selectedDocument.createdAt ? dayjs(selectedDocument.createdAt).format("DD/MM/YYYY") : "N/A"}
                 </p>
                 <p>
