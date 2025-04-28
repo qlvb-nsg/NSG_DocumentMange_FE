@@ -466,7 +466,7 @@ const DocumentForm = () => {
                         style={{ width: "100%" }}
                         placeholder="Chọn ngày (nếu có)"
                         format="DD/MM/YYYY"
-                        disabledDate={(current) => current && current < dayjs().startOf("day")}
+                        // disabledDate={(current) => current && current < dayjs().startOf("day")}
                       />
                     </Form.Item>
                   </Col>

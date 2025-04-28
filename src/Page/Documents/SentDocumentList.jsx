@@ -429,7 +429,7 @@ const SentDocumentList = () => {
               <span className="font-semibold text-blue-600">{record.docNum || "N/A"}/{record.docCode || "N/A"}</span>
             </p>
             <p className="text-gray-700">
-              Ngày ban hành:{" "}
+              Ngày văn bản:{" "}
               <span className="font-semibold">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
             </p>
             <p className="text-gray-700">
@@ -864,7 +864,7 @@ const SentDocumentList = () => {
                   <strong>Số/Ký hiệu:</strong> {selectedDocument.docNum || "N/A"}/{selectedDocument.docCode || "N/A"}
                 </p>
                 <p>
-                  <strong>Ngày ban hành:</strong>{" "}
+                  <strong>Ngày văn bản:</strong>{" "}
                   {selectedDocument.createdAt ? dayjs(selectedDocument.createdAt).format("DD/MM/YYYY") : "N/A"}
                 </p>
                 {selectedDocument.docType === "received" && (
@@ -958,4 +958,4 @@ const SentDocumentList = () => {
   );
 };
 
-export default SentDocumentList;
+export default SentDocumentList;  
