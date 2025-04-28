@@ -96,7 +96,7 @@ const RepliedDocList = () => {
       const [usersRes, docVariantsRes, documentsRes, departmentsRes] = await Promise.all([
         getAllUsers(),
         getAllDocVariants(),
-        getAllDocuments(1, 1000, userId),
+        getAllDocuments(userId),
         getAllDepartments(),
       ]);
       setUsers(usersRes.users || []);

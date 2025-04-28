@@ -10,9 +10,10 @@ const Member = () => {
     const [form] = Form.useForm();
     const [loading, setLoading] = useState(false);
     const [userData, setUserData] = useState(null);
+    const [userRole, setUserRole] = useState(null); // Store user role
 
-    // Hàm lấy userId từ token
-    const getUserIdFromToken = () => {
+    // Hàm lấy userId và role từ token
+    const getUserInfoFromToken = () => {
         const token = Cookies.get("accessToken");
         if (!token) {
             message.error("Không tìm thấy token, vui lòng đăng nhập lại");
@@ -21,7 +22,9 @@ const Member = () => {
 
         try {
             const decodedToken = jwtDecode(token);
-            return decodedToken.userId || decodedToken.id || decodedToken.sub;
+            const userId = decodedToken.userId || decodedToken.id || decodedToken.sub;
+            const role = decodedToken.role || null; // Assuming role is included in the token
+            return { userId, role };
         } catch (error) {
             message.error("Token không hợp lệ");
             console.error("Error decoding token:", error);
@@ -38,13 +41,14 @@ const Member = () => {
             const response = await getUserInfo(userId);
             if (response.success) {
                 setUserData(response.data);
-                // Gán giá trị vào form
+                // Optionally, set role from API response if not in token
+                setUserRole(response.data.role || userRole);
                 form.setFieldsValue({
                     name: response.data.name,
                     email: response.data.email,
                     mobile: response.data.mobile,
-                    positionName: response.data.position?.positionName || "Chưa xác định", // Sử dụng positionName
-                    departmentName: response.data.department?.departmentName || "Chưa xác định", // Sử dụng departmentName
+                    positionName: response.data.position?.positionName || "Chưa xác định",
+                    departmentName: response.data.department?.departmentName || "Chưa xác định",
                     password: "",
                     confirmPassword: "",
                 });
@@ -61,8 +65,14 @@ const Member = () => {
 
     // Hàm cập nhật thông tin người dùng
     const handleUpdate = async (values) => {
-        const userId = getUserIdFromToken();
+        const { userId } = getUserInfoFromToken();
         if (!userId) return;
+
+        // Check if user is admin or manager
+        if (!["admin", "manager"].includes(userRole)) {
+            message.error("Bạn không có quyền chỉnh sửa thông tin!");
+            return;
+        }
 
         try {
             setLoading(true);
@@ -90,21 +100,25 @@ const Member = () => {
 
     // Lấy thông tin khi component mount
     useEffect(() => {
-        const userId = getUserIdFromToken();
-        if (userId) {
-            fetchUserInfo(userId);
+        const userInfo = getUserInfoFromToken();
+        if (userInfo) {
+            setUserRole(userInfo.role); // Set role from token
+            fetchUserInfo(userInfo.userId);
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Reset form khi nhấn Hủy
     const handleCancel = () => {
         form.resetFields();
-        const userId = getUserIdFromToken();
+        const { userId } = getUserInfoFromToken();
         if (userId) {
             fetchUserInfo(userId);
         }
     };
+
+    // Check if user is allowed to edit
+    const canEdit = ["admin", "manager"].includes(userRole);
 
     return (
         <div className="h-screen bg-gray-100 flex justify-center items-center p-6">
@@ -124,7 +138,7 @@ const Member = () => {
                                             name="name"
                                             rules={[{ required: true, message: "Vui lòng nhập tên!" }]}
                                         >
-                                            <Input placeholder="Nhập tên hiển thị" disabled={loading} />
+                                            <Input placeholder="Nhập tên hiển thị" disabled={loading || !canEdit} />
                                         </Form.Item>
 
                                         <Form.Item
@@ -135,12 +149,12 @@ const Member = () => {
                                                 { type: "email", message: "Email không hợp lệ!" },
                                             ]}
                                         >
-                                            <Input placeholder="Nhập email" disabled={loading} />
+                                            <Input placeholder="Nhập email" disabled={loading || !canEdit} />
                                         </Form.Item>
 
                                         <Form.Item
                                             label="Chức vụ/Vị trí công tác"
-                                            name="positionName" 
+                                            name="positionName"
                                         >
                                             <Input disabled value={userData?.position?.positionName || "Chưa xác định"} />
                                         </Form.Item>
@@ -153,12 +167,12 @@ const Member = () => {
                                                 { pattern: /^[0-9]{10}$/, message: "Số điện thoại phải có 10 chữ số!" },
                                             ]}
                                         >
-                                            <Input placeholder="Nhập số điện thoại" disabled={loading} />
+                                            <Input placeholder="Nhập số điện thoại" disabled={loading || !canEdit} />
                                         </Form.Item>
 
                                         <Form.Item
                                             label="Phòng ban"
-                                            name="departmentName" // Đổi tên thành departmentName để khớp với dữ liệu
+                                            name="departmentName"
                                         >
                                             <Input disabled value={userData?.department?.departmentName || "Chưa xác định"} />
                                         </Form.Item>
@@ -171,7 +185,7 @@ const Member = () => {
                                                     { min: 6, message: "Mật khẩu phải có ít nhất 6 ký tự!" },
                                                 ]}
                                             >
-                                                <Input.Password placeholder="Nhập mật khẩu mới" disabled={loading} />
+                                                <Input.Password placeholder="Nhập mật khẩu mới" disabled={loading || !canEdit} />
                                             </Form.Item>
 
                                             <Form.Item
@@ -189,32 +203,34 @@ const Member = () => {
                                                     }),
                                                 ]}
                                             >
-                                                <Input.Password placeholder="Nhập lại mật khẩu" disabled={loading} />
+                                                <Input.Password placeholder="Nhập lại mật khẩu" disabled={loading || !canEdit} />
                                             </Form.Item>
                                         </div>
                                     </div>
                                 </Panel>
                             </Collapse>
 
-                            <div className="flex justify-end gap-4">
-                                <Button
-                                    type="primary"
-                                    htmlType="submit"
-                                    className="bg-blue-500"
-                                    size="large"
-                                    loading={loading}
-                                >
-                                    Lưu
-                                </Button>
-                                <Button
-                                    danger
-                                    size="large"
-                                    onClick={handleCancel}
-                                    disabled={loading}
-                                >
-                                    Hủy
-                                </Button>
-                            </div>
+                            {canEdit && (
+                                <div className="flex justify-end gap-4">
+                                    <Button
+                                        type="primary"
+                                        htmlType="submit"
+                                        className="bg-blue-500"
+                                        size="large"
+                                        loading={loading}
+                                    >
+                                        Lưu
+                                    </Button>
+                                    <Button
+                                        danger
+                                        size="large"
+                                        onClick={handleCancel}
+                                        disabled={loading}
+                                    >
+                                        Hủy
+                                    </Button>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </Form>

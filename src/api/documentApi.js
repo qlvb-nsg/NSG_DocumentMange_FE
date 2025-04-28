@@ -10,24 +10,39 @@ export const uploadDocument = async (formData) => {
     return response.data;
 };
 
-export const getAllDocuments = async (page = 1, limit = 10, userId) => {
+export const getAllDocuments = async (userId) => {
   try {
-      // Kiểm tra userId có tồn tại không
-      if (!userId) {
-          throw new Error("userId is required");
-      }
-      const response = await axiosInstance.get('/documents', {
-          params: { 
-              page, 
-              limit, 
-              userId 
-          },
-      });
+    // Validate inputs
+    if (!userId) {
+      throw new Error("userId là bắt buộc");
+    }
 
-      return response.data;
+    const response = await axiosInstance.get("/documents", {
+      params: {
+        userId,
+      },
+    });
+
+    // Validate response structure
+    if (!response.data || typeof response.data !== "object") {
+      throw new Error("Phản hồi từ server không hợp lệ");
+    }
+
+    const { success, data, totalDocuments } = response.data;
+    if (!success) {
+      throw new Error(response.data.message || "Không thể lấy danh sách tài liệu");
+    }
+
+    return {
+      success,
+      data: data || [],
+      totalDocuments: totalDocuments || 0,
+    };
   } catch (error) {
-      console.error("Lỗi không thể lấy được văn bản:", error);
-      throw new Error(error.response?.data?.message || "Error fetching documents");
+    console.error("Lỗi khi lấy danh sách tài liệu:", error);
+    const message =
+      error.response?.data?.message || error.message || "Lỗi khi lấy danh sách tài liệu";
+    throw new Error(message);
   }
 };
 
@@ -153,11 +168,10 @@ export const getDocumentsBySentBy = async (userId, page, pageSize) => {
     throw new Error(error.response?.data?.message || "Error fetching documents by sentBy");
   }
 };
-export const getDocumentsByAssignedTo = async (userId, page, pageSize) => {
+export const getDocumentsByAssignedTo = async (userId) => {
   try {
     const response = await axiosInstance.get(`/documents/by-assignedto/${userId}`, {
-      params: { page, limit: pageSize },
-    });
+      params: { page: 1, limit: 99999999 }});
     return response.data;
   } catch (error) {
     throw new Error(error.response?.data?.message || "Error fetching documents by assignedTo");

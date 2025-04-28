@@ -105,11 +105,11 @@ const DocumentStatsChart = () => {
             <YAxis />
             <Tooltip content={<CustomTooltip />} /> {/* Sử dụng Tooltip tùy chỉnh */}
             <Legend formatter={customLegendFormatter} />
-            <Bar dataKey="sent" fill="#8884d8" barSize={40} isAnimationActive={true}>
+            <Bar dataKey="sent" fill="#0080ff" barSize={40} isAnimationActive={true}>
               <LabelList
                 dataKey="sent"
                 position="top"
-                style={{ fill: "#8884d8", fontWeight: "bold", fontFamily: "Roboto, Arial, sans-serif" }}
+                style={{ fill: "#0080ff", fontWeight: "bold", fontFamily: "Roboto, Arial, sans-serif" }}
                 
               />
             </Bar>
