@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Table, Spin, message, Modal, Card, Tag, Button, Select, DatePicker, Input, InputNumber } from "antd";
@@ -29,7 +30,6 @@ const dateFormat = "DD/MM/YYYY";
 const ReceivedDocumentList = () => {
   const { refetchNotificationCounts } = useNotificationContext();
   const [documents, setDocuments] = useState([]);
-  // eslint-disable-next-line no-unused-vars
   const [filteredDocuments, setFilteredDocuments] = useState([]);
   const [loading, setLoading] = useState(false);
   const [pagination, setPagination] = useState({
@@ -55,7 +55,7 @@ const ReceivedDocumentList = () => {
     shortDescription: "",
     issuingUnit: null,
     deadlineRange: [null, null],
-    createdAtRange: [null, null],
+    createAtRange: [null, null],
     urgency: null,
     year: null,
     docVariant: null,
@@ -92,8 +92,7 @@ const ReceivedDocumentList = () => {
         return;
       }
 
-      const largePageSize = 9999; // Fetch all documents at once
-      const response = await getDocumentsByAssignedToApi(currentUserId, 1, largePageSize);
+      const response = await getDocumentsByAssignedToApi(currentUserId);
 
       if (response && response.success) {
         const allDocs = response.data || [];
@@ -102,25 +101,26 @@ const ReceivedDocumentList = () => {
         setPagination((prev) => ({
           ...prev,
           total: allDocs.length,
+          current: 1,
         }));
       } else {
         message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
         setDocuments([]);
         setFilteredDocuments([]);
-        setPagination((prev) => ({ ...prev, total: 0 }));
+        setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
       }
     } catch (error) {
       message.error("Lỗi khi lấy dữ liệu tài liệu: " + error.message);
       console.error("Error fetching documents:", error);
       setDocuments([]);
       setFilteredDocuments([]);
-      setPagination((prev) => ({ ...prev, total: 0 }));
+      setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
     } finally {
       setLoading(false);
     }
   }, [userId, userRole]);
 
-  const filteredAndPaginatedDocs = useMemo(() => {
+  const applyFilters = useCallback(() => {
     let filtered = [...documents];
 
     if (areFiltersActive()) {
@@ -172,16 +172,16 @@ const ReceivedDocumentList = () => {
           );
         });
       }
-      if (filters.createdAtRange[0] && filters.createdAtRange[1]) {
-        const startCreatedAt = dayjs(filters.createdAtRange[0]).startOf("day");
-        const endCreatedAt = dayjs(filters.createdAtRange[1]).endOf("day");
+      if (filters.createAtRange[0] && filters.createAtRange[1]) {
+        const startCreateAt = dayjs(filters.createAtRange[0]).startOf("day");
+        const endCreateAt = dayjs(filters.createAtRange[1]).endOf("day");
         filtered = filtered.filter((doc) => {
-          const createdAt = doc.createdAt ? dayjs(doc.createdAt) : null;
+          const createAt = doc.createAt ? dayjs(doc.createAt) : null;
           return (
-            createdAt &&
-            createdAt.isValid() &&
-            !createdAt.isBefore(startCreatedAt) &&
-            !createdAt.isAfter(endCreatedAt)
+            createAt &&
+            createAt.isValid() &&
+            !createAt.isBefore(startCreateAt) &&
+            !createAt.isAfter(endCreateAt)
           );
         });
       }
@@ -206,12 +206,19 @@ const ReceivedDocumentList = () => {
       }
     }
 
+    return filtered;
+  }, [documents, filters, areFiltersActive]);
+
+  // Fixed: Moved filtering and pagination into useMemo to align with SentDocumentList
+  const filteredAndPaginatedDocs = useMemo(() => {
+    const filtered = applyFilters();
     setFilteredDocuments(filtered);
     setPagination((prev) => ({ ...prev, total: filtered.length }));
+
     const startIndex = (pagination.current - 1) * pagination.pageSize;
     const endIndex = startIndex + pagination.pageSize;
     return filtered.slice(startIndex, endIndex);
-  }, [documents, filters, pagination.current, pagination.pageSize, areFiltersActive]);
+  }, [applyFilters, pagination.current, pagination.pageSize]);
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -239,6 +246,7 @@ const ReceivedDocumentList = () => {
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
   const handleTableChange = (paginationConfig) => {
@@ -249,21 +257,24 @@ const ReceivedDocumentList = () => {
     }));
   };
 
-  const handleSearch = () => {
-    setPagination((prev) => ({ ...prev, current: 1 }));
-  };
+  // Removed: handleSearch is redundant since handleFilterChange already resets pagination
+  // const handleSearch = () => {
+  //   setPagination((prev) => ({ ...prev, current: 1 }));
+  // };
 
   const handleResetFilters = () => {
+    // Fixed: Explicitly reset filteredDocuments to documents
     setFilters({
       docIdentifier: "",
       shortDescription: "",
       issuingUnit: null,
       deadlineRange: [null, null],
-      createdAtRange: [null, null],
+      createAtRange: [null, null],
       urgency: null,
       year: null,
       docVariant: null,
     });
+    setFilteredDocuments(documents);
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
@@ -322,7 +333,11 @@ const ReceivedDocumentList = () => {
   const handleRowClick = (record) => {
     setSelectedDocument(record);
     setIsModalVisible(true);
-    if (!record.assignedToUsers?.find((assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId)?.isRead) {
+    if (
+      !record.assignedToUsers?.find(
+        (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+      )?.isRead
+    ) {
       handleMarkAsRead(record._id);
     }
   };
@@ -332,20 +347,25 @@ const ReceivedDocumentList = () => {
       const response = await markAsReadApi(userId, documentId);
       if (response.success) {
         message.success("Đánh dấu đã xem thành công!");
-        setDocuments((prev) =>
+        const updateDocs = (prev) =>
           prev.map((doc) =>
             doc._id === documentId
               ? {
                   ...doc,
                   assignedToUsers: doc.assignedToUsers.map((assignment) =>
                     (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
-                      ? { ...assignment, isRead: true, receivedDate: response.data?.receivedDate || new Date().toISOString() }
+                      ? {
+                          ...assignment,
+                          isRead: true,
+                          receivedDate: response.data?.receivedDate || new Date().toISOString(),
+                        }
                       : assignment
                   ),
                 }
               : doc
-          )
-        );
+          );
+        setDocuments(updateDocs);
+        setFilteredDocuments(updateDocs);
         refetchNotificationCounts();
       } else {
         message.error(response.message || "Đánh dấu đã xem thất bại!");
@@ -357,7 +377,9 @@ const ReceivedDocumentList = () => {
   };
 
   const handleReply = (document) => {
-    navigate(`/replyDoc`, { state: { documentId: document._id, title: document.title, description: document.shortDescription } });
+    navigate(`/replyDoc`, {
+      state: { documentId: document._id, title: document.title, description: document.shortDescription },
+    });
   };
 
   const truncateText = (text, maxLength = 50) => {
@@ -398,15 +420,21 @@ const ReceivedDocumentList = () => {
             {title && <strong className="text-base text-blue-700 block mb-1">{title}</strong>}
             <p className="text-gray-700">
               Số ký hiệu:{" "}
-              <span className="font-semibold text-blue-600">{record.docNum || "N/A"}/{record.docCode || "N/A"}</span>
+              <span className="font-semibold text-blue-600">
+                {record.docNum || "N/A"}/{record.docCode || "N/A"}
+              </span>
             </p>
             <p className="text-gray-700">
               Ngày văn bản:{" "}
-              <span className="font-semibold">{record.createAt ? dayjs(record.createAt).format("DD/MM/YYYY") : "N/A"}</span>
+              <span className="font-semibold">
+                {record.createAt ? dayjs(record.createAt).format("DD/MM/YYYY") : "N/A"}
+              </span>
             </p>
             <p className="text-gray-700">
               Ngày ban hành:{" "}
-              <span className="font-semibold">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
+              <span className="font-semibold">
+                {record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}
+              </span>
             </p>
             <p className="text-gray-700">
               Trích yếu:
@@ -445,7 +473,8 @@ const ReceivedDocumentList = () => {
               Người gửi: <span className="font-semibold">{record.sentBy?.name || "Không rõ"}</span>
             </p>
             <p className="text-gray-700">
-              Người chủ trì: <span className="font-semibold">
+              Người chủ trì:{" "}
+              <span className="font-semibold">
                 {filteredAssignedToUsers.length > 0
                   ? filteredAssignedToUsers
                       .map((assign) => findExecutorName(assign.userId?._id || assign.userId))
@@ -634,9 +663,7 @@ const ReceivedDocumentList = () => {
 
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
-      <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
-        Danh sách văn bản
-      </h2>
+      <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">Danh sách văn bản</h2>
 
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-3 md:gap-4 items-end">
@@ -674,13 +701,13 @@ const ReceivedDocumentList = () => {
           <RangePicker
             placeholder={["Ngày VB từ", "đến"]}
             value={
-              filters.createdAtRange[0] && filters.createdAtRange[1]
-                ? [dayjs(filters.createdAtRange[0]), dayjs(filters.createdAtRange[1])]
+              filters.createAtRange[0] && filters.createAtRange[1]
+                ? [dayjs(filters.createAtRange[0]), dayjs(filters.createAtRange[1])]
                 : null
             }
             onChange={(dates) =>
               handleFilterChange(
-                "createdAtRange",
+                "createAtRange",
                 dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null]
               )
             }
@@ -735,9 +762,7 @@ const ReceivedDocumentList = () => {
             ))}
           </Select>
           <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
-            <Button type="primary" onClick={handleSearch} className="rounded-md">
-              Tìm kiếm
-            </Button>
+            {/* Removed: Search button is redundant */}
             <Button type="default" onClick={handleResetFilters} className="rounded-md">
               Đặt lại
             </Button>
@@ -844,8 +869,7 @@ const ReceivedDocumentList = () => {
                 </p>
                 <p>
                   <strong>Người nhận:</strong>{" "}
-                  {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") ||
-                    "N/A"}
+                  {selectedDocument.executors?.map((exec) => findExecutorName(exec.executorId)).join(", ") || "N/A"}
                 </p>
               </Card>
               <Card size="small" className="border-gray-200 rounded-lg">
@@ -863,9 +887,7 @@ const ReceivedDocumentList = () => {
                 </p>
                 <p>
                   <strong>Hạn xử lý:</strong>{" "}
-                  {selectedDocument.deadlineDay
-                    ? dayjs(selectedDocument.deadlineDay).format("DD/MM/YYYY")
-                    : "N/A"}
+                  {selectedDocument.deadlineDay ? dayjs(selectedDocument.deadlineDay).format("DD/MM/YYYY") : "N/A"}
                 </p>
                 <p>
                   <strong>Số lượng phát hành:</strong> {selectedDocument.numOfPages || "N/A"}

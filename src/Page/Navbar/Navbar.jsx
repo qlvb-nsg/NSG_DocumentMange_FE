@@ -1,15 +1,17 @@
 /* eslint-disable no-unused-vars */
 import React, { useEffect, useState } from "react";
-import { Menu, Badge, Button } from "antd";
-import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined,ProjectOutlined,LineChartOutlined } from "@ant-design/icons";
+import { Menu, Badge, Button, Popover } from "antd";
+import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ProjectOutlined, LineChartOutlined, BellOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
+import "./bell.css"
 
 const Sidebar = () => {
   const { unreadDocCount, myPendingReplyCount, userRole, userId } = useNotificationContext();
   const [totalPendingReplies, setTotalPendingReplies] = useState(0);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [showPopover, setShowPopover] = useState(false);
 
   const isAdmin = userRole === "admin" || userRole === "manager";
   const isStaff = userRole === "staff";
@@ -33,6 +35,19 @@ const Sidebar = () => {
 
     return () => clearInterval(interval);
   }, [userId, isAdmin]);
+
+  // Show Popover when unread or pending exist
+  useEffect(() => {
+    if ((unreadDocCount > 0 || myPendingReplyCount > 0 || totalPendingReplies > 0) && userId) {
+      setShowPopover(true);
+
+      const timer = setTimeout(() => {
+        setShowPopover(false);
+      }, 5000); // Hide after 5s
+
+      return () => clearTimeout(timer);
+    }
+  }, [unreadDocCount, myPendingReplyCount, totalPendingReplies, userId, isAdmin]);
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed);
@@ -75,27 +90,21 @@ const Sidebar = () => {
         ...(isStaff ? [{ key: "/replyDoc", label: <Link to="/replyDoc">Trình ký</Link> }] : []),
       ],
     },
-
-
-          {
-            key: "/Task",
-            icon: <ProjectOutlined />,
-            label: "Công việc",
-            children: [
-              { key: "task/AllWork", label: <Link to="task/AllWork">Tất cả công việc</Link> },
-              { key: "task/PersonalWork", label: <Link to="task/PersonalWork">Công việc cá nhân</Link> },
-              { key: "task/AssignedWork", label: <Link to="task/AssignedWork">Công việc được giao</Link> },
-              { key: "task/WorkinProgress", label: <Link to="task/WorkinProgress">Công việc đang thực hiện</Link> },
-              { key: "task/CompletedWork", label: <Link to="task/CompletedWork">Công việc đã xong</Link> },
-            ],
-          },
- 
-
+    {
+      key: "/Task",
+      icon: <ProjectOutlined />,
+      label: "Công việc",
+      children: [
+        { key: "task/AllWork", label: <Link to="task/AllWork">Tất cả công việc</Link> },
+        { key: "task/PersonalWork", label: <Link to="task/PersonalWork">Công việc cá nhân</Link> },
+        { key: "task/AssignedWork", label: <Link to="task/AssignedWork">Công việc được giao</Link> },
+        { key: "task/WorkinProgress", label: <Link to="task/WorkinProgress">Công việc đang thực hiện</Link> },
+        { key: "task/CompletedWork", label: <Link to="task/CompletedWork">Công việc đã xong</Link> },
+      ],
+    },
     ...(isAdmin
       ? [
-         
           { key: "/report", icon: <LineChartOutlined />, label: <Link to="/report">Báo cáo - Thống kê </Link> },
-
           {
             key: "/MenberManager",
             icon: <AppstoreAddOutlined />,
@@ -113,16 +122,52 @@ const Sidebar = () => {
     { key: "/members", icon: <TeamOutlined />, label: <Link to="/members">Thông tin cá nhân</Link> },
   ];
 
+  // Tính tổng số lượng cần báo
+  const totalNotifications = (unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0));
+
   return (
     <div className="h-full bg-gray-800 text-white flex flex-col" style={{ width: isCollapsed ? "80px" : "300px", transition: "width 0.3s" }}>
-      <div className="flex justify-end p-2">
+      <div className="flex justify-between items-center p-2 relative">
+        {/* Bell + Popover */}
+        <Popover
+  content={
+    <div className="text-sm">
+      {unreadDocCount > 0 && <p>- Bạn có <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
+      {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
+        <p>- Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
+      )}
+    </div>
+  }
+  title="Thông báo công việc"
+  trigger="click"
+  open={showPopover}
+  onOpenChange={(open) => {
+    setShowPopover(open);
+
+    if (open) {
+      setTimeout(() => {
+        setShowPopover(false);
+      }, 5000);
+    }
+  }}
+>
+  <Badge count={totalNotifications} size="small" offset={[-5, 5]}>
+  <BellOutlined className={`text-white text-2xl cursor-pointer transition-all ${showPopover ? "shake" : ""}`} />
+
+  </Badge>
+</Popover>
+
+
+
+        {/* Collapse button */}
         <Button
           type="text"
           icon={isCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
           onClick={toggleSidebar}
-          className="text-white hover:text-gray-300"
+          className="text-white hover:text-gray-300 ml-2"
         />
       </div>
+
       <Menu
         mode="inline"
         theme="dark"

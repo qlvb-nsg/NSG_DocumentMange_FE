@@ -415,7 +415,7 @@ const UpdateDocumentPage = () => {
                         style={{ width: "100%" }}
                         placeholder="Chọn ngày (nếu có)"
                         format="DD/MM/YYYY"
-                        disabledDate={(current) => current && current < dayjs().startOf('day')} // Không cho chọn ngày quá khứ
+                        // disabledDate={(current) => current && current < dayjs().startOf('day')} 
                       />
                     </Form.Item>
                   </Col>

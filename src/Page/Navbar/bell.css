@@ -1,0 +1,10 @@
+@keyframes shake {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(50deg); }
+    50% { transform: rotate(-50deg); }
+    75% { transform: rotate(50deg); }
+  }
+  
+  .shake {
+    animation: shake 0.5s;
+  }

@@ -1,9 +1,22 @@
 /* eslint-disable no-unused-vars */
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Spin, message, Modal, Card, Tag, Button, Popconfirm, Select, DatePicker, Input, InputNumber } from "antd";
 import {
-  getDocumentsBySentBy as getDocumentsBySentByApi,
+  Table,
+  Spin,
+  message,
+  Modal,
+  Card,
+  Tag,
+  Button,
+  Popconfirm,
+  Select,
+  DatePicker,
+  Input,
+  InputNumber,
+} from "antd";
+import {
+  getAllDocuments as getAllDocumentsApi,
   deleteDocument as deleteDocumentApi,
 } from "../../api/documentApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
@@ -56,7 +69,7 @@ const SentDocumentList = () => {
     shortDescription: "",
     recipients: [],
     deadlineRange: [null, null],
-    createdAtRange: [null, null],
+    createAtRange: [null, null],
     unit: null,
     urgency: null,
     year: null,
@@ -94,8 +107,7 @@ const SentDocumentList = () => {
         return;
       }
 
-      const largePageSize = 9999; // Fetch all documents at once
-      const response = await getDocumentsBySentByApi(currentUserId, 1, largePageSize);
+      const response = await getAllDocumentsApi(currentUserId);
 
       if (response && response.success) {
         const allDocs = response.data || [];
@@ -104,25 +116,26 @@ const SentDocumentList = () => {
         setPagination((prev) => ({
           ...prev,
           total: allDocs.length,
+          current: 1,
         }));
       } else {
         message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
         setDocuments([]);
         setFilteredDocuments([]);
-        setPagination((prev) => ({ ...prev, total: 0 }));
+        setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
       }
     } catch (error) {
       message.error("Lỗi khi lấy dữ liệu tài liệu: " + error.message);
       console.error("Error fetching documents:", error);
       setDocuments([]);
       setFilteredDocuments([]);
-      setPagination((prev) => ({ ...prev, total: 0 }));
+      setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
     } finally {
       setLoading(false);
     }
   }, [userId, userRole]);
 
-  const filteredAndPaginatedDocs = useMemo(() => {
+  const applyFilters = useCallback(() => {
     let filtered = [...documents];
 
     if (areFiltersActive()) {
@@ -178,16 +191,16 @@ const SentDocumentList = () => {
           );
         });
       }
-      if (filters.createdAtRange[0] && filters.createdAtRange[1]) {
-        const startCreatedAt = dayjs(filters.createdAtRange[0]).startOf("day");
-        const endCreatedAt = dayjs(filters.createdAtRange[1]).endOf("day");
+      if (filters.createAtRange[0] && filters.createAtRange[1]) {
+        const startcreateAt = dayjs(filters.createAtRange[0]).startOf("day");
+        const endcreateAt = dayjs(filters.createAtRange[1]).endOf("day");
         filtered = filtered.filter((doc) => {
-          const createdAt = doc.createdAt ? dayjs(doc.createdAt) : null;
+          const createAt = doc.createAt ? dayjs(doc.createAt) : null;
           return (
-            createdAt &&
-            createdAt.isValid() &&
-            !createdAt.isBefore(startCreatedAt) &&
-            !createdAt.isAfter(endCreatedAt)
+            createAt &&
+            createAt.isValid() &&
+            !createAt.isBefore(startcreateAt) &&
+            !createAt.isAfter(endcreateAt)
           );
         });
       }
@@ -215,17 +228,27 @@ const SentDocumentList = () => {
       }
     }
 
-    // Apply docType filter based on filterType
     if (filterType !== "all") {
       filtered = filtered.filter((doc) => doc.docType === filterType);
     }
 
-    setFilteredDocuments(filtered);
-    setPagination((prev) => ({ ...prev, total: filtered.length }));
+    return filtered;
+  }, [documents, filters, filterType, areFiltersActive]);
+
+  const filteredDocs = useMemo(() => {
+    return applyFilters();
+  }, [applyFilters]);
+
+  useEffect(() => {
+    setFilteredDocuments(filteredDocs);
+    setPagination((prev) => ({ ...prev, total: filteredDocs.length, current: 1 }));
+  }, [filteredDocs]);
+
+  const filteredAndPaginatedDocs = useMemo(() => {
     const startIndex = (pagination.current - 1) * pagination.pageSize;
     const endIndex = startIndex + pagination.pageSize;
-    return filtered.slice(startIndex, endIndex);
-  }, [documents, filters, filterType, pagination.current, pagination.pageSize, areFiltersActive]);
+    return filteredDocs.slice(startIndex, endIndex);
+  }, [filteredDocs, pagination.current, pagination.pageSize]);
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -253,6 +276,7 @@ const SentDocumentList = () => {
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
   const handleTableChange = (paginationConfig) => {
@@ -263,23 +287,20 @@ const SentDocumentList = () => {
     }));
   };
 
-  const handleSearch = () => {
-    setPagination((prev) => ({ ...prev, current: 1 }));
-  };
-
   const handleResetFilters = () => {
     setFilters({
       docIdentifier: "",
       shortDescription: "",
       recipients: [],
       deadlineRange: [null, null],
-      createdAtRange: [null, null],
+      createAtRange: [null, null],
       unit: null,
       urgency: null,
       year: null,
       docVariant: null,
     });
     setFilterType("all");
+    setFilteredDocuments(documents);
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
@@ -346,9 +367,7 @@ const SentDocumentList = () => {
 
   const handleDelete = async (documentId) => {
     try {
-      console.log("Deleting document:", documentId, "by user:", userId);
       const response = await deleteDocumentApi(documentId, userId);
-      console.log("Delete response:", response);
       if (response.success) {
         message.success("Xóa văn bản thành công!");
         const updatedDocs = documents.filter((doc) => doc._id !== documentId);
@@ -391,13 +410,11 @@ const SentDocumentList = () => {
             title: "Loại văn bản",
             dataIndex: "docType",
             key: "docType",
-            render: (docType) => {
-              return (
-                <Tag color={docType === "sent" ? "green" : "purple"}>
-                  {docType === "sent" ? "Văn bản đi" : "Văn bản đến"}
-                </Tag>
-              );
-            },
+            render: (docType) => (
+              <Tag color={docType === "sent" ? "green" : "purple"}>
+                {docType === "sent" ? "Văn bản đi" : "Văn bản đến"}
+              </Tag>
+            ),
             filters: [
               { text: "Văn bản đi", value: "sent" },
               { text: "Văn bản đến", value: "received" },
@@ -572,7 +589,8 @@ const SentDocumentList = () => {
         if (!currentUserId) return null;
 
         const isSender = (typeof record.sentBy === "object" ? record.sentBy?._id : record.sentBy) === currentUserId;
-        const canDelete = userRole !== "staff" && isSender;
+        // Allow admins or senders (when not staff) to edit/delete
+        const canEditDelete = userRole === "admin" || (isSender && userRole !== "staff");
 
         return (
           <div className="flex flex-col gap-2">
@@ -587,7 +605,7 @@ const SentDocumentList = () => {
             >
               Xem chi tiết
             </Button>
-            {canDelete && (
+            {canEditDelete && (
               <Button
                 type="default"
                 size="small"
@@ -600,7 +618,7 @@ const SentDocumentList = () => {
                 Cập nhật
               </Button>
             )}
-            {canDelete && (
+            {canEditDelete && (
               <Popconfirm
                 title="Bạn chắc chắn muốn xóa?"
                 onConfirm={(e) => {
@@ -637,9 +655,7 @@ const SentDocumentList = () => {
 
   return (
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
-      <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">
-        Danh sách văn bản
-      </h2>
+      <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">Danh sách văn bản</h2>
 
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-3 md:gap-4 items-end">
@@ -684,13 +700,13 @@ const SentDocumentList = () => {
           <RangePicker
             placeholder={["Ngày văn bản từ", "đến"]}
             value={
-              filters.createdAtRange[0] && filters.createdAtRange[1]
-                ? [dayjs(filters.createdAtRange[0]), dayjs(filters.createdAtRange[1])]
+              filters.createAtRange[0] && filters.createAtRange[1]
+                ? [dayjs(filters.createAtRange[0]), dayjs(filters.createAtRange[1])]
                 : null
             }
             onChange={(dates) =>
               handleFilterChange(
-                "createdAtRange",
+                "createAtRange",
                 dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null]
               )
             }
@@ -745,9 +761,6 @@ const SentDocumentList = () => {
             ))}
           </Select>
           <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
-            <Button type="primary" onClick={handleSearch} className="rounded-md">
-              Tìm kiếm
-            </Button>
             <Button type="default" onClick={handleResetFilters} className="rounded-md">
               Đặt lại
             </Button>
@@ -911,7 +924,7 @@ const SentDocumentList = () => {
               <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">📎 Tệp đính kèm</h3>
               {selectedDocument.files && selectedDocument.files.length > 0 ? (
                 <ul className="list-disc pl-5 space-y-1">
-                  {selectedDocument.files.map((file) => (
+                  {selectedDocument.map((file) => (
                     <li key={file.fileId}>
                       <a
                         href={`https://drive.google.com/file/d/${file.fileId}/view?usp=sharing`}
@@ -966,4 +979,4 @@ const SentDocumentList = () => {
   );
 };
 
-export default SentDocumentList;  
+export default SentDocumentList;
