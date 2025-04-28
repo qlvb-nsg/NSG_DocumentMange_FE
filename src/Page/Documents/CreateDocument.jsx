@@ -455,6 +455,7 @@ const DocumentForm = () => {
                           style={{ width: "100%" }}
                           placeholder="Chọn ngày"
                           format="DD/MM/YYYY"
+                          
                         />
                       </Form.Item>
                     </Col>

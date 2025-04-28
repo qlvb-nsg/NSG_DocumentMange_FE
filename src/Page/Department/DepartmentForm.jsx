@@ -1,16 +1,33 @@
 import { useEffect, useState } from "react";
 import { Table, Modal, Form, Input, Button, message, Popconfirm } from "antd";
 import { getAllDepartments, createDepartment, deleteDepartment, updateDepartment, getUsersByDepartment } from "../../api/DepartmentAPI";
+import Cookies from "js-cookie";
+import { jwtDecode } from "jwt-decode";
 
 const DepartmentPage = () => {
     const [departments, setDepartments] = useState([]);
     const [loading, setLoading] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [isUsersModalOpen, setIsUsersModalOpen] = useState(false); // Modal mới cho users
+    const [isUsersModalOpen, setIsUsersModalOpen] = useState(false);
     const [form] = Form.useForm();
     const [selectedDepartment, setSelectedDepartment] = useState(null);
-    const [users, setUsers] = useState([]); // State để lưu danh sách users
+    const [users, setUsers] = useState([]);
+    const [currentUserRole, setCurrentUserRole] = useState("");
+
+    // Lấy role của user từ token
+    useEffect(() => {
+        const token = Cookies.get("accessToken");
+        if (token) {
+            try {
+                const decodedToken = jwtDecode(token);
+                setCurrentUserRole(decodedToken.role || "");
+            } catch (error) {
+                console.error("Lỗi khi decode token:", error);
+                setCurrentUserRole("");
+            }
+        }
+    }, []);
 
     // Fetch all departments from API
     useEffect(() => {
@@ -41,7 +58,7 @@ const DepartmentPage = () => {
             message.error("Lỗi khi lấy danh sách user");
             setUsers([]);
         } finally {
-            setLoading(false);  
+            setLoading(false);
         }
     };
 
@@ -79,6 +96,16 @@ const DepartmentPage = () => {
         }
     };
 
+    // Kiểm tra quyền xóa (chỉ admin)
+    const hasDeletePermission = () => {
+        return currentUserRole === "admin";
+    };
+
+    // Kiểm tra quyền chung (admin hoặc manager)
+    const hasPermission = () => {
+        return currentUserRole === "admin" || currentUserRole === "manager";
+    };
+
     const columns = [
         {
             title: "Mã Phòng Ban",
@@ -99,34 +126,36 @@ const DepartmentPage = () => {
         {
             title: "Hành Động",
             key: "actions",
-            render: (_, record) => (
-                <div className="flex gap-2">
-                    <Button
-                        type="primary"
-                        onClick={() => fetchUsersByDepartment(record._id)}
-                    >
-                        Danh sách thành viên
-                    </Button>
-                    <Button
-                        onClick={() => {
-                            setSelectedDepartment(record);
-                            form.setFieldsValue({ departmentCode: record.departmentCode, departmentName: record.departmentName });
-                            setIsEditModalOpen(true);
-                        }}
-                    >
-                        Chỉnh Sửa
-                    </Button>
-                    <Popconfirm
-                        title="Bạn có chắc chắn muốn xóa phòng ban này không?"
-                        onConfirm={() => handleDeleteDepartment(record._id)}
-                        okText="Có"
-                        cancelText="Không"
-                    >
-                        <Button danger>Xóa</Button>
-                    </Popconfirm>
-                  
-                </div>
-            ),
+            render: (_, record) =>
+                hasPermission() && (
+                    <div className="flex gap-2">
+                        <Button
+                            type="primary"
+                            onClick={() => fetchUsersByDepartment(record._id)}
+                        >
+                            Danh sách thành viên
+                        </Button>
+                        <Button
+                            onClick={() => {
+                                setSelectedDepartment(record);
+                                form.setFieldsValue({ departmentCode: record.departmentCode, departmentName: record.departmentName });
+                                setIsEditModalOpen(true);
+                            }}
+                        >
+                            Chỉnh Sửa
+                        </Button>
+                        {hasDeletePermission() && (
+                            <Popconfirm
+                                title="Bạn có chắc chắn muốn xóa phòng ban này không?"
+                                onConfirm={() => handleDeleteDepartment(record._id)}
+                                okText="Có"
+                                cancelText="Không"
+                            >
+                                <Button danger>Xóa</Button>
+                            </Popconfirm>
+                        )}
+                    </div>
+                ),
         },
     ];
 
@@ -155,13 +184,15 @@ const DepartmentPage = () => {
 
     return (
         <div style={{ padding: "20px" }}>
-            <Button
-                type="primary"
-                onClick={() => setIsModalOpen(true)}
-                style={{ marginBottom: "20px" }}
-            >
-                Thêm Phòng Ban
-            </Button>
+            {hasPermission() && (
+                <Button
+                    type="primary"
+                    onClick={() => setIsModalOpen(true)}
+                    style={{ marginBottom: "20px" }}
+                >
+                    Thêm Phòng Ban
+                </Button>
+            )}
 
             <Table
                 dataSource={departments}

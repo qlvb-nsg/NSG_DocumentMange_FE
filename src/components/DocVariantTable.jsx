@@ -1,7 +1,31 @@
+import { useState, useEffect } from "react";
 import { Table, Button, Popconfirm, Spin } from "antd";
+import Cookies from "js-cookie";
+import { jwtDecode } from "jwt-decode";
 
 // eslint-disable-next-line react/prop-types
 const DocVariantTable = ({ data, onEdit, onDelete, loading }) => {
+  const [currentUserRole, setCurrentUserRole] = useState("");
+
+  // Lấy role của user từ token
+  useEffect(() => {
+    const token = Cookies.get("accessToken");
+    if (token) {
+      try {
+        const decodedToken = jwtDecode(token);
+        setCurrentUserRole(decodedToken.role || "");
+      } catch (error) {
+        console.error("Lỗi khi decode token:", error);
+        setCurrentUserRole("");
+      }
+    }
+  }, []);
+
+  // Kiểm tra quyền chỉnh sửa và thêm mới (admin hoặc manager)
+  const hasPermission = () => {
+    return currentUserRole === "admin" || currentUserRole === "manager";
+  };
+
   const columns = [
     {
       title: "STT",
@@ -35,25 +59,29 @@ const DocVariantTable = ({ data, onEdit, onDelete, loading }) => {
       key: "action",
       render: (text, record) => (
         <div className="flex gap-2">
-          <Button
-            type="primary"
-            size="small"
-            onClick={() => onEdit(record)}
-            disabled={loading}
-          >
-            Sửa
-          </Button>
-          <Popconfirm
-            title="Bạn chắc chắn muốn xóa?"
-            onConfirm={() => onDelete(record.docVariantId)}
-            okText="Xóa"
-            cancelText="Hủy"
-            disabled={loading}
-          >
-            <Button type="primary" danger size="small" disabled={loading}>
-              Xóa
+          {hasPermission() && onEdit && (
+            <Button
+              type="primary"
+              size="small"
+              onClick={() => onEdit(record)}
+              disabled={loading}
+            >
+              Sửa
             </Button>
-          </Popconfirm>
+          )}
+          {onDelete && (
+            <Popconfirm
+              title="Bạn chắc chắn muốn xóa?"
+              onConfirm={() => onDelete(record.docVariantId)}
+              okText="Xóa"
+              cancelText="Hủy"
+              disabled={loading}
+            >
+              <Button type="primary" danger size="small" disabled={loading}>
+                Xóa
+              </Button>
+            </Popconfirm>
+          )}
         </div>
       ),
     },
