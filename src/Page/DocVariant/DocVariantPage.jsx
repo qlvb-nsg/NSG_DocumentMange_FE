@@ -3,6 +3,8 @@ import { Button, message, Select } from "antd";
 import { getTotalsByYear, createDocVariant, updateDocVariant, deleteDocVariant } from "../../api/docVariantApi";
 import DocVariantTable from "../../components/DocVariantTable";
 import DocVariantModal from "../../components/DocVariantModal";
+import Cookies from "js-cookie";
+import { jwtDecode } from "jwt-decode";
 
 const { Option } = Select;
 
@@ -13,8 +15,23 @@ const DocVariantPage = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingVariant, setEditingVariant] = useState(null);
   const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [currentUserRole, setCurrentUserRole] = useState("");
 
   const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear - 5 + i);
+
+  // Lấy role của user từ token
+  useEffect(() => {
+    const token = Cookies.get("accessToken");
+    if (token) {
+      try {
+        const decodedToken = jwtDecode(token);
+        setCurrentUserRole(decodedToken.role || "");
+      } catch (error) {
+        console.error("Lỗi khi decode token:", error);
+        setCurrentUserRole("");
+      }
+    }
+  }, []);
 
   const fetchData = async (year) => {
     try {
@@ -99,6 +116,16 @@ const DocVariantPage = () => {
     }
   };
 
+  // Kiểm tra quyền xóa (chỉ admin)
+  const hasDeletePermission = () => {
+    return currentUserRole === "admin";
+  };
+
+  // Kiểm tra quyền chung (admin hoặc manager)
+  const hasPermission = () => {
+    return currentUserRole === "admin" || currentUserRole === "manager";
+  };
+
   return (
     <div className="p-5">
       <div className="flex justify-between items-center mb-4">
@@ -120,32 +147,33 @@ const DocVariantPage = () => {
               ))}
             </Select>
           </div>
-          <Button
-            type="primary"
-            onClick={handleAdd}
-            loading={loading}
-            disabled={loading}
-          >
-            Thêm Mới
-          </Button>
+          {hasPermission() && (
+            <Button
+              type="primary"
+              onClick={handleAdd}
+              loading={loading}
+              disabled={loading}
+            >
+              Thêm Mới
+            </Button>
+          )}
         </div>
       </div>
       <DocVariantTable
         data={data}
-        onEdit={handleEdit}
-     
-        onDelete={handleDelete}
+        onEdit={hasPermission() ? handleEdit : undefined}
+        onDelete={hasDeletePermission() ? handleDelete : undefined}
         loading={loading}
       />
-    <DocVariantModal
-  visible={modalVisible}
-  onClose={() => setModalVisible(false)}
-  onSave={handleSave}
-  editingVariant={editingVariant}
-  loading={loading}
-  okText={editingVariant ? "Lưu" : "Thêm"} // Đã có logic này
-  cancelText="Hủy" // Thêm cancelText
-/>
+      <DocVariantModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onSave={handleSave}
+        editingVariant={editingVariant}
+        loading={loading}
+        okText={editingVariant ? "Lưu" : "Thêm"}
+        cancelText="Hủy"
+      />
     </div>
   );
 };

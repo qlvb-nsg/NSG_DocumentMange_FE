@@ -401,7 +401,7 @@ const ReceivedDocumentList = () => {
               <span className="font-semibold text-blue-600">{record.docNum || "N/A"}/{record.docCode || "N/A"}</span>
             </p>
             <p className="text-gray-700">
-              Ngày ban hành:{" "}
+              Ngày ăn bản:{" "}
               <span className="font-semibold">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
             </p>
             <p className="text-gray-700">
@@ -850,7 +850,7 @@ const ReceivedDocumentList = () => {
                   <strong>Số/Ký hiệu:</strong> {selectedDocument.docNum || "N/A"}/{selectedDocument.docCode || "N/A"}
                 </p>
                 <p>
-                  <strong>Ngày ban hành:</strong>{" "}
+                  <strong>Ngày văn bản:</strong>{" "}
                   {selectedDocument.createdAt ? dayjs(selectedDocument.createdAt).format("DD/MM/YYYY") : "N/A"}
                 </p>
                 <p>
