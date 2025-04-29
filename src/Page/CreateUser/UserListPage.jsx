@@ -261,11 +261,7 @@ const UserListPage = () => {
                 Khôi phục tài khoản
               </Button>
             )}
-            {hasDeletePermission() && (
-              <Button type="default" danger onClick={() => handleDelete(record._id)}>
-                Xóa
-              </Button>
-            )}
+          
           </Space>
         ),
     },

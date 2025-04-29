@@ -93,15 +93,6 @@ export const updateUserInfo = async (userId, updatedData) => {
   }
 };
 
-export const deleteUser = async (userId) => {
-  try {
-      const response = await axiosInstance.delete(`/authen/delete/${userId}`);
-      return response.data;
-  } catch (error) {
-      console.error("Error deleting user:", error.response?.data || error.message);
-      throw error;
-  }
-};
 
 export const disableUser = async (userId) => {
   try {
