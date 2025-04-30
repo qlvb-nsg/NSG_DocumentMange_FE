@@ -31,6 +31,7 @@ import PersonalWork from './Page/Task/PersonalWork.jsx';
 import AssignedWork from './Page/Task/AssignedWork.jsx';
 import WorkinProgress from './Page/Task/WorkinProgress.jsx';
 import CompletedWork from './Page/Task/CompletedWork.jsx';
+import DocumentStatusChart from './Page/Dashboard/DocumentStatusChart.jsx'
 import Draggable from "react-draggable";
 
 function App() {
@@ -157,6 +158,7 @@ function App() {
           <Route path="replyDoc" element={<Replylist />} />
           <Route path="getAllRepliedDoc" element={<AllRepliedDoc />} />
           <Route path="/repliedDocs/edit/:id" element={<EditRepliedDoc />} />
+          {/* <Route path="DocumentStatusChart" element={<DocumentStatusChart />} /> */}
         
 
            <Route path="task/AllWork" element={<AllWork />} />

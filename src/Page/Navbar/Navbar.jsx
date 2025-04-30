@@ -126,19 +126,20 @@ const Sidebar = () => {
   const totalNotifications = (unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0));
 
   return (
-    <div className="h-full bg-gray-800 text-white flex flex-col" style={{ width: isCollapsed ? "80px" : "300px", transition: "width 0.3s" }}>
-      <div className="flex justify-between items-center p-2 relative">
+    <div className="h-full bg-gray-800 text-white flex flex-col" style={{ width: isCollapsed ? "100px" : "300px", transition: "width 0.3s" }}>
+      <div className="flex justify-between items-center p-2 relative ml -2">
         {/* Bell + Popover */}
         <Popover
   content={
     <div className="text-sm">
-      {unreadDocCount > 0 && <p>- Bạn có <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
+      {unreadDocCount > 0 && <p> Bạn có <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
       {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
-        <p>- Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
+        <p>  Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
       )}
     </div>
   }
-  title="Thông báo công việc"
+  title="Thông báo mới"
+  className="ml-2"
   trigger="click"
   open={showPopover}
   onOpenChange={(open) => {
