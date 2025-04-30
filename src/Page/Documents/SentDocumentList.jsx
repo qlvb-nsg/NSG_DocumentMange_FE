@@ -108,9 +108,11 @@ const SentDocumentList = () => {
       }
 
       const response = await getAllDocumentsApi(currentUserId);
-
       if (response && response.success) {
-        const allDocs = response.data || [];
+        const allDocs = (response.data || []).map(doc => ({
+          ...doc,
+          files: Array.isArray(doc.files) ? doc.files : [], // Đảm bảo files là mảng
+        }));
         setDocuments(allDocs);
         setFilteredDocuments(allDocs);
         setPagination((prev) => ({
@@ -122,14 +124,11 @@ const SentDocumentList = () => {
         message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
         setDocuments([]);
         setFilteredDocuments([]);
-        setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
       }
     } catch (error) {
       message.error("Lỗi khi lấy dữ liệu tài liệu: " + error.message);
-      console.error("Error fetching documents:", error);
       setDocuments([]);
       setFilteredDocuments([]);
-      setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
     } finally {
       setLoading(false);
     }
@@ -357,8 +356,13 @@ const SentDocumentList = () => {
   );
 
   const handleRowClick = (record) => {
-    setSelectedDocument(record);
-    setIsModalVisible(true);
+    try {
+      setSelectedDocument(record);
+      setIsModalVisible(true);
+    } catch (error) {
+      console.error("Error opening document details:", error);
+      message.error("Không thể hiển thị chi tiết văn bản.");
+    }
   };
 
   const handleEdit = (documentId) => {
@@ -589,7 +593,6 @@ const SentDocumentList = () => {
         if (!currentUserId) return null;
 
         const isSender = (typeof record.sentBy === "object" ? record.sentBy?._id : record.sentBy) === currentUserId;
-        // Allow admins or senders (when not staff) to edit/delete
         const canEditDelete = userRole === "admin" || (isSender && userRole !== "staff");
 
         return (
@@ -798,7 +801,7 @@ const SentDocumentList = () => {
         className="rounded-lg"
         destroyOnClose
       >
-        {selectedDocument && (
+        {selectedDocument ? (
           <div className="space-y-4 p-4">
             <Card size="small" className="border-gray-200 rounded-lg">
               <div className="flex justify-between items-center">
@@ -844,16 +847,12 @@ const SentDocumentList = () => {
                 </p>
                 <p>
                   <strong>Chức vụ:</strong>{" "}
-                  {selectedDocument.position?.positionName ||
-                    selectedDocument.signer?.position?.positionName ||
-                    "N/A"}
+                  {selectedDocument.signer?.position?.positionName || selectedDocument.position?.positionName || "N/A"}
                 </p>
                 <p>
                   <strong>Đơn vị:</strong>{" "}
                   {selectedDocument.departments?.length > 0
-                    ? selectedDocument.departments
-                        .map((dept) => dept.departmentName || "N/A")
-                        .join(", ")
+                    ? selectedDocument.departments.map((dept) => dept.departmentName || "N/A").join(", ")
                     : "N/A"}
                 </p>
                 <p>
@@ -924,7 +923,7 @@ const SentDocumentList = () => {
               <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">📎 Tệp đính kèm</h3>
               {selectedDocument.files && selectedDocument.files.length > 0 ? (
                 <ul className="list-disc pl-5 space-y-1">
-                  {selectedDocument.map((file) => (
+                  {selectedDocument.files.map((file) => (
                     <li key={file.fileId}>
                       <a
                         href={`https://drive.google.com/file/d/${file.fileId}/view?usp=sharing`}
@@ -947,6 +946,8 @@ const SentDocumentList = () => {
               </Button>
             </div>
           </div>
+        ) : (
+          <p>Không có dữ liệu văn bản.</p>
         )}
       </Modal>
 

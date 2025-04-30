@@ -321,8 +321,6 @@ const UpdateDocumentPage = () => {
         .filter(file => !file.isExisting && file.originFileObj)
         .map(file => file.originFileObj);
 
-      console.log('Existing Files:', existingFiles);
-      console.log('New Files:', newFiles);
 
       formData.append('existingFiles', JSON.stringify(existingFiles));
 
@@ -334,7 +332,6 @@ const UpdateDocumentPage = () => {
         ...existingFiles,
         ...newFiles.map(f => ({ fileName: f.name })),
       ];
-      console.log('All Files:', allFiles);
       formData.append('allFiles', JSON.stringify(allFiles));
 
       await updateDocument(documentId, formData);
@@ -669,7 +666,7 @@ const UpdateDocumentPage = () => {
         style={{ top: 20 }}
         destroyOnClose
         centered={previewFile?.isImage}
-        bodyStyle={{ padding: previewFile?.isImage ? 0 : '16px 0 0 0', height: previewFile?.isImage ? 'auto' : 'calc(100vh - 120px)' }}
+        styles={{ padding: previewFile?.isImage ? 0 : '16px 0 0 0', height: previewFile?.isImage ? 'auto' : 'calc(100vh - 120px)' }}
       >
         {previewFile && (
           previewFile.isImage ? (
