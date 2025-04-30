@@ -1,14 +1,13 @@
 import { useEffect, useReducer, useCallback, useState } from "react";
-import { Select, Spin, Row, Col, message, Empty,InputNumber } from "antd";
+import { Select, Spin, Row, Col, message, Empty, InputNumber } from "antd";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { fetchDocumentStats } from "../../api/statsAPI";
+import { fetchDocumentStats } from "../../api/statsAPI"; // API cho DocumentStatsChart
 import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
+import DocumentStatusChart from "./DocumentStatusChart.jsx";
 import _ from "lodash";
 
 const { Option } = Select;
-
-
 
 const modes = [
   { label: "Tháng", value: "month" },
@@ -17,6 +16,7 @@ const modes = [
 ];
 
 const currentYear = new Date().getFullYear();
+
 const filterReducer = (state, action) => {
   switch (action.type) {
     case "SET_FILTER":
@@ -51,16 +51,12 @@ const DocumentStatsChart = () => {
   useEffect(() => {
     const fetchFilterOptions = async () => {
       try {
-        const [usersRes, variants] = await Promise.all([
-          getAllUsers(),
-           getAllDocVariants()
-        ]);
+        const [usersRes, variants] = await Promise.all([getAllUsers(), getAllDocVariants()]);
         setUsers(usersRes.users || []);
         setDocVariantOptions(Array.isArray(variants) ? variants : []);
       } catch (error) {
         message.error("Không thể tải dữ liệu bộ lọc");
         console.error("Lỗi khi lấy filter options:", error);
-       
         setDocVariantOptions([]);
       }
     };
@@ -93,14 +89,16 @@ const DocumentStatsChart = () => {
   const handleFilterChange = (key, value) => {
     dispatch({ type: "SET_FILTER", key, value });
   };
- // Xử lý nhập năm
- const handleYearChange = (value) => {
-  if (value === null || isNaN(value) || value < 1900 || value > currentYear + 10) {
-    message.error(`Vui lòng nhập năm hợp lệ (1900 - ${currentYear + 10})`);
-    return;
-  }
-  handleFilterChange("year", value);
-};
+
+  // Xử lý nhập năm
+  const handleYearChange = (value) => {
+    if (value === null || isNaN(value) || value < 1900 || value > currentYear + 10) {
+      message.error(`Vui lòng nhập năm hợp lệ (1900 - ${currentYear + 10})`);
+      return;
+    }
+    handleFilterChange("year", value);
+  };
+
   // Xác định dataKey cho XAxis dựa trên mode
   const xAxisDataKey = filters.mode === "month" ? "month" : filters.mode === "quarter" ? "quarter" : "year";
 
@@ -108,6 +106,7 @@ const DocumentStatsChart = () => {
     <div className="bg-white p-6 rounded-lg shadow-md">
       <h2 className="text-lg font-semibold mb-4">Biểu đồ thống kê tài liệu</h2>
 
+      {/* Form lọc */}
       <Row gutter={[16, 16]} className="mb-4">
         <Col>
           <Select
@@ -122,7 +121,6 @@ const DocumentStatsChart = () => {
             ))}
           </Select>
         </Col>
-
         <Col>
           <InputNumber
             value={filters.year}
@@ -133,8 +131,6 @@ const DocumentStatsChart = () => {
             max={currentYear + 10}
           />
         </Col>
-
-
         <Col>
           <Select
             allowClear
@@ -156,7 +152,6 @@ const DocumentStatsChart = () => {
             )}
           </Select>
         </Col>
-
         <Col>
           <Select
             allowClear
@@ -169,7 +164,6 @@ const DocumentStatsChart = () => {
             <Option value="received">Văn bản đến</Option>
           </Select>
         </Col>
-
         <Col>
           <Select
             allowClear
@@ -193,6 +187,8 @@ const DocumentStatsChart = () => {
         </Col>
       </Row>
 
+      {/* Biểu đồ DocumentStatsChart */}
+      <h3 className="text-md font-medium mb-2">Thống kê văn bản đi/đến</h3>
       {loading ? (
         <Spin tip="Đang tải..." />
       ) : data.length === 0 ? (
@@ -220,12 +216,21 @@ const DocumentStatsChart = () => {
                   : `Năm ${label}`
               }
             />
-            <Legend  />
+            <Legend />
             <Bar dataKey="sent" name="Văn bản đi" fill="#4096ff" />
-            <Bar dataKey="received" name="Văn bản đến " fill="#ff4d4f" />
+            <Bar dataKey="received" name="Văn bản đến" fill="#ff4d4f" />
           </BarChart>
         </ResponsiveContainer>
       )}
+
+      {/* Biểu đồ DocumentStatusChart */}
+      <h3 className="text-md font-medium mb-2 mt-6">Thống kê trạng thái tài liệu</h3>
+      <DocumentStatusChart
+        year={filters.year}
+        mode={filters.mode}
+        userId={filters.userId}
+        docVariant={filters.docVariant}
+      />
     </div>
   );
 };
