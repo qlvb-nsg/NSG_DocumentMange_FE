@@ -68,12 +68,6 @@ const Member = () => {
         const { userId } = getUserInfoFromToken();
         if (!userId) return;
 
-        // Check if user is admin or manager
-        if (!["admin", "manager"].includes(userRole)) {
-            message.error("Bạn không có quyền chỉnh sửa thông tin!");
-            return;
-        }
-
         try {
             setLoading(true);
             const updatedData = {
@@ -210,7 +204,7 @@ const Member = () => {
                                 </Panel>
                             </Collapse>
 
-                            {canEdit && (
+
                                 <div className="flex justify-end gap-4">
                                     <Button
                                         type="primary"
@@ -230,7 +224,7 @@ const Member = () => {
                                         Hủy
                                     </Button>
                                 </div>
-                            )}
+                      
                         </div>
                     </div>
                 </Form>

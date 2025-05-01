@@ -59,14 +59,8 @@ const ReceivedDocumentList = () => {
     urgency: null,
     year: null,
     docVariant: null,
+    isRead: null,
   });
-
-  const areFiltersActive = useCallback(() => {
-    return Object.values(filters).some((value) => {
-      if (Array.isArray(value)) return value.length > 0;
-      return value !== null && value !== "";
-    });
-  }, [filters]);
 
   const fetchDocuments = useCallback(async () => {
     setLoading(true);
@@ -123,7 +117,19 @@ const ReceivedDocumentList = () => {
   const applyFilters = useCallback(() => {
     let filtered = [...documents];
 
-    if (areFiltersActive()) {
+    console.log("Applying filters:", { filters });
+
+    if (
+      filters.docIdentifier ||
+      filters.shortDescription ||
+      filters.issuingUnit ||
+      (filters.deadlineRange[0] && filters.deadlineRange[1]) ||
+      (filters.createAtRange[0] && filters.createAtRange[1]) ||
+      filters.urgency ||
+      filters.year ||
+      filters.docVariant ||
+      filters.isRead !== null
+    ) {
       if (filters.docIdentifier) {
         const identifier = filters.docIdentifier.trim();
         const parts = identifier.split("/").map((s) => s.trim());
@@ -204,19 +210,31 @@ const ReceivedDocumentList = () => {
             : doc.docVariant === filters.docVariant
         );
       }
+      if (filters.isRead !== null) {
+        filtered = filtered.filter((doc) => {
+          const userAssignment = doc.assignedToUsers?.find(
+            (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+          );
+          return userAssignment?.isRead === filters.isRead;
+        });
+      }
     }
 
     return filtered;
-  }, [documents, filters, areFiltersActive]);
+  }, [documents, filters, userId]);
 
-  // Fixed: Moved filtering and pagination into useMemo to align with SentDocumentList
   const filteredAndPaginatedDocs = useMemo(() => {
     const filtered = applyFilters();
     setFilteredDocuments(filtered);
     setPagination((prev) => ({ ...prev, total: filtered.length }));
-
     const startIndex = (pagination.current - 1) * pagination.pageSize;
     const endIndex = startIndex + pagination.pageSize;
+    console.log("Paginated docs:", {
+      current: pagination.current,
+      pageSize: pagination.pageSize,
+      total: filtered.length,
+      slice: filtered.slice(startIndex, endIndex),
+    });
     return filtered.slice(startIndex, endIndex);
   }, [applyFilters, pagination.current, pagination.pageSize]);
 
@@ -246,24 +264,27 @@ const ReceivedDocumentList = () => {
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSearch = () => {
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
-  const handleTableChange = (paginationConfig) => {
+  const handleTableChange = (paginationConfig, filtersFromTable) => {
+    console.log("Table change:", { paginationConfig, filtersFromTable });
     setPagination((prev) => ({
       ...prev,
       current: paginationConfig.current,
       pageSize: paginationConfig.pageSize,
     }));
+    setFilters((prev) => ({
+      ...prev,
+      urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
+      isRead: filtersFromTable.isRead ? filtersFromTable.isRead[0] : null,
+    }));
   };
 
-  // Removed: handleSearch is redundant since handleFilterChange already resets pagination
-  // const handleSearch = () => {
-  //   setPagination((prev) => ({ ...prev, current: 1 }));
-  // };
-
   const handleResetFilters = () => {
-    // Fixed: Explicitly reset filteredDocuments to documents
     setFilters({
       docIdentifier: "",
       shortDescription: "",
@@ -273,8 +294,8 @@ const ReceivedDocumentList = () => {
       urgency: null,
       year: null,
       docVariant: null,
+      isRead: null,
     });
-    setFilteredDocuments(documents);
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
@@ -527,7 +548,8 @@ const ReceivedDocumentList = () => {
         { text: "Khẩn", value: "high" },
         { text: "Hỏa tốc", value: "immediately" },
       ],
-      onFilter: (value, record) => record.urgency === value,
+      filteredValue: filters.urgency ? [filters.urgency] : null,
+      filterMultiple: false,
       width: 120,
     },
     {
@@ -536,6 +558,7 @@ const ReceivedDocumentList = () => {
       key: "isRead",
       width: 150,
       align: "center",
+      filterMultiple: false,
       render: (_, record) => {
         const userAssignment = record.assignedToUsers?.find(
           (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
@@ -565,12 +588,7 @@ const ReceivedDocumentList = () => {
         { text: "Đã xem", value: true },
         { text: "Chưa xem", value: false },
       ],
-      onFilter: (value, record) => {
-        const userAssignment = record.assignedToUsers?.find(
-          (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
-        );
-        return userAssignment?.isRead === value;
-      },
+      filteredValue: filters.isRead !== null ? [filters.isRead] : null,
     },
     {
       title: "Tệp đính kèm",
@@ -762,7 +780,9 @@ const ReceivedDocumentList = () => {
             ))}
           </Select>
           <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
-            {/* Removed: Search button is redundant */}
+            <Button type="primary" onClick={handleSearch} className="rounded-md">
+              Lọc
+            </Button>
             <Button type="default" onClick={handleResetFilters} className="rounded-md">
               Đặt lại
             </Button>
@@ -791,6 +811,7 @@ const ReceivedDocumentList = () => {
         />
       </Spin>
 
+      {/* Modal definitions remain unchanged */}
       <Modal
         title={<span className="text-xl md:text-2xl font-bold text-gray-800">📄 Chi tiết văn bản</span>}
         open={isModalVisible}
