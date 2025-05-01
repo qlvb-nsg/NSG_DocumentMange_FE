@@ -66,6 +66,7 @@ const UpdateDocumentPage = () => {
         setUnits(unitsRes || []);
 
         
+
         if (!documentId) {
           throw new Error("Không có ID tài liệu được cung cấp.");
         }
@@ -113,6 +114,7 @@ const UpdateDocumentPage = () => {
           const url = file.fileId ? `https://drive.google.com/file/d/${file.fileId}/view?usp=sharing` : '#';
           const previewUrl = file.fileId ? `https://drive.google.com/file/d/${file.fileId}/preview` : '#';
 
+          
           return {
             uid: uid,
             name: name,
