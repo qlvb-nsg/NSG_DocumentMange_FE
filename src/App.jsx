@@ -40,22 +40,17 @@ function App() {
 
   // Load Zalo SDK script
   useEffect(() => {
-    console.log("Checking for Zalo SDK script...");
     if (document.querySelector('script[src="https://sp.zalo.me/plugins/sdk.js"]')) {
-      console.log("Zalo SDK script already exists, skipping...");
       return;
     }
 
-    console.log("Loading Zalo SDK script...");
     const script = document.createElement("script");
     script.src = "https://sp.zalo.me/plugins/sdk.js";
     script.async = true;
     document.body.appendChild(script);
 
     script.onload = () => {
-      console.log("Zalo SDK script loaded.");
       if (window.Zalo) {
-        console.log("Initializing Zalo SDK with OAID:", ZaloOAID);
         window.Zalo.init({
           oaid: ZaloOAID,
           welcomeMessage: "Rất vui khi được hỗ trợ bạn!",
@@ -71,7 +66,6 @@ function App() {
     };
 
     return () => {
-      console.log("Cleaning up Zalo SDK script...");
       if (script.parentNode) {
         script.parentNode.removeChild(script);
       }

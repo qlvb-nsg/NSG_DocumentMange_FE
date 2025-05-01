@@ -117,7 +117,6 @@ const DocumentStatusChart = () => {
               docVariant: currentFilters.docVariant || undefined,
           };
 
-          console.log("Fetching status stats with API filters:", apiFilters);
           const result = await fetchDocumentsStatusStats(apiFilters);
           setData(result || []); 
       } catch (error) {
