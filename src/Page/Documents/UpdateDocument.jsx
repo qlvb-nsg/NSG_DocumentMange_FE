@@ -43,6 +43,7 @@ const UpdateDocumentPage = () => {
         navigate("/login");
         return;
       }
+
     } else {
       message.error("Vui lòng đăng nhập để tiếp tục.");
       navigate("/login");
@@ -64,6 +65,7 @@ const UpdateDocumentPage = () => {
         setDocVariants(docVariantsRes || []);
         setUnits(unitsRes || []);
 
+        
         if (!documentId) {
           throw new Error("Không có ID tài liệu được cung cấp.");
         }
