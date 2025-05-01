@@ -88,7 +88,7 @@ const UpdateDocumentPage = () => {
           docNumReceived: doc.docNumReceived || null,
           docCode: doc.docCode,
           signer: doc.signer?._id,
-          position: doc.signer?.position?.positionName || '',
+          position: doc.signer?.position?._id || '',
           departments: doc.departments?.map(dept => dept._id) || [],
           principalIdea: doc.principalIdea,
           numOfPages: doc.numOfPages,
@@ -102,8 +102,9 @@ const UpdateDocumentPage = () => {
           unit: doc.unit?._id,
         });
 
-        const filesFromDoc = doc.files || [];
+        setDisplayPositionName(doc.signer?.position?.positionName || '');
 
+        const filesFromDoc = doc.files || [];
         const formattedFiles = filesFromDoc.map((file, index) => {
           const uid = file.fileId || `existing-${index}-${Date.now()}`;
           const name = file.fileName || `file_không_tên_${index}`;
@@ -148,22 +149,34 @@ const UpdateDocumentPage = () => {
       }
 
       const fixedSignerDetails = signers.find(s => s._id === fixedSignerId);
+      if (!fixedSignerDetails) {
+        console.error(`Không tìm thấy thông tin người ký cố định (ID: ${fixedSignerId})`);
+        message.error("Không tìm thấy thông tin người ký cố định.");
+        form.setFieldsValue({ signer: undefined, position: '', departments: [] });
+        setDisplayPositionName('');
+        return;
+      }
+
       const fixedSignerPositionId = fixedSignerDetails?.position?._id || '';
       const fixedSignerPositionName = fixedSignerDetails?.position?.positionName || '';
       const fixedSignerDepartmentId = fixedSignerDetails?.department?._id;
 
-      if (form.getFieldValue('signer') !== fixedSignerId) {
-        form.setFieldsValue({
-          signer: fixedSignerId,
-          position: fixedSignerPositionId,
-          departments: fixedSignerDepartmentId ? [fixedSignerDepartmentId] : []
-        });
-        setDisplayPositionName(fixedSignerPositionName);
-      }
+      form.setFieldsValue({
+        signer: fixedSignerId,
+        position: fixedSignerPositionId,
+        departments: fixedSignerDepartmentId ? [fixedSignerDepartmentId] : []
+      });
+      setDisplayPositionName(fixedSignerPositionName);
     } else if (docTypeWatch === 'sent') {
       const currentSignerId = form.getFieldValue('signer');
-      if (currentSignerId && currentSignerId !== fixedSignerId) {
+      if (currentSignerId) {
         const selectedSigner = signers.find(s => s._id === currentSignerId);
+        if (!selectedSigner) {
+          console.warn(`Không tìm thấy thông tin người ký (ID: ${currentSignerId})`);
+          form.setFieldsValue({ position: '', departments: [] });
+          setDisplayPositionName('');
+          return;
+        }
         const signerPositionId = selectedSigner?.position?._id || '';
         const signerPositionName = selectedSigner?.position?.positionName || '';
         const signerDepartmentId = selectedSigner?.department?._id;
@@ -179,39 +192,47 @@ const UpdateDocumentPage = () => {
     }
   }, [docTypeWatch, form, signers]);
 
-  const debouncedGetNextDocNum = debounce(async () => {
-    const selectedDocType = form.getFieldValue("docType");
-    const selectedVariant = form.getFieldValue("docVariant");
-    const selectedYear = form.getFieldValue("year");
+  useEffect(() => {
+    const debouncedGetNextDocNum = debounce(async () => {
+      const selectedDocType = form.getFieldValue("docType");
+      const selectedVariant = form.getFieldValue("docVariant");
+      const selectedYear = form.getFieldValue("year");
 
-    if (selectedDocType !== 'received' || !selectedVariant || !selectedYear) {
-      setNextDocNumReceived(null);
-      return;
-    }
+      if (selectedDocType !== 'received' || !selectedVariant || !selectedYear) {
+        setNextDocNumReceived(null);
+        return;
+      }
 
-    try {
-      const totalDocNumRes = await getTotalDocNum(selectedVariant, selectedYear);
-      if (totalDocNumRes.success) {
-        setNextDocNumReceived(totalDocNumRes.totalNum);
-      } else {
-        console.warn("Không thể lấy số văn bản đến từ getTotalDocNum:", totalDocNumRes.message);
+      try {
+        const totalDocNumRes = await getTotalDocNum(selectedVariant, selectedYear);
+        if (totalDocNumRes.success) {
+          setNextDocNumReceived(totalDocNumRes.totalNum);
+        } else {
+          console.warn("Không thể lấy số văn bản đến từ getTotalDocNum:", totalDocNumRes.message);
+          setNextDocNumReceived(null);
+        }
+      } catch (error) {
+        console.error("Lỗi khi lấy số văn bản đến:", error);
         setNextDocNumReceived(null);
       }
-    } catch (error) {
-      console.error("Lỗi khi lấy số văn bản đến:", error);
-      setNextDocNumReceived(null);
-    }
-  }, 500);
+    }, 500);
 
-  useEffect(() => {
     debouncedGetNextDocNum();
-  }, [docTypeWatch, form.getFieldValue('docVariant'), form.getFieldValue('year')]);
+
+    return () => debouncedGetNextDocNum.cancel();
+  }, [docTypeWatch, form]);
 
   const handleSignerChange = (signerId) => {
     if (form.getFieldValue('docType') === 'received') {
       return;
     }
     const selectedSigner = signers.find(signer => signer._id === signerId);
+    if (!selectedSigner) {
+      console.warn(`Không tìm thấy thông tin người ký (ID: ${signerId})`);
+      form.setFieldsValue({ position: '', departments: [] });
+      setDisplayPositionName('');
+      return;
+    }
     const signerDepartmentId = selectedSigner?.department?._id;
     const signerPositionId = selectedSigner?.position?._id || '';
     const signerPositionName = selectedSigner?.position?.positionName || '';
@@ -262,7 +283,13 @@ const UpdateDocumentPage = () => {
         finalDepartments = fixedSignerDepartmentId ? [fixedSignerDepartmentId] : [];
       } else {
         const selectedSignerDetails = signers.find(s => s._id === finalSignerId);
+        if (!selectedSignerDetails) throw new Error(`Không tìm thấy thông tin người ký (ID: ${finalSignerId})`);
         finalPositionId = selectedSignerDetails?.position?._id || '';
+        finalDepartments = selectedSignerDetails?.department?._id ? [selectedSignerDetails.department._id] : values.departments;
+      }
+
+      if (!finalDepartments.length) {
+        throw new Error("Phải chọn ít nhất một đơn vị (departments).");
       }
 
       if (!finalSignerId) {
@@ -277,8 +304,8 @@ const UpdateDocumentPage = () => {
       formData.append('docNumReceived', values.docNumReceived || "");
       formData.append('docCode', values.docCode);
       formData.append('signer', finalSignerId);
-      formData.append('position', finalPositionId || "");
-      formData.append("departments", JSON.stringify(finalDepartments || []));
+      formData.append('position', finalPositionId);
+      formData.append("departments", JSON.stringify(finalDepartments));
       formData.append('principalIdea', values.principalIdea || '');
       formData.append('numOfPages', values.numOfPages || 0);
       formData.append('shortDescription', values.shortDescription || '');
@@ -300,8 +327,6 @@ const UpdateDocumentPage = () => {
       }).filter(Boolean);
       formData.append('executors', JSON.stringify(executors));
 
-      // Lọc assignedToUsers để chỉ gửi những người có onTime !== null (nếu cần)
-      // Tuy nhiên, vì form đã lọc giá trị ban đầu, logic hiện tại đủ tốt
       const assignedToUsers = (values.assignedToUsers || []).map(userId => ({
         userId,
         status: "received",
@@ -320,7 +345,6 @@ const UpdateDocumentPage = () => {
       const newFiles = fileList
         .filter(file => !file.isExisting && file.originFileObj)
         .map(file => file.originFileObj);
-
 
       formData.append('existingFiles', JSON.stringify(existingFiles));
 
@@ -412,7 +436,6 @@ const UpdateDocumentPage = () => {
                         style={{ width: "100%" }}
                         placeholder="Chọn ngày (nếu có)"
                         format="DD/MM/YYYY"
-                        // disabledDate={(current) => current && current < dayjs().startOf('day')} 
                       />
                     </Form.Item>
                   </Col>
@@ -432,16 +455,13 @@ const UpdateDocumentPage = () => {
                   {docTypeWatch === 'received' && (
                     <Col xs={24} sm={12} md={8}>
                       <Form.Item name="receivedAt" label="Ngày nhận văn bản đến" rules={[{ required: true, message: "Chọn ngày nhận văn bản đến!" }]}>
-                        <DatePicker  style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
+                        <DatePicker style={{ width: "100%" }} placeholder="Chọn ngày" format="DD/MM/YYYY" />
                       </Form.Item>
                     </Col>
                   )}
                   {docTypeWatch === 'received' && (
                     <Col xs={24} sm={12} md={8}>
-                      <Form.Item
-                        name="docNumReceived"
-                        label="Số văn bản đến"
-                      >
+                      <Form.Item name="docNumReceived" label="Số văn bản đến">
                         <InputNumber
                           min={1}
                           placeholder={nextDocNumReceived ? `${nextDocNumReceived}` : "Số văn bản đến"}
@@ -666,7 +686,7 @@ const UpdateDocumentPage = () => {
         style={{ top: 20 }}
         destroyOnClose
         centered={previewFile?.isImage}
-        styles={{ padding: previewFile?.isImage ? 0 : '16px 0 0 0', height: previewFile?.isImage ? 'auto' : 'calc(100vh - 120px)' }}
+        bodyStyle={{ padding: previewFile?.isImage ? 0 : '16px 0 0 0', height: previewFile?.isImage ? 'auto' : 'calc(100vh - 120px)' }}
       >
         {previewFile && (
           previewFile.isImage ? (

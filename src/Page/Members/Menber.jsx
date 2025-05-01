@@ -167,7 +167,7 @@ const Member = () => {
                                                 { pattern: /^[0-9]{10}$/, message: "Số điện thoại phải có 10 chữ số!" },
                                             ]}
                                         >
-                                            <Input placeholder="Nhập số điện thoại" disabled={loading || !canEdit} />
+                                            <Input placeholder="Nhập số điện thoại" disabled={loading} />
                                         </Form.Item>
 
                                         <Form.Item
@@ -185,7 +185,7 @@ const Member = () => {
                                                     { min: 6, message: "Mật khẩu phải có ít nhất 6 ký tự!" },
                                                 ]}
                                             >
-                                                <Input.Password placeholder="Nhập mật khẩu mới" disabled={loading || !canEdit} />
+                                                <Input.Password placeholder="Nhập mật khẩu mới" disabled={loading} />
                                             </Form.Item>
 
                                             <Form.Item
@@ -203,7 +203,7 @@ const Member = () => {
                                                     }),
                                                 ]}
                                             >
-                                                <Input.Password placeholder="Nhập lại mật khẩu" disabled={loading || !canEdit} />
+                                                <Input.Password placeholder="Nhập lại mật khẩu" disabled={loading} />
                                             </Form.Item>
                                         </div>
                                     </div>
