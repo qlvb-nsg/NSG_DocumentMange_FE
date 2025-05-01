@@ -76,13 +76,6 @@ const SentDocumentList = () => {
     docVariant: null,
   });
 
-  const areFiltersActive = useCallback(() => {
-    return Object.values(filters).some((value) => {
-      if (Array.isArray(value)) return value.length > 0;
-      return value !== null && value !== "";
-    });
-  }, [filters]);
-
   const fetchDocuments = useCallback(async () => {
     setLoading(true);
     try {
@@ -109,9 +102,9 @@ const SentDocumentList = () => {
 
       const response = await getAllDocumentsApi(currentUserId);
       if (response && response.success) {
-        const allDocs = (response.data || []).map(doc => ({
+        const allDocs = (response.data || []).map((doc) => ({
           ...doc,
-          files: Array.isArray(doc.files) ? doc.files : [], // Đảm bảo files là mảng
+          files: Array.isArray(doc.files) ? doc.files : [],
         }));
         setDocuments(allDocs);
         setFilteredDocuments(allDocs);
@@ -137,7 +130,17 @@ const SentDocumentList = () => {
   const applyFilters = useCallback(() => {
     let filtered = [...documents];
 
-    if (areFiltersActive()) {
+    if (
+      filters.docIdentifier ||
+      filters.shortDescription ||
+      filters.recipients.length > 0 ||
+      (filters.deadlineRange[0] && filters.deadlineRange[1]) ||
+      (filters.createAtRange[0] && filters.createAtRange[1]) ||
+      filters.unit ||
+      filters.urgency ||
+      filters.year ||
+      filters.docVariant
+    ) {
       if (filters.docIdentifier) {
         const identifier = filters.docIdentifier.trim();
         const parts = identifier.split("/").map((s) => s.trim());
@@ -191,15 +194,15 @@ const SentDocumentList = () => {
         });
       }
       if (filters.createAtRange[0] && filters.createAtRange[1]) {
-        const startcreateAt = dayjs(filters.createAtRange[0]).startOf("day");
-        const endcreateAt = dayjs(filters.createAtRange[1]).endOf("day");
+        const startCreateAt = dayjs(filters.createAtRange[0]).startOf("day");
+        const endCreateAt = dayjs(filters.createAtRange[1]).endOf("day");
         filtered = filtered.filter((doc) => {
           const createAt = doc.createAt ? dayjs(doc.createAt) : null;
           return (
             createAt &&
             createAt.isValid() &&
-            !createAt.isBefore(startcreateAt) &&
-            !createAt.isAfter(endcreateAt)
+            !createAt.isBefore(startCreateAt) &&
+            !createAt.isAfter(endCreateAt)
           );
         });
       }
@@ -232,22 +235,22 @@ const SentDocumentList = () => {
     }
 
     return filtered;
-  }, [documents, filters, filterType, areFiltersActive]);
-
-  const filteredDocs = useMemo(() => {
-    return applyFilters();
-  }, [applyFilters]);
-
-  useEffect(() => {
-    setFilteredDocuments(filteredDocs);
-    setPagination((prev) => ({ ...prev, total: filteredDocs.length, current: 1 }));
-  }, [filteredDocs]);
+  }, [documents, filters, filterType]);
 
   const filteredAndPaginatedDocs = useMemo(() => {
+    const filtered = applyFilters();
+    setFilteredDocuments(filtered);
+    setPagination((prev) => ({ ...prev, total: filtered.length }));
     const startIndex = (pagination.current - 1) * pagination.pageSize;
     const endIndex = startIndex + pagination.pageSize;
-    return filteredDocs.slice(startIndex, endIndex);
-  }, [filteredDocs, pagination.current, pagination.pageSize]);
+    console.log("Paginated docs:", {
+      current: pagination.current,
+      pageSize: pagination.pageSize,
+      total: filtered.length,
+      slice: filtered.slice(startIndex, endIndex),
+    });
+    return filtered.slice(startIndex, endIndex);
+  }, [applyFilters, pagination.current, pagination.pageSize]);
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -275,15 +278,24 @@ const SentDocumentList = () => {
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSearch = () => {
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
-  const handleTableChange = (paginationConfig) => {
+  const handleTableChange = (paginationConfig, filtersFromTable) => {
+    console.log("Table change:", { paginationConfig, filtersFromTable });
     setPagination((prev) => ({
       ...prev,
       current: paginationConfig.current,
       pageSize: paginationConfig.pageSize,
     }));
+    setFilters((prev) => ({
+      ...prev,
+      urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
+    }));
+    setFilterType(filtersFromTable.docType ? filtersFromTable.docType[0] : "all");
   };
 
   const handleResetFilters = () => {
@@ -299,7 +311,6 @@ const SentDocumentList = () => {
       docVariant: null,
     });
     setFilterType("all");
-    setFilteredDocuments(documents);
     setPagination((prev) => ({ ...prev, current: 1 }));
   };
 
@@ -408,7 +419,7 @@ const SentDocumentList = () => {
       render: (numOfPages) => numOfPages || "N/A",
       width: 80,
     },
-    ...(filterType === "all" && userRole !== "staff"
+    ...(userRole !== "staff"
       ? [
           {
             title: "Loại văn bản",
@@ -423,7 +434,8 @@ const SentDocumentList = () => {
               { text: "Văn bản đi", value: "sent" },
               { text: "Văn bản đến", value: "received" },
             ],
-            onFilter: (value, record) => record.docType === value,
+            filteredValue: filterType !== "all" ? [filterType] : null,
+            filterMultiple: false, // Chỉ chọn một giá trị
             width: 120,
           },
         ]
@@ -447,15 +459,21 @@ const SentDocumentList = () => {
             {title && <strong className="text-base text-blue-700 block mb-1">{title}</strong>}
             <p className="text-gray-700">
               Số ký hiệu:{" "}
-              <span className="font-semibold text-blue-600">{record.docNum || "N/A"}/{record.docCode || "N/A"}</span>
+              <span className="font-semibold text-blue-600">
+                {record.docNum || "N/A"}/{record.docCode || "N/A"}
+              </span>
             </p>
             <p className="text-gray-700">
               Ngày văn bản:{" "}
-              <span className="font-semibold">{record.createAt ? dayjs(record.createAt).format("DD/MM/YYYY") : "N/A"}</span>
+              <span className="font-semibold">
+                {record.createAt ? dayjs(record.createAt).format("DD/MM/YYYY") : "N/A"}
+              </span>
             </p>
             <p className="text-gray-700">
               Ngày ban hành:{" "}
-              <span className="font-semibold">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</span>
+              <span className="font-semibold">
+                {record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}
+              </span>
             </p>
             <p className="text-gray-700">
               Trích yếu:
@@ -494,7 +512,8 @@ const SentDocumentList = () => {
               Người gửi: <span className="font-semibold">{record.sentBy?.name || "Không rõ"}</span>
             </p>
             <p className="text-gray-700">
-              Người chủ trì: <span className="font-semibold">
+              Người chủ trì:{" "}
+              <span className="font-semibold">
                 {filteredAssignedToUsers.length > 0
                   ? filteredAssignedToUsers
                       .map((assign) => findExecutorName(assign.userId?._id || assign.userId))
@@ -503,7 +522,8 @@ const SentDocumentList = () => {
               </span>
             </p>
             <p className="text-gray-700">
-              Người nhận: <span className="font-semibold">
+              Người nhận:{" "}
+              <span className="font-semibold">
                 {filteredExecutors.length > 0
                   ? filteredExecutors
                       .map((exec) => findExecutorName(exec.executorId))
@@ -556,7 +576,8 @@ const SentDocumentList = () => {
         { text: "Khẩn", value: "high" },
         { text: "Hỏa tốc", value: "immediately" },
       ],
-      onFilter: (value, record) => record.urgency === value,
+      filteredValue: filters.urgency ? [filters.urgency] : null,
+      filterMultiple: false, // Chỉ chọn một giá trị
       width: 120,
     },
     {
@@ -764,6 +785,9 @@ const SentDocumentList = () => {
             ))}
           </Select>
           <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
+            <Button type="primary" onClick={handleSearch} className="rounded-md">
+              Lọc
+            </Button>
             <Button type="default" onClick={handleResetFilters} className="rounded-md">
               Đặt lại
             </Button>
