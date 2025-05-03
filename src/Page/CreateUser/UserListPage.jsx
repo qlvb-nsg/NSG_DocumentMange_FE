@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Select, Form, Button, Table, message, Typography, Spin, Modal, Input, Space } from "antd";
-import { getAllUsers, updateUserInfo, disableUser, restoreUser } from "../../api/auth";
+import { getAllUsers, updateUserInfo, disableUser, restoreUser, deleteUser } from "../../api/auth";
 import { getAllPositions } from "../../api/PositionAPI";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { Link } from "react-router-dom";
@@ -84,6 +84,31 @@ const UserListPage = () => {
 
     fetchData();
   }, []);
+
+  // Xử lý xóa người dùng
+  const handleDelete = async (userId) => {
+    Modal.confirm({
+      title: "Bạn có chắc chắn muốn xóa người dùng này?",
+      content: "Hành động này không thể hoàn tác!",
+      okText: "Xóa",
+      cancelText: "Hủy",
+      okType: "danger",
+      onOk: async () => {
+        try {
+          const response = await deleteUser(userId);
+          if (response.success) {
+            setUsers(users.filter((user) => user._id !== userId));
+            message.success("Xóa người dùng thành công!");
+          } else {
+            message.error(response.message || "Lỗi khi xóa người dùng!");
+          }
+        } catch (error) {
+          message.error(error.message || "Lỗi khi xóa người dùng!");
+          console.error("Lỗi khi xóa:", error);
+        }
+      },
+    });
+  };
 
   // Vô hiệu hóa người dùng
   const handleBan = async (userId) => {
@@ -178,8 +203,7 @@ const UserListPage = () => {
         message.success("Cập nhật thông tin người dùng thành công!");
         setIsModalVisible(false);
         form.resetFields();
-        setTimeout(300);
-        location.reload();
+        setTimeout(() => location.reload(), 300);
       } else {
         message.error(response.message || "Lỗi khi cập nhật thông tin người dùng!");
       }
@@ -189,12 +213,10 @@ const UserListPage = () => {
     }
   };
 
-  // Kiểm tra quyền chỉnh sửa/vô hiệu hóa/khôi phục
+  // Kiểm tra quyền chỉnh sửa/vô hiệu hóa/khôi phục/xóa
   const hasPermission = () => {
     return currentUserRole === "admin" || currentUserRole === "manager";
   };
-
-
 
   // Cấu hình bảng
   const columns = [
@@ -234,7 +256,11 @@ const UserListPage = () => {
                 Khôi phục tài khoản
               </Button>
             )}
-          
+            {currentUserRole === "admin" && (
+              <Button type="default" danger onClick={() => handleDelete(record._id)}>
+                Xóa
+              </Button>
+            )}
           </Space>
         ),
     },

@@ -552,7 +552,7 @@ const SentDocumentList = () => {
       width: 300,
     },
     {
-      title: "Loại tài liệu",
+      title: "Kiểu văn bản",
       dataIndex: ["docVariant", "docVariantName"],
       key: "docVariant",
       render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
@@ -830,7 +830,7 @@ const SentDocumentList = () => {
             <Card size="small" className="border-gray-200 rounded-lg">
               <div className="flex justify-between items-center">
                 <p className="text-gray-700 mb-0">
-                  Loại tài liệu: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
+                Kiểu văn bản: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
                 </p>
                 <p className="text-gray-700 mb-0">
                   Độ khẩn:
