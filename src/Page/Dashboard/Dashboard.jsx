@@ -157,7 +157,7 @@ const DocumentStatsChart = () => {
             allowClear
             value={filters.docType}
             onChange={(value) => handleFilterChange("docType", value)}
-            placeholder="Loại tài liệu"
+            placeholder="Kiểu văn bản"
             style={{ width: 160 }}
           >
             <Option value="sent">Văn bản đi</Option>
@@ -169,7 +169,7 @@ const DocumentStatsChart = () => {
             allowClear
             value={filters.docVariant}
             onChange={(value) => handleFilterChange("docVariant", value)}
-            placeholder="Biến thể"
+            placeholder="Loại văn bản"
             style={{ width: 160 }}
           >
             {Array.isArray(docVariantOptions) && docVariantOptions.length > 0 ? (
@@ -180,7 +180,7 @@ const DocumentStatsChart = () => {
               ))
             ) : (
               <Option disabled value="">
-                Không có biến thể
+                Không có Loại văn bản
               </Option>
             )}
           </Select>

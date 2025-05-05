@@ -112,3 +112,17 @@ export const restoreUser = async (userId, role) => {
     throw new Error(error.response?.data?.message || "Lỗi khi khôi phục người dùng");
   }
 };
+
+// Xóa người dùng
+export const deleteUser = async (userId) => {
+  try {
+    const response = await axiosInstance.delete(`/authen/delete/${userId}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.message || "Lỗi khi xóa người dùng!");
+  }
+};

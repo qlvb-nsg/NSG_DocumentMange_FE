@@ -16,7 +16,6 @@ import { fetchDocumentsStatusStats } from '../../api/statsAPI';
 import { getAllUsers } from '../../api/auth';  
 import { getAllDocVariants } from '../../api/docVariantApi';
 
-
 const { Option } = Select;
 
 const modes = [
@@ -25,12 +24,9 @@ const modes = [
   { label: "Năm", value: "year" },
 ];
 const statusNames = {
-  sentOnTime: 'Gửi đúng hạn',
-  sentSoon: 'Gửi sắp đến hạn',
-  sentLate: 'Gửi quá hạn',
-  receivedOnTime: 'Nhận đúng hạn',
-  receivedSoon: 'Nhận sắp đến hạn',
-  receivedLate: 'Nhận quá hạn',
+  receivedOnTime: 'Đúng hạn',
+  receivedSoon: 'Sắp đến hạn',
+  receivedLate: 'Quá hạn',
 };
 
 const currentYear = new Date().getFullYear();
@@ -58,7 +54,6 @@ const filterReducer = (state, action) => {
 };
 
 const DocumentStatusChart = () => {
-  // State managed by reducer
   const [filters, dispatch] = useReducer(filterReducer, {
     mode: "month",
     year: currentYear,
@@ -71,6 +66,7 @@ const DocumentStatusChart = () => {
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [users, setUsers] = useState([]);
   const [docVariantOptions, setDocVariantOptions] = useState([]);
+
   useEffect(() => {
     const fetchFilterOptions = async () => {
       setLoadingOptions(true);
@@ -101,7 +97,7 @@ const DocumentStatusChart = () => {
            setLoading(false);
            return;
        }
-        if (currentFilters.year && (isNaN(currentFilters.year) || currentFilters.year < 1900 || currentFilters.year > currentYear + 10)) {
+       if (currentFilters.year && (isNaN(currentFilters.year) || currentFilters.year < 1900 || currentFilters.year > currentYear + 10)) {
             message.error(`Năm không hợp lệ (${currentFilters.year}). Vui lòng chọn năm trong khoảng 1900 - ${currentYear + 10}.`);
             setData([]);
             setLoading(false);
@@ -136,17 +132,17 @@ const DocumentStatusChart = () => {
 
   const handleFilterChange = (key, value) => {
      const newValue = value === undefined || value === null ? undefined : value;
-    dispatch({ type: "SET_FILTER", key, value: newValue });
+     dispatch({ type: "SET_FILTER", key, value: newValue });
   };
 
-   const handleYearChange = (value) => {
+  const handleYearChange = (value) => {
        const yearValue = value === null ? undefined : value;
        if (yearValue !== undefined && (isNaN(yearValue) || yearValue < 1900 || yearValue > currentYear + 10)) {
            message.error(`Vui lòng nhập năm hợp lệ (1900 - ${currentYear + 10})`);
            return;
        }
        handleFilterChange("year", yearValue); 
-   };
+  };
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (active && payload && payload.length) {
@@ -164,25 +160,36 @@ const DocumentStatusChart = () => {
     }
     return null;
   };
-   const renderLegend = (props) => {
-        const { payload } = props;
-        return (
-        <ul className="flex flex-wrap justify-center list-none p-0 mt-2">
-            {payload.map((entry, index) => (
-            <li key={`item-${index}`} className="mx-2 my-1 text-xs cursor-pointer flex items-center" style={{ color: entry.color }}>
-                <span
-                className="inline-block w-2.5 h-2.5 mr-1.5 rounded-full"
-                style={{ backgroundColor: entry.color }}
-                />
-                {statusNames[entry.value] || entry.value} 
-            </li>
-            ))}
-        </ul>
-        );
-    };
+
+  const renderLegend = (props) => {
+    const { payload } = props;
+    return (
+      <ul className="flex flex-wrap justify-center list-none p-0 mt-2">
+        {payload.map((entry, index) => (
+          <li key={`item-${index}`} className="mx-2 my-1 text-xs cursor-pointer flex items-center" style={{ color: entry.color }}>
+            <span
+              className="inline-block w-2.5 h-2.5 mr-1.5 rounded-full"
+              style={{ backgroundColor: entry.color }}
+            />
+            {statusNames[entry.value] || entry.value} 
+          </li>
+        ))}
+      </ul>
+    );
+  };
 
   const xAxisDataKey = filters.mode === 'month' ? 'month' : filters.mode === 'quarter' ? 'quarter' : 'year';
   const xAxisLabel = filters.mode === 'month' ? 'Tháng' : filters.mode === 'quarter' ? 'Quý' : 'Năm';
+
+  // Custom tick formatter for XAxis
+  const formatXAxisTick = (value) => {
+    if (filters.mode === 'month') {
+      return `Tháng ${value}`;
+    } else if (filters.mode === 'quarter') {
+      return `Quý ${value}`;
+    }
+    return value; // For 'year' mode, return the value as is
+  };
 
   return (
     <div className="bg-white p-4 md:p-6 rounded-lg shadow">
@@ -204,14 +211,14 @@ const DocumentStatusChart = () => {
         </Col>
 
         <Col xs={24} sm={12} md={6} lg={4}>
-             <InputNumber
-                value={filters.year}
-                onChange={handleYearChange}
-                placeholder="Năm"
-                style={{ width: '100%' }}
-                min={1900}
-                max={currentYear + 10}
-             />
+          <InputNumber
+            value={filters.year}
+            onChange={handleYearChange}
+            placeholder="Năm"
+            style={{ width: '100%' }}
+            min={1900}
+            max={currentYear + 10}
+          />
         </Col>
 
         <Col xs={24} sm={12} md={6} lg={5}>
@@ -219,9 +226,9 @@ const DocumentStatusChart = () => {
             allowClear
             showSearch
             optionFilterProp="children"
-             filterOption={(input, option) =>
-                (option?.children ?? '').toLowerCase().includes(input.toLowerCase())
-             }
+            filterOption={(input, option) =>
+              (option?.children ?? '').toLowerCase().includes(input.toLowerCase())
+            }
             loading={loadingOptions}
             value={filters.userId}
             onChange={(value) => handleFilterChange("userId", value)}
@@ -235,7 +242,7 @@ const DocumentStatusChart = () => {
                 </Option>
               ))
             ) : (
-               !loadingOptions && <Option disabled value="">Không có người dùng</Option>
+              !loadingOptions && <Option disabled value="">Không có người dùng</Option>
             )}
           </Select>
         </Col>
@@ -245,13 +252,13 @@ const DocumentStatusChart = () => {
             allowClear
             showSearch
             optionFilterProp="children"
-             filterOption={(input, option) =>
-                (option?.children ?? '').toLowerCase().includes(input.toLowerCase())
-             }
+            filterOption={(input, option) =>
+              (option?.children ?? '').toLowerCase().includes(input.toLowerCase())
+            }
             loading={loadingOptions}
             value={filters.docVariant}
             onChange={(value) => handleFilterChange("docVariant", value)}
-            placeholder="Chọn biến thể"
+            placeholder="Chọn loại văn bản"
             style={{ width: '100%' }}
           >
             {Array.isArray(docVariantOptions) && docVariantOptions.length > 0 ? (
@@ -261,7 +268,7 @@ const DocumentStatusChart = () => {
                 </Option>
               ))
             ) : (
-               !loadingOptions && <Option disabled value="">Không có biến thể</Option>
+              !loadingOptions && <Option disabled value="">Không có loại văn bản</Option>
             )}
           </Select>
         </Col>
@@ -273,31 +280,29 @@ const DocumentStatusChart = () => {
             <Spin tip="Đang tải dữ liệu..." size="large"/>
           </div>
         ) : data.length === 0 ? (
-           <div className="flex justify-center items-center h-full">
-               <Empty description="Không có dữ liệu trạng thái phù hợp" />
-           </div>
+          <div className="flex justify-center items-center h-full">
+            <Empty description="Không có dữ liệu trạng thái phù hợp" />
+          </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 25 }}>
-               <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-               <XAxis
-                 dataKey={xAxisDataKey}
-                 tick={{ fontSize: 11 }}
-                 label={{ value: xAxisLabel, position: 'insideBottom', offset: -15, fontSize: 12, fill: '#666' }}
-                 interval={0}
-               />
-               <YAxis
-                   tick={{ fontSize: 11 }}
-                   label={{ value: 'Số lượng', angle: -90, position: 'insideLeft', offset: 10, fontSize: 12, fill: '#666' }}
-                />
-               <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(206, 219, 234, 0.4)' }}/>
-               <Legend content={renderLegend} verticalAlign="bottom" wrapperStyle={{ paddingTop: '10px' }}/>
-               <Bar dataKey="sentOnTime" name={statusNames.sentOnTime} fill="#4caf50" radius={[3, 3, 0, 0]}/>
-               <Bar dataKey="sentSoon" name={statusNames.sentSoon} fill="#ff9800" radius={[3, 3, 0, 0]}/>
-               <Bar dataKey="sentLate" name={statusNames.sentLate} fill="#f44336" radius={[3, 3, 0, 0]}/>
-               <Bar dataKey="receivedOnTime" name={statusNames.receivedOnTime} fill="#2196f3" radius={[3, 3, 0, 0]}/>
-               <Bar dataKey="receivedSoon" name={statusNames.receivedSoon} fill="#9c27b0" radius={[3, 3, 0, 0]}/>
-               <Bar dataKey="receivedLate" name={statusNames.receivedLate} fill="#607d8b" radius={[3, 3, 0, 0]}/>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
+              <XAxis
+                dataKey={xAxisDataKey}
+                tick={{ fontSize: 11 }}
+                tickFormatter={formatXAxisTick}
+                label={{ value: xAxisLabel, position: 'insideBottom', offset: -15, fontSize: 12, fill: '#666' }}
+                interval={0}
+              />
+              <YAxis
+                tick={{ fontSize: 11 }}
+                label={{ value: 'Số lượng', angle: -90, position: 'insideLeft', offset: 10, fontSize: 12, fill: '#666' }}
+              />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(206, 219, 234, 0.4)' }}/>
+              <Legend content={renderLegend} verticalAlign="bottom" wrapperStyle={{ paddingTop: '10px' }}/>
+              <Bar dataKey="receivedOnTime" name={statusNames.receivedOnTime} fill="#2196f3" radius={[3, 3, 0, 0]}/>
+              <Bar dataKey="receivedSoon" name={statusNames.receivedSoon} fill="#9c27b0" radius={[3, 3, 0, 0]}/>
+              <Bar dataKey="receivedLate" name={statusNames.receivedLate} fill="#ff4d4f" radius={[3, 3, 0, 0]}/>
             </BarChart>
           </ResponsiveContainer>
         )}

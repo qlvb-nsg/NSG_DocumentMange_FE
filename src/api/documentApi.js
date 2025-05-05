@@ -177,3 +177,34 @@ export const getDocumentsByAssignedTo = async (userId) => {
     throw new Error(error.response?.data?.message || "Error fetching documents by assignedTo");
   }
 };
+
+export const exportDocumentsToExcel = async (
+  year,
+  docType,
+  docVariant,
+  fromDate,
+  toDate,
+  executorId,
+  onTimeStatus
+) => {
+  try {
+    const params = {
+      year: year || undefined,
+      docType: docType || undefined,
+      docVariant: docVariant || undefined,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+      executorId: executorId || undefined,
+      onTimeStatus: onTimeStatus || undefined,
+    };
+
+    // Loại bỏ các giá trị undefined để tránh gửi tham số rỗng không cần thiết
+    Object.keys(params).forEach(key => params[key] === undefined && delete params[key]);
+
+    const response = await axiosInstance.get('/exports', { params });
+    return response.data.data; // Trả về dữ liệu từ API
+  } catch (error) {
+    console.error('Error fetching documents for Excel:', error);
+    throw new Error('Failed to fetch documents for Excel export');
+  }
+};
