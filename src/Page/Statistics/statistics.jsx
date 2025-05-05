@@ -1,13 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Table, Spin, message, InputNumber, Row, Col, DatePicker, Button } from 'antd';
+import { Table, Spin, message, InputNumber, Row, Col, DatePicker, Button, Select } from 'antd';
 import axiosInstance from '../../api/axiosInstance';
+import { getAllDocVariants } from "../../api/docVariantApi";
+import { getAllUsers } from "../../api/auth"; // Import API to fetch users
 import dayjs from 'dayjs';
 
 const { RangePicker } = DatePicker;
+const { Option } = Select;
 
 const UserStatisticsTable = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [docVariants, setDocVariants] = useState([]);
+  const [users, setUsers] = useState([]); // State for users
   const [filters, setFilters] = useState({
     year: dayjs().year(),
     fromDate: null,
@@ -47,6 +52,26 @@ const UserStatisticsTable = () => {
     }
   };
 
+  const fetchDocVariants = async () => {
+    try {
+      const result = await getAllDocVariants();
+      setDocVariants(result || []);
+    } catch (error) {
+      message.error("Lỗi khi tải danh sách loại văn bản!");
+      console.error("Error fetching doc variants:", error);
+    }
+  };
+
+  const fetchUsers = async () => {
+    try {
+      const response = await getAllUsers();
+      setUsers(response.users || []);
+    } catch (error) {
+      message.error("Lỗi khi tải danh sách người dùng!");
+      console.error("Error fetching users:", error);
+    }
+  };
+
   const handleExportExcel = async () => {
     try {
       setLoading(true);
@@ -80,6 +105,8 @@ const UserStatisticsTable = () => {
   };
 
   useEffect(() => {
+    fetchDocVariants(); // Fetch document variants on mount
+    fetchUsers(); // Fetch users on mount
     fetchData(pagination.current, pagination.pageSize);
   }, [filters, pagination.current, pagination.pageSize]);
 
@@ -196,6 +223,44 @@ const UserStatisticsTable = () => {
           />
         </Col>
         <Col xs={24} sm={12} md={6} lg={4}>
+          <Select
+            placeholder="Người dùng"
+            value={filters.userId}
+            onChange={(value) => handleFilterChange('userId', value)}
+            allowClear
+            style={{ width: '100%' }}
+            showSearch
+            filterOption={(input, option) =>
+              (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+            }
+          >
+            {users.map((user) => (
+              <Option key={user._id} value={user._id}>
+                {user.name}
+              </Option>
+            ))}
+          </Select>
+        </Col>
+        <Col xs={24} sm={12} md={6} lg={4}>
+          <Select
+            placeholder="Loại văn bản"
+            value={filters.docVariantId}
+            onChange={(value) => handleFilterChange('docVariantId', value)}
+            allowClear
+            style={{ width: '100%' }}
+            showSearch
+            filterOption={(input, option) =>
+              (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+            }
+          >
+            {docVariants.map((variant) => (
+              <Option key={variant._id} value={variant._id}>
+                {variant.docVariantName}
+              </Option>
+            ))}
+          </Select>
+        </Col>
+        <Col xs={24} sm={12} md={6} lg={4}>
           <Button onClick={handleSearch} type="primary" style={{ width: '100%' }}>
             Tìm kiếm
           </Button>
@@ -220,7 +285,6 @@ const UserStatisticsTable = () => {
           pagination={{
             ...pagination,
             showSizeChanger: true,
-          
             showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} bản ghi`,
           }}
           onChange={handleTableChange}
