@@ -31,7 +31,7 @@ import PersonalWork from './Page/Task/PersonalWork.jsx';
 import AssignedWork from './Page/Task/AssignedWork.jsx';
 import WorkinProgress from './Page/Task/WorkinProgress.jsx';
 import CompletedWork from './Page/Task/CompletedWork.jsx';
-import DocumentStatusChart from './Page/Dashboard/DocumentStatusChart.jsx'
+import Statistics from './Page/Statistics/statistics.jsx'
 import Draggable from "react-draggable";
 
 function App() {
@@ -168,6 +168,7 @@ function App() {
             <Route path="Listusers" element={<UserListPage />} />
             <Route path="Units" element={<UnitList />} />
             <Route path="Report" element={<Report />} />
+            <Route path="Statistics" element={<Statistics />} />
           </Route>
         </Route>
       </Routes>

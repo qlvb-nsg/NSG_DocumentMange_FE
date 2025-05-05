@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React, { useEffect, useState } from "react";
 import { Menu, Badge, Button, Popover } from "antd";
-import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ProjectOutlined, LineChartOutlined, BellOutlined } from "@ant-design/icons";
+import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ProjectOutlined, LineChartOutlined, BellOutlined,BarChartOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
@@ -104,7 +104,8 @@ const Sidebar = () => {
     },
     ...(isAdmin
       ? [
-          { key: "/report", icon: <LineChartOutlined />, label: <Link to="/report">Báo cáo - Thống kê </Link> },
+          { key: "/report", icon: <LineChartOutlined />, label: <Link to="/report">Báo cáo</Link> },
+          { key: "/Statistics", icon: <BarChartOutlined />, label: <Link to="/Statistics">Thống kê</Link> },
           {
             key: "/MenberManager",
             icon: <AppstoreAddOutlined />,

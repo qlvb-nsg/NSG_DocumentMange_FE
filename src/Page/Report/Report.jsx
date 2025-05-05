@@ -66,6 +66,7 @@ const ReportPage = () => {
     recipients: [],
     onTimeStatus: null,
     docVariant: null,
+    deadlineRange: [null, null],
   });
 
   const fetchDocuments = useCallback(async () => {
@@ -122,55 +123,68 @@ const ReportPage = () => {
   const applyFilters = useCallback(() => {
     let filtered = [...documents];
 
-    if (
-      filters.year ||
-      filters.docType ||
-      (filters.createAtRange[0] && filters.createAtRange[1]) ||
-      filters.recipients.length > 0 ||
-      filters.onTimeStatus ||
-      filters.docVariant
-    ) {
-      if (filters.year) {
-        filtered = filtered.filter((doc) => {
-          return (
-            doc.year !== null &&
-            doc.year !== undefined &&
-            Number(doc.year) === Number(filters.year)
-          );
-        });
-      }
-      if (filters.docType) {
-        filtered = filtered.filter((doc) => doc.docType === filters.docType);
-      }
-      if (filters.createAtRange[0] && filters.createAtRange[1]) {
-        const startCreateAt = dayjs(filters.createAtRange[0]).startOf("day");
-        const endCreateAt = dayjs(filters.createAtRange[1]).endOf("day");
-        filtered = filtered.filter((doc) => {
-          const createAt = doc.createAt ? dayjs(doc.createAt) : null;
-          return (
-            createAt &&
-            createAt.isValid() &&
-            !createAt.isBefore(startCreateAt) &&
-            !createAt.isAfter(endCreateAt)
-          );
-        });
-      }
-      if (filters.recipients.length > 0) {
-        filtered = filtered.filter((doc) =>
-          doc.assignedToUsers?.some((assign) =>
-            filters.recipients.includes(assign.userId?._id || assign.userId)
-          )
+    const hasFilters = Object.values(filters).some((filter) => {
+      if (Array.isArray(filter)) return filter[0] || filter[1];
+      return filter !== null && filter !== undefined;
+    });
+
+    if (!hasFilters) {
+      return filtered;
+    }
+
+    if (filters.year) {
+      filtered = filtered.filter((doc) => {
+        return (
+          doc.year !== null &&
+          doc.year !== undefined &&
+          Number(doc.year) === Number(filters.year)
         );
-      }
-      if (filters.onTimeStatus) {
-        filtered = filtered.filter((doc) => {
-          const onTimeStatus = doc.assignedToUsers?.[0]?.onTime || doc.executors?.[0]?.onTime;
-          return onTimeStatus === filters.onTimeStatus;
-        });
-      }
-      if (filters.docVariant) {
-        filtered = filtered.filter((doc) => doc.docVariant?._id === filters.docVariant);
-      }
+      });
+    }
+    if (filters.docType) {
+      filtered = filtered.filter((doc) => doc.docType === filters.docType);
+    }
+    if (filters.createAtRange[0] && filters.createAtRange[1]) {
+      const startCreateAt = dayjs(filters.createAtRange[0]).startOf("day");
+      const endCreateAt = dayjs(filters.createAtRange[1]).endOf("day");
+      filtered = filtered.filter((doc) => {
+        const createAt = doc.createAt ? dayjs(doc.createAt) : null;
+        return (
+          createAt &&
+          createAt.isValid() &&
+          !createAt.isBefore(startCreateAt) &&
+          !createAt.isAfter(endCreateAt)
+        );
+      });
+    }
+    if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
+      const startDeadline = dayjs(filters.deadlineRange[0]).startOf("day");
+      const endDeadline = dayjs(filters.deadlineRange[1]).endOf("day");
+      filtered = filtered.filter((doc) => {
+        const deadline = doc.deadlineDay ? dayjs(doc.deadlineDay) : null;
+        return (
+          deadline &&
+          deadline.isValid() &&
+          !deadline.isBefore(startDeadline) &&
+          !deadline.isAfter(endDeadline)
+        );
+      });
+    }
+    if (filters.recipients.length > 0) {
+      filtered = filtered.filter((doc) =>
+        doc.assignedToUsers?.some((assign) =>
+          filters.recipients.includes(assign.userId?._id || assign.userId)
+        )
+      );
+    }
+    if (filters.onTimeStatus) {
+      filtered = filtered.filter((doc) => {
+        const onTimeStatus = doc.assignedToUsers?.[0]?.onTime || doc.executors?.[0]?.onTime;
+        return onTimeStatus === filters.onTimeStatus;
+      });
+    }
+    if (filters.docVariant) {
+      filtered = filtered.filter((doc) => doc.docVariant?._id === filters.docVariant);
     }
 
     return filtered;
@@ -206,6 +220,18 @@ const ReportPage = () => {
     }
   }, [fetchDocuments, userId]);
 
+  useEffect(() => {
+    const hasFilters = Object.values(filters).some((filter) => {
+      if (Array.isArray(filter)) return filter[0] || filter[1];
+      return filter !== null && filter !== undefined;
+    });
+
+    if (!hasFilters) {
+      setDisplayedDocuments(documents);
+      setPagination((prev) => ({ ...prev, total: documents.length, current: 1 }));
+    }
+  }, [documents, filters]);
+
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
@@ -232,9 +258,10 @@ const ReportPage = () => {
       recipients: [],
       onTimeStatus: null,
       docVariant: null,
+      deadlineRange: [null, null],
     });
-    setDisplayedDocuments([]);
-    setPagination((prev) => ({ ...prev, current: 1, total: 0 }));
+    setDisplayedDocuments(documents);
+    setPagination((prev) => ({ ...prev, current: 1, total: documents.length }));
   };
 
   const fetchUsers = async () => {
@@ -290,22 +317,24 @@ const ReportPage = () => {
         docType: filters.docType || undefined,
         fromDate: filters.createAtRange[0] || undefined,
         toDate: filters.createAtRange[1] || undefined,
+        fromDeadline: filters.deadlineRange[0] || undefined,
+        toDeadline: filters.deadlineRange[1] || undefined,
         executorId: filters.recipients.length > 0 ? filters.recipients[0] : undefined,
         onTimeStatus: filters.onTimeStatus || undefined,
         docVariant: filters.docVariant || undefined,
       };
 
-      Object.keys(query).forEach(key => query[key] === undefined && delete query[key]);
+      Object.keys(query).forEach((key) => query[key] === undefined && delete query[key]);
 
-      const response = await axiosInstance.get('/exports', {
+      const response = await axiosInstance.get("/exports", {
         params: query,
-        responseType: 'blob',
+        responseType: "blob",
       });
 
       const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.setAttribute('download', `documents-report-${dayjs().format('YYYY-MM-DD')}.xlsx`);
+      link.setAttribute("download", `bao-cao-van-ban-${dayjs().format("YYYY-MM-DD")}.xlsx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -365,7 +394,7 @@ const ReportPage = () => {
     ...(userRole !== "staff"
       ? [
           {
-            title: "Loại văn bản",
+            title: "Kiểu văn bản",
             dataIndex: "docType",
             key: "docType",
             render: (docType) => (
@@ -467,6 +496,7 @@ const ReportPage = () => {
                       .join(", ") || "N/A"
                   : "N/A"}
               </span>
+
             </p>
             {record.note && (
               <p className="text-gray-700">
@@ -489,7 +519,7 @@ const ReportPage = () => {
       width: 300,
     },
     {
-      title: "Kiểu văn bản",
+      title: "Loại văn bản",
       dataIndex: ["docVariant", "docVariantName"],
       key: "docVariant",
       render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
@@ -502,9 +532,9 @@ const ReportPage = () => {
       render: (text, record) => {
         const onTimeStatus = record.assignedToUsers?.[0]?.onTime || record.executors?.[0]?.onTime;
         const statusMap = {
-          soon: { color: "blue", label: "Sắp đến hạn" },
-          pending: { color: "orange", label: "Đang chờ" },
-          late: { color: "red", label: "Quá hạn" },
+          soon: { color: "blue", label: "Đang thực hiện" },
+          pending: { color: "orange", label: "Trước hạn" },
+          late: { color: "red", label: "Trễ hạn" },
           onTime: { color: "green", label: "Đúng hạn" },
         };
         const { color, label } = statusMap[onTimeStatus] || { color: "default", label: "Không xác định" };
@@ -590,8 +620,8 @@ const ReportPage = () => {
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">Báo cáo văn bản</h2>
 
-      <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4 items-end">
+      <Card class垂="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 items-end">
           <InputNumber
             placeholder="Năm văn bản"
             value={filters.year}
@@ -620,8 +650,26 @@ const ReportPage = () => {
             allowClear
             disabledDate={disabledDate}
           />
+          <RangePicker
+            placeholder={["Hạn xử lý từ", "Đến ngày"]}
+            value={
+              filters.deadlineRange[0] && filters.deadlineRange[1]
+                ? [dayjs(filters.deadlineRange[0]), dayjs(filters.deadlineRange[1])]
+                : null
+            }
+            onChange={(dates) =>
+              handleFilterChange(
+                "deadlineRange",
+                dates ? [dates[0]?.format("YYYY-MM-DD"), dates[1]?.format("YYYY-MM-DD")] : [null, null]
+              )
+            }
+            className="w-full rounded-md"
+            format={dateFormat}
+            allowClear
+            disabledDate={disabledDate}
+          />
           <Select
-            placeholder="Loại văn bản"
+            placeholder="Kiểu văn bản"
             value={filters.docType}
             onChange={(value) => handleFilterChange("docType", value)}
             allowClear
@@ -631,7 +679,7 @@ const ReportPage = () => {
             <Option value="received">Văn bản đến</Option>
           </Select>
           <Select
-            placeholder="Kiểu văn bản"
+            placeholder="Loại văn bản"
             value={filters.docVariant}
             onChange={(value) => handleFilterChange("docVariant", value)}
             allowClear
@@ -678,12 +726,12 @@ const ReportPage = () => {
             allowClear
             className="w-full rounded-md"
           >
-            <Option value="soon">Sắp đến hạn</Option>
-            <Option value="pending">Đang chờ</Option>
-            <Option value="late">Quá hạn</Option>
+            <Option value="soon">Đang thực hiện</Option>
+            <Option value="pending">Trước hạn</Option>
+            <Option value="late">Trễ hạn</Option>
             <Option value="onTime">Đúng hạn</Option>
           </Select>
-          <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
+          {/* <div className="flex  gap-2  justify-end"> */}
             <Button type="primary" onClick={handleSearch} className="rounded-md">
               Tìm kiếm
             </Button>
@@ -694,7 +742,7 @@ const ReportPage = () => {
               Xuất Excel
             </Button>
           </div>
-        </div>
+        {/* </div> */}
       </Card>
 
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
@@ -749,13 +797,12 @@ const ReportPage = () => {
                         : "default"
                     }
                   >
-                    
                     {(selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "soon"
-                      ? "Sắp đến hạn"
+                      ? "Đang thực hiện"
                       : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "pending"
-                      ? "Đang chờ"
+                      ? "Trước hạn"
                       : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "late"
-                      ? "Quá hạn"
+                      ? "Trễ hạn"
                       : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "onTime"
                       ? "Đúng hạn"
                       : "Không xác định"}
