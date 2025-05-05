@@ -25,8 +25,8 @@ const modes = [
 ];
 const statusNames = {
   receivedOnTime: 'Đúng hạn',
-  receivedSoon: 'Sắp đến hạn',
-  receivedLate: 'Quá hạn',
+  receivedSoon: 'Đang thực hiện',
+  receivedLate: 'Trễ hạn',
 };
 
 const currentYear = new Date().getFullYear();

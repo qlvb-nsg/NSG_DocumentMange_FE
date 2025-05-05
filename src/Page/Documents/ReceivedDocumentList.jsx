@@ -798,7 +798,7 @@ const ReceivedDocumentList = () => {
           pagination={{
             ...pagination,
             showSizeChanger: true,
-            showQuickJumper: true,
+           
             showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} tài liệu`,
           }}
           onChange={handleTableChange}

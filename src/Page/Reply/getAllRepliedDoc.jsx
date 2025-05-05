@@ -33,6 +33,7 @@ const RepliedDocList = () => {
   // eslint-disable-next-line no-unused-vars
   const [filteredDocs, setFilteredDocs] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [additionalDataLoading, setAdditionalDataLoading] = useState(false);
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
@@ -77,6 +78,8 @@ const RepliedDocList = () => {
         response = await fetchRepliedDocsByUserId(userId, 1, largePageSize);
       }
       const docs = response.data || [];
+      console.log("allRepliedDocs:", docs);
+      console.log("Sample docVariant:", docs[0]?.docVariant);
       setAllRepliedDocs(docs);
       setFilteredDocs(docs);
       setPagination((prev) => ({ ...prev, total: docs.length }));
@@ -92,6 +95,7 @@ const RepliedDocList = () => {
   }, [userRole, userId]);
 
   const fetchAdditionalData = async () => {
+    setAdditionalDataLoading(true);
     try {
       const [usersRes, docVariantsRes, documentsRes, departmentsRes] = await Promise.all([
         getAllUsers(),
@@ -106,6 +110,8 @@ const RepliedDocList = () => {
     } catch (error) {
       console.error("Error fetching additional data:", error);
       message.error("Không thể tải dữ liệu bổ sung!");
+    } finally {
+      setAdditionalDataLoading(false);
     }
   };
 
@@ -310,11 +316,8 @@ const RepliedDocList = () => {
 
     if (filters.originalDocVariant) {
       filtered = filtered.filter((doc) => {
-        const originalDoc = getOriginalDocDetails(doc.repliedDoc?._id || doc.repliedDoc);
-        return (
-          originalDoc?.docVariant?._id === filters.originalDocVariant ||
-          originalDoc?.docVariant === filters.originalDocVariant
-        );
+        const docVariantId = typeof doc.docVariant === "string" ? doc.docVariant : doc.docVariant?._id;
+        return docVariantId === filters.originalDocVariant;
       });
     }
 
@@ -388,6 +391,8 @@ const RepliedDocList = () => {
   };
 
   const handleViewDetail = (record) => {
+    console.log("selectedDoc:", record);
+    console.log("selectedDoc.docVariant:", record.docVariant);
     setSelectedDoc(record);
     setIsModalVisible(true);
   };
@@ -476,32 +481,15 @@ const RepliedDocList = () => {
               width: 150,
             },
           ]),
-      // {
-      //   title: "Đại diện cho",
-      //   dataIndex: "representFor",
-      //   key: "representFor",
-      //   render: (representFor) => getRepresentForNames(representFor),
-      //   width: 150,
-      //   filters: [
-      //     ...users.map((user) => ({
-      //       text: user.name,
-      //       value: `User|${user._id}`,
-      //     })),
-      //     ...departments.map((department) => ({
-      //       text: department.departmentName,
-      //       value: `Department|${department._id}`,
-      //     })),
-      //   ],
-      //   filterMultiple: true,
-      // },
       {
         title: "Loại văn bản",
-        dataIndex: "repliedDoc",
+        dataIndex: "docVariant",
         key: "docVariant",
-        render: (repliedDoc) => {
-          const originalDoc = getOriginalDocDetails(repliedDoc?._id || repliedDoc);
-          return getDocVariantName(originalDoc?.docVariant);
-        },
+        render: (docVariant) => (
+          <Tag color="cyan">
+            {additionalDataLoading ? "Đang tải loại văn bản..." : getDocVariantName(docVariant) || "Không có dữ liệu"}
+          </Tag>
+        ),
         width: 150,
         filters: docVariants.map((variant) => ({
           text: variant.docVariantName,
@@ -596,7 +584,6 @@ const RepliedDocList = () => {
         title: "Thao tác",
         key: "action",
         width: 150,
-     
         fixed: "right",
         render: (text, record) => (
           <div className="flex flex-col gap-2">
@@ -664,6 +651,7 @@ const RepliedDocList = () => {
       getRepresentForNames,
       getOriginalDocDetails,
       getDocVariantName,
+      additionalDataLoading,
     ]
   );
 
@@ -740,7 +728,7 @@ const RepliedDocList = () => {
             controls={false}
             style={{ width: "100%" }}
           />
-          <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
+          <div className="flex gap-2 col-span-full  justify-end">
             <Button type="primary" onClick={handleSearch} className="rounded-md">
               Lọc
             </Button>
@@ -751,7 +739,7 @@ const RepliedDocList = () => {
         </div>
       </Card>
 
-      <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
+      <Spin spinning={loading || additionalDataLoading} size="large" tip="Đang tải dữ liệu...">
         <Table
           columns={columns}
           dataSource={filteredAndPaginatedDocs}
@@ -786,7 +774,9 @@ const RepliedDocList = () => {
             <Card size="small" className="border-gray-200 rounded-lg">
               <p>
                 <strong>Loại văn bản:</strong>{" "}
-                <Tag color="cyan">{getDocVariantName(selectedDoc.docVariant)}</Tag>
+                <Tag color="cyan">
+                  {additionalDataLoading ? "Đang tải loại văn bản..." : getDocVariantName(selectedDoc.docVariant) || "Không có dữ liệu"}
+                </Tag>
               </p>
               <p>
                 <strong>Trích yếu văn bản:</strong>{" "}
@@ -803,11 +793,6 @@ const RepliedDocList = () => {
                 <p>
                   <strong>Người trình ký:</strong> {getUserName(selectedDoc.replyBy)}
                 </p>
-                {/* {selectedDoc.representFor && selectedDoc.representFor.length > 0 && (
-                  <p>
-                    <strong>Đại diện cho:</strong> {getRepresentForNames(selectedDoc.representFor)}
-                  </p>
-                )} */}
                 {selectedDoc.intendedRecipient && selectedDoc.intendedRecipient.length > 0 && (
                   <p>
                     <strong>Đơn vị/Người nhận:</strong>{" "}
