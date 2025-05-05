@@ -749,6 +749,7 @@ const ReportPage = () => {
                         : "default"
                     }
                   >
+                    
                     {(selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "soon"
                       ? "Sắp đến hạn"
                       : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "pending"
