@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React, { useEffect, useState } from "react";
 import { Menu, Badge, Button, Popover } from "antd";
-import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ProjectOutlined, LineChartOutlined, BellOutlined,BarChartOutlined } from "@ant-design/icons";
+import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ProjectOutlined, LineChartOutlined, BellOutlined, BarChartOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
@@ -75,9 +75,9 @@ const Sidebar = () => {
         createLinkItem("/documents/ReceivedDocumentList", "Văn bản đến", unreadDocCount),
         ...(isAdmin
           ? [
-              createLinkItem("/documents/SentDocumentList", "Tất cả văn bản"),
-              { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
-            ]
+            createLinkItem("/documents/SentDocumentList", "Tất cả văn bản"),
+            { key: "/documents/create", label: <Link to="/documents/create">Ban hành văn bản</Link> },
+          ]
           : []),
       ],
     },
@@ -104,21 +104,29 @@ const Sidebar = () => {
     },
     ...(isAdmin
       ? [
-          { key: "/report", icon: <LineChartOutlined />, label: <Link to="/report">Báo cáo</Link> },
-          { key: "/Statistics", icon: <BarChartOutlined />, label: <Link to="/Statistics">Thống kê</Link> },
-          {
-            key: "/MenberManager",
-            icon: <AppstoreAddOutlined />,
-            label: "Quản lý",
-            children: [
-              { key: "/MenberManager/DepartmentForm", label: <Link to="/DepartmentForm">Quản lý phòng ban</Link> },
-              { key: "/MenberManager/Position", label: <Link to="/Position">Quản lý Chức vụ</Link> },
-              { key: "/MenberManager/Listusers", label: <Link to="/Listusers">Quản lý người dùng</Link> },
-              { key: "/MenberManager/DocVariantPage", label: <Link to="/DocVariantPage">Quản lý loại văn bản</Link> },
-              { key: "/Units", label: <Link to="/Units">Cơ quan ban hành</Link> },
-            ],
-          },
-        ]
+       
+        {
+          key: "/report/Statistics",
+          icon: <LineChartOutlined />,
+          label: "Thống kế - Báo cáo",
+          children: [
+            { key: "/report", label: <Link to="/report">Báo cáo</Link> },
+            { key: "/Statistics", label: <Link to="/Statistics">Thống kê</Link> },
+          ],
+        },
+        {
+          key: "/MenberManager",
+          icon: <AppstoreAddOutlined />,
+          label: "Quản lý",
+          children: [
+            { key: "/MenberManager/DepartmentForm", label: <Link to="/DepartmentForm">Quản lý phòng ban</Link> },
+            { key: "/MenberManager/Position", label: <Link to="/Position">Quản lý Chức vụ</Link> },
+            { key: "/MenberManager/Listusers", label: <Link to="/Listusers">Quản lý người dùng</Link> },
+            { key: "/MenberManager/DocVariantPage", label: <Link to="/DocVariantPage">Quản lý loại văn bản</Link> },
+            { key: "/Units", label: <Link to="/Units">Cơ quan ban hành</Link> },
+          ],
+        },
+      ]
       : []),
     { key: "/members", icon: <TeamOutlined />, label: <Link to="/members">Thông tin cá nhân</Link> },
   ];
@@ -131,33 +139,33 @@ const Sidebar = () => {
       <div className="flex justify-between items-center p-2 relative ml -2">
         {/* Bell + Popover */}
         <Popover
-  content={
-    <div className="text-sm">
-      {unreadDocCount > 0 && <p> Bạn có <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
-      {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
-        <p>  Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
-      )}
-    </div>
-  }
-  title="Thông báo mới"
-  className="ml-2"
-  trigger="click"
-  open={showPopover}
-  onOpenChange={(open) => {
-    setShowPopover(open);
+          content={
+            <div className="text-sm">
+              {unreadDocCount > 0 && <p> Bạn có <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
+              {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
+                <p>  Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
+              )}
+            </div>
+          }
+          title="Thông báo mới"
+          className="ml-2"
+          trigger="click"
+          open={showPopover}
+          onOpenChange={(open) => {
+            setShowPopover(open);
 
-    if (open) {
-      setTimeout(() => {
-        setShowPopover(false);
-      }, 5000);
-    }
-  }}
->
-  <Badge count={totalNotifications} size="small" offset={[-5, 5]}>
-  <BellOutlined className={`text-white text-2xl cursor-pointer transition-all ${showPopover ? "shake" : ""}`} />
+            if (open) {
+              setTimeout(() => {
+                setShowPopover(false);
+              }, 5000);
+            }
+          }}
+        >
+          <Badge count={totalNotifications} size="small" offset={[-5, 5]}>
+            <BellOutlined className={`text-white text-2xl cursor-pointer transition-all ${showPopover ? "shake" : ""}`} />
 
-  </Badge>
-</Popover>
+          </Badge>
+        </Popover>
 
 
 
