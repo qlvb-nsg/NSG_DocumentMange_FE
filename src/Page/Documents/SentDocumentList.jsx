@@ -243,12 +243,6 @@ const SentDocumentList = () => {
     setPagination((prev) => ({ ...prev, total: filtered.length }));
     const startIndex = (pagination.current - 1) * pagination.pageSize;
     const endIndex = startIndex + pagination.pageSize;
-    console.log("Paginated docs:", {
-      current: pagination.current,
-      pageSize: pagination.pageSize,
-      total: filtered.length,
-      slice: filtered.slice(startIndex, endIndex),
-    });
     return filtered.slice(startIndex, endIndex);
   }, [applyFilters, pagination.current, pagination.pageSize]);
 
@@ -285,7 +279,6 @@ const SentDocumentList = () => {
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
-    console.log("Table change:", { paginationConfig, filtersFromTable });
     setPagination((prev) => ({
       ...prev,
       current: paginationConfig.current,
@@ -862,23 +855,31 @@ const SentDocumentList = () => {
                 <p>
                   <strong>Người gửi:</strong> {selectedDocument.sentBy?.name || "N/A"}
                 </p>
-                <p>
-                  <strong>Người ký:</strong>{" "}
-                  {selectedDocument.signer?.name ||
-                    (typeof selectedDocument.signer === "string"
-                      ? findExecutorName(selectedDocument.signer)
-                      : "N/A")}
-                </p>
-                <p>
-                  <strong>Chức vụ:</strong>{" "}
-                  {selectedDocument.signer?.position?.positionName || selectedDocument.position?.positionName || "N/A"}
-                </p>
-                <p>
-                  <strong>Đơn vị:</strong>{" "}
-                  {selectedDocument.departments?.length > 0
-                    ? selectedDocument.departments.map((dept) => dept.departmentName || "N/A").join(", ")
-                    : "N/A"}
-                </p>
+                {selectedDocument.docType !== "received" && (
+  <>
+    <p>
+      <strong>Người ký:</strong>{" "}
+      {selectedDocument.signer?.name ||
+        (typeof selectedDocument.signer === "string"
+          ? findExecutorName(selectedDocument.signer)
+          : "N/A")}
+    </p>
+    <p>
+      <strong>Chức vụ:</strong>{" "}
+      {selectedDocument.position?.positionName ||
+        selectedDocument.signer?.position?.positionName ||
+        "N/A"}
+    </p>
+    <p>
+      <strong>Đơn vị:</strong>{" "}
+      {selectedDocument.departments?.length > 0
+        ? selectedDocument.departments
+            .map((dept) => dept.departmentName || "N/A")
+            .join(", ")
+        : "N/A"}
+    </p>
+  </>
+)}
                 <p>
                   <strong>Người chủ trì:</strong>{" "}
                   {selectedDocument.assignedToUsers?.length > 0

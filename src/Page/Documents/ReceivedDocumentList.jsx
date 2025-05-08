@@ -858,27 +858,31 @@ const ReceivedDocumentList = () => {
                 <p>
                   <strong>Người gửi:</strong> {selectedDocument.sentBy?.name || "N/A"}
                 </p>
-                <p>
-                  <strong>Người ký:</strong>{" "}
-                  {selectedDocument.signer?.name ||
-                    (typeof selectedDocument.signer === "string"
-                      ? findExecutorName(selectedDocument.signer)
-                      : "N/A")}
-                </p>
-                <p>
-                  <strong>Chức vụ:</strong>{" "}
-                  {selectedDocument.position?.positionName ||
-                    selectedDocument.signer?.position?.positionName ||
-                    "N/A"}
-                </p>
-                <p>
-                  <strong>Đơn vị:</strong>{" "}
-                  {selectedDocument.departments?.length > 0
-                    ? selectedDocument.departments
-                        .map((dept) => dept.departmentName || "N/A")
-                        .join(", ")
-                    : "N/A"}
-                </p>
+                {selectedDocument.docType !== "received" && (
+  <>
+    <p>
+      <strong>Người ký:</strong>{" "}
+      {selectedDocument.signer?.name ||
+        (typeof selectedDocument.signer === "string"
+          ? findExecutorName(selectedDocument.signer)
+          : "N/A")}
+    </p>
+    <p>
+      <strong>Chức vụ:</strong>{" "}
+      {selectedDocument.position?.positionName ||
+        selectedDocument.signer?.position?.positionName ||
+        "N/A"}
+    </p>
+    <p>
+      <strong>Đơn vị:</strong>{" "}
+      {selectedDocument.departments?.length > 0
+        ? selectedDocument.departments
+            .map((dept) => dept.departmentName || "N/A")
+            .join(", ")
+        : "N/A"}
+    </p>
+  </>
+)}
                 <p>
                   <strong>Người chủ trì:</strong>{" "}
                   {selectedDocument.assignedToUsers?.length > 0
@@ -984,6 +988,7 @@ const ReceivedDocumentList = () => {
         {selectedDocument && (
           <p className="text-gray-700 whitespace-pre-wrap">{selectedDocument.principalIdea || "Không có bút phê"}</p>
         )}
+        
       </Modal>
     </div>
   );
