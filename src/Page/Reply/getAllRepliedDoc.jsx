@@ -78,8 +78,6 @@ const RepliedDocList = () => {
         response = await fetchRepliedDocsByUserId(userId, 1, largePageSize);
       }
       const docs = response.data || [];
-      console.log("allRepliedDocs:", docs);
-      console.log("Sample docVariant:", docs[0]?.docVariant);
       setAllRepliedDocs(docs);
       setFilteredDocs(docs);
       setPagination((prev) => ({ ...prev, total: docs.length }));
@@ -391,8 +389,6 @@ const RepliedDocList = () => {
   };
 
   const handleViewDetail = (record) => {
-    console.log("selectedDoc:", record);
-    console.log("selectedDoc.docVariant:", record.docVariant);
     setSelectedDoc(record);
     setIsModalVisible(true);
   };

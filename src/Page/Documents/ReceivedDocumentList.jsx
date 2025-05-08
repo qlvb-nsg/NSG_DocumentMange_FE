@@ -117,7 +117,6 @@ const ReceivedDocumentList = () => {
   const applyFilters = useCallback(() => {
     let filtered = [...documents];
 
-    console.log("Applying filters:", { filters });
 
     if (
       filters.docIdentifier ||
@@ -229,12 +228,6 @@ const ReceivedDocumentList = () => {
     setPagination((prev) => ({ ...prev, total: filtered.length }));
     const startIndex = (pagination.current - 1) * pagination.pageSize;
     const endIndex = startIndex + pagination.pageSize;
-    console.log("Paginated docs:", {
-      current: pagination.current,
-      pageSize: pagination.pageSize,
-      total: filtered.length,
-      slice: filtered.slice(startIndex, endIndex),
-    });
     return filtered.slice(startIndex, endIndex);
   }, [applyFilters, pagination.current, pagination.pageSize]);
 
@@ -271,7 +264,6 @@ const ReceivedDocumentList = () => {
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
-    console.log("Table change:", { paginationConfig, filtersFromTable });
     setPagination((prev) => ({
       ...prev,
       current: paginationConfig.current,
