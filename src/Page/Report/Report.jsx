@@ -525,23 +525,7 @@ const ReportPage = () => {
       render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
       width: 150,
     },
-    {
-      title: "Trạng thái văn bản",
-      dataIndex: "onTimeStatus",
-      key: "onTimeStatus",
-      render: (text, record) => {
-        const onTimeStatus = record.assignedToUsers?.[0]?.onTime || record.executors?.[0]?.onTime;
-        const statusMap = {
-          soon: { color: "blue", label: "Đang thực hiện" },
-          pending: { color: "orange", label: "Trước hạn" },
-          late: { color: "red", label: "Trễ hạn" },
-          onTime: { color: "green", label: "Đúng hạn" },
-        };
-        const { color, label } = statusMap[onTimeStatus] || { color: "default", label: "Không xác định" };
-        return <Tag color={color}>{label}</Tag>;
-      },
-      width: 120,
-    },
+   
     {
       title: "Độ khẩn",
       dataIndex: "urgency",
@@ -719,18 +703,7 @@ const ReportPage = () => {
               </Option>
             ))}
           </Select>
-          <Select
-            placeholder="Trạng thái văn bản"
-            value={filters.onTimeStatus}
-            onChange={(value) => handleFilterChange("onTimeStatus", value)}
-            allowClear
-            className="w-full rounded-md"
-          >
-            <Option value="soon">Đang thực hiện</Option>
-            <Option value="pending">Trước hạn</Option>
-            <Option value="late">Trễ hạn</Option>
-            <Option value="onTime">Đúng hạn</Option>
-          </Select>
+         
           {/* <div className="flex  gap-2  justify-end"> */}
             <Button type="primary" onClick={handleSearch} className="rounded-md">
               Tìm kiếm
@@ -782,32 +755,7 @@ const ReportPage = () => {
                 <p className="text-gray-700 mb-0">
                   Kiểu văn bản: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
                 </p>
-                <p className="text-gray-700 mb-0">
-                  Trạng thái văn bản:
-                  <Tag
-                    color={
-                      (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "soon"
-                        ? "blue"
-                        : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "pending"
-                        ? "orange"
-                        : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "late"
-                        ? "red"
-                        : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "onTime"
-                        ? "green"
-                        : "default"
-                    }
-                  >
-                    {(selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "soon"
-                      ? "Đang thực hiện"
-                      : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "pending"
-                      ? "Trước hạn"
-                      : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "late"
-                      ? "Trễ hạn"
-                      : (selectedDocument.assignedToUsers?.[0]?.onTime || selectedDocument.executors?.[0]?.onTime) === "onTime"
-                      ? "Đúng hạn"
-                      : "Không xác định"}
-                  </Tag>
-                </p>
+          
               </div>
             </Card>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
