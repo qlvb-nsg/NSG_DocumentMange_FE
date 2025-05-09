@@ -108,7 +108,7 @@ const Sidebar = () => {
         {
           key: "/report/Statistics",
           icon: <LineChartOutlined />,
-          label: "Thống kế - Báo cáo",
+          label: "Thống kê - Báo cáo",
           children: [
             { key: "/report", label: <Link to="/report">Báo cáo</Link> },
             { key: "/Statistics", label: <Link to="/Statistics">Thống kê</Link> },

@@ -39,12 +39,11 @@ import Statistics from './Page/Statistics/statistics.jsx';
 
 function App() {
   const ZaloOAID = import.meta.env.VITE_ZALO_OAID;
-  const VITE_TAWK_ID = import.meta.env.VITE_TAWK_ID;
-  const VITE_TAWK_OAID = import.meta.env.VITE_TAWK_OAID;
   const zaloWidgetRef = useRef(null);
   const [isZaloOpen, setIsZaloOpen] = useState(false);
   const [isTawkOpen, setIsTawkOpen] = useState(false);
   const [isButtonGroupOpen, setIsButtonGroupOpen] = useState(false);
+  const [vchatInitialized, setVchatInitialized] = useState(true);
 
   // Load Zalo SDK
   useEffect(() => {
@@ -59,50 +58,93 @@ function App() {
           welcomeMessage: 'Rất vui khi được hỗ trợ bạn!',
           autopopup: 0,
         });
+        console.log('Zalo SDK initialized');
       };
       script.onerror = () => console.error('Failed to load Zalo SDK');
       document.body.appendChild(script);
     }
   }, [ZaloOAID]);
 
-  // Load Tawk.to and hide default widget
+  // Load Vchat and hide default widget
   useEffect(() => {
-    if (!document.getElementById('tawk-script')) {
+    if (!document.getElementById('vchat-script')) {
+      const preScript = document.createElement('script');
+      preScript.text = `
+        window.__vnp = window.__vnp || {};
+        window.__vnp.onLoad = function() {
+          console.log('Vchat onLoad triggered');
+          if (window.__vnp && window.__vnp.hide) {
+            window.__vnp.hide();
+            console.log('Vchat widget hidden on load');
+          } else {
+            console.log('Vchat hide method not available on load');
+          }
+        };
+      `;
+      document.head.appendChild(preScript);
+
       const s1 = document.createElement('script');
-      s1.id = 'tawk-script';
+      s1.id = 'vchat-script';
       s1.async = true;
-      s1.src = `https://embed.tawk.to/${VITE_TAWK_ID}/${VITE_TAWK_OAID}`;
-      s1.charset = 'UTF-8';
-      s1.setAttribute('crossorigin', '*');
-      s1.onload = () => {
-        if (window.Tawk_API) {
-          window.Tawk_API.onLoad = () => {
-            window.Tawk_API.hideWidget();
-          };
-          window.Tawk_API.hideWidget();
-        }
-      };
+      s1.defer = true;
+      s1.text = `var __vnp = {code: 24959, key: '', secret: 'e4340c303537edfea172e14a89cbfc80'};`;
       document.head.appendChild(s1);
-    } else if (window.Tawk_API) {
-      window.Tawk_API.hideWidget();
+
+      const s2 = document.createElement('script');
+      s2.src = '//core.vchat.vn/code/tracking.js?v=87136';
+      s2.async = true;
+      s2.defer = true;
+      s2.onload = () => {
+        console.log('Vchat script loaded');
+        const checkVchatReady = (attempts = 5, delay = 1000) => {
+          if (attempts <= 0) {
+            console.error('Vchat initialization failed after retries');
+            setVchatInitialized(false);
+            return;
+          }
+          if (window.__vnp && window.__vnp.hide) {
+            window.__vnp.hide();
+            console.log('Vchat widget hidden after script load');
+            setVchatInitialized(true);
+          } else {
+            console.log('Vchat hide method not available, retrying...');
+            setTimeout(() => checkVchatReady(attempts - 1, delay), delay);
+          }
+        };
+        checkVchatReady();
+      };
+      s2.onerror = () => {
+        console.error('Failed to load Vchat script');
+        setVchatInitialized(false);
+      };
+      document.head.appendChild(s2);
+    } else if (window.__vnp && window.__vnp.hide) {
+      window.__vnp.hide();
+      console.log('Vchat widget hidden (script already loaded)');
+      setVchatInitialized(true);
     }
 
     return () => {
-      window.Tawk_API?.hideWidget();
+      if (window.__vnp && window.__vnp.hide) {
+        window.__vnp.hide();
+        console.log('Vchat widget hidden on cleanup');
+      }
     };
   }, []);
 
   const toggleZaloWidget = () => {
     if (!isZaloOpen) {
-      if (isTawkOpen) {
-        window.Tawk_API?.hideWidget();
-        setIsTawkOpen(false);
+      // Hide Vchat
+      if (window.__vnp && window.__vnp.hide) {
+        window.__vnp.hide();
+        console.log('Vchat widget hidden when opening Zalo');
       }
+      setIsTawkOpen(false);
       setIsZaloOpen(true);
-      // Ensure Zalo widget is shown
       if (window.Zalo && zaloWidgetRef.current) {
         try {
           window.Zalo.ChatWidget?.show();
+          console.log('Zalo widget shown');
         } catch (error) {
           console.error('Failed to show Zalo widget:', error);
         }
@@ -112,6 +154,7 @@ function App() {
       if (window.Zalo) {
         try {
           window.Zalo.ChatWidget?.hide();
+          console.log('Zalo widget hidden');
         } catch (error) {
           console.error('Failed to hide Zalo widget:', error);
         }
@@ -120,15 +163,37 @@ function App() {
   };
 
   const toggleTawkWidget = () => {
+    if (!vchatInitialized) {
+      console.warn('Vchat not initialized, cannot toggle');
+      return;
+    }
     if (!isTawkOpen) {
-      if (isZaloOpen) {
-        setIsZaloOpen(false);
-        window.Zalo?.ChatWidget?.hide();
+      // Hide Zalo
+      if (window.Zalo && window.Zalo.ChatWidget) {
+        window.Zalo.ChatWidget.hide();
+        console.log('Zalo widget hidden when opening Vchat');
       }
-      window.Tawk_API?.showWidget();
+      setIsZaloOpen(false);
       setIsTawkOpen(true);
+      if (window.__vnp && window.__vnp.show) {
+        try {
+          window.__vnp.show();
+          console.log('Vchat widget shown');
+        } catch (error) {
+          console.error('Failed to show Vchat widget:', error);
+        }
+      } else {
+        console.error('Vchat show method not available');
+      }
     } else {
-      window.Tawk_API?.hideWidget();
+      if (window.__vnp && window.__vnp.hide) {
+        try {
+          window.__vnp.hide();
+          console.log('Vchat widget hidden');
+        } catch (error) {
+          console.error('Failed to hide Vchat widget:', error);
+        }
+      }
       setIsTawkOpen(false);
     }
   };
@@ -138,10 +203,14 @@ function App() {
     if (!open) {
       if (isZaloOpen) {
         setIsZaloOpen(false);
-        window.Zalo?.ChatWidget?.hide();
+        if (window.Zalo && window.Zalo.ChatWidget) {
+          window.Zalo.ChatWidget.hide();
+          console.log('Zalo widget hidden on button group close');
+        }
       }
-      if (isTawkOpen) {
-        window.Tawk_API?.hideWidget();
+      if (isTawkOpen && window.__vnp && window.__vnp.hide) {
+        window.__vnp.hide();
+        console.log('Vchat widget hidden on button group close');
         setIsTawkOpen(false);
       }
     }
@@ -149,36 +218,75 @@ function App() {
 
   const renderFloatingButtonGroup = () => {
     return (
-      <Draggable defaultPosition={{ x: 20, y: 20 }} bounds="body" handle=".draggable-handle">
-        <div
-          style={{
-            position: 'fixed',
-            zIndex: 2500, // Higher than widgets
-            bottom: '20px',
-            right: '20px',
-          }}
-        >
-          <FloatButton.Group
-            open={isButtonGroupOpen}
-            trigger="click"
-            style={{ bottom: 0, right: 0 }}
-            icon={<MessageOutlined />}
-            onOpenChange={toggleButtonGroup}
-            className="draggable-handle"
+      <>
+        <style>
+          {`
+            .custom-float-button .ant-float-btn-primary {
+              width: 60px !important;
+              height: 60px !important;
+              font-size: 24px !important;
+              background-color: #1890ff !important;
+              color: #fff !important;
+              border: none !important;
+            }
+            .custom-float-button .ant-float-btn-primary .ant-float-btn-body {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+            }
+            .custom-float-button .ant-float-btn {
+              width: 50px !important;
+              height: 50px !important;
+              font-size: 16px !important;
+              background-color: #1890ff !important;
+              color: #fff !important;
+              border: none !important;
+            }
+            .vchat-container {
+              display: ${isTawkOpen ? 'block' : 'none'} !important;
+              z-index: 1999 !important;
+              position: fixed;
+              bottom: 100px;
+              right: 200px;
+            }
+          `}
+        </style>
+        <Draggable defaultPosition={{ x: 20, y: 20 }} bounds="body" handle=".draggable-handle">
+          <div
+            style={{
+              position: 'fixed',
+              zIndex: 2500,
+              bottom: '20px',
+              right: '20px',
+            }}
           >
-            <FloatButton
+            <FloatButton.Group
+              open={isButtonGroupOpen}
+              trigger="click"
+              style={{ bottom: 0, right: 0 }}
               icon={<MessageOutlined />}
-              description="Zalo"
-              onClick={toggleZaloWidget}
-            />
-            <FloatButton
-              icon={<CustomerServiceOutlined />}
-              description="Tawk.to"
-              onClick={toggleTawkWidget}
-            />
-          </FloatButton.Group>
-        </div>
-      </Draggable>
+              onOpenChange={toggleButtonGroup}
+              className="draggable-handle custom-float-button ant-float-btn-primary"
+            >
+            
+              <FloatButton
+                icon={<CustomerServiceOutlined />}
+                description="Vchat"
+                size="large"
+                style={{ backgroundColor: '#1890ff', color: '#fff' }}
+                onClick={toggleTawkWidget}
+              />
+                <FloatButton
+                icon={<MessageOutlined />}
+                description="Zalo"
+                size="large"
+                style={{ backgroundColor: '#1890ff', color: '#fff' }}
+                onClick={toggleZaloWidget}
+              />
+            </FloatButton.Group>
+          </div>
+        </Draggable>
+      </>
     );
   };
 
@@ -187,16 +295,15 @@ function App() {
       <div
         style={{
           position: 'fixed',
-          zIndex: 1999, // Below button group
-          bottom: '100px', // Above button group
-          right: '50px',
-          display: isZaloOpen ? 'block' : 'none', // Control visibility
+          zIndex: 1999,
+          bottom: '100px',
+          right: '200px',
+          display: isZaloOpen ? 'block' : 'none',
         }}
       >
         <div
           className="zalo-chat-widget-container"
           ref={zaloWidgetRef}
-
         >
           <div
             className="zalo-chat-widget"
@@ -258,14 +365,12 @@ function App() {
           <Route path="replyDoc" element={<Replylist />} />
           <Route path="getAllRepliedDoc" element={<AllRepliedDoc />} />
           <Route path="/repliedDocs/edit/:id" element={<EditRepliedDoc />} />
-
           {/* Task routes */}
           <Route path="task/AllWork" element={<AllWork />} />
           <Route path="task/CompletedWork" element={<CompletedWork />} />
           <Route path="task/WorkinProgress" element={<WorkinProgress />} />
           <Route path="task/AssignedWork" element={<AssignedWork />} />
           <Route path="task/PersonalWork" element={<PersonalWork />} />
-
           <Route element={<ProtectedRoute />}>
             <Route path="DepartmentForm" element={<DepartmentForm />} />
             <Route path="Position" element={<Position />} />
