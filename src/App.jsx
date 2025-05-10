@@ -39,11 +39,11 @@ import Statistics from './Page/Statistics/statistics.jsx';
 
 function App() {
   const ZaloOAID = import.meta.env.VITE_ZALO_OAID;
+  const TAWKTO_PROPERTY_ID = import.meta.env.VITE_TAWK_ID;
   const zaloWidgetRef = useRef(null);
   const [isZaloOpen, setIsZaloOpen] = useState(false);
   const [isTawkOpen, setIsTawkOpen] = useState(false);
   const [isButtonGroupOpen, setIsButtonGroupOpen] = useState(false);
-  const [vchatInitialized, setVchatInitialized] = useState(true);
 
   // Load Zalo SDK
   useEffect(() => {
@@ -58,6 +58,11 @@ function App() {
           welcomeMessage: 'Rất vui khi được hỗ trợ bạn!',
           autopopup: 0,
         });
+        // Hide Zalo widget on load
+        if (window.Zalo && window.Zalo.ChatWidget) {
+          window.Zalo.ChatWidget.hide();
+          console.log('Zalo widget hidden on load');
+        }
         console.log('Zalo SDK initialized');
       };
       script.onerror = () => console.error('Failed to load Zalo SDK');
@@ -65,79 +70,55 @@ function App() {
     }
   }, [ZaloOAID]);
 
-  // Load Vchat and hide default widget
+  // Load Tawk.to script and ensure widget is hidden
   useEffect(() => {
-    if (!document.getElementById('vchat-script')) {
-      const preScript = document.createElement('script');
-      preScript.text = `
-        window.__vnp = window.__vnp || {};
-        window.__vnp.onLoad = function() {
-          console.log('Vchat onLoad triggered');
-          if (window.__vnp && window.__vnp.hide) {
-            window.__vnp.hide();
-            console.log('Vchat widget hidden on load');
-          } else {
-            console.log('Vchat hide method not available on load');
-          }
-        };
-      `;
-      document.head.appendChild(preScript);
-
-      const s1 = document.createElement('script');
-      s1.id = 'vchat-script';
-      s1.async = true;
-      s1.defer = true;
-      s1.text = `var __vnp = {code: 24959, key: '', secret: 'e4340c303537edfea172e14a89cbfc80'};`;
-      document.head.appendChild(s1);
-
-      const s2 = document.createElement('script');
-      s2.src = '//core.vchat.vn/code/tracking.js?v=87136';
-      s2.async = true;
-      s2.defer = true;
-      s2.onload = () => {
-        console.log('Vchat script loaded');
-        const checkVchatReady = (attempts = 5, delay = 1000) => {
+    if (!document.getElementById('tawkto-script')) {
+      const script = document.createElement('script');
+      script.id = 'tawkto-script';
+      script.async = true;
+      script.src = `https://embed.tawk.to/${TAWKTO_PROPERTY_ID}`;
+      script.charset = 'UTF-8';
+      script.setAttribute('crossorigin', '*');
+      script.onload = () => {
+        console.log('Tawk.to script loaded');
+        // Try to hide widget immediately
+        if (window.Tawk_API && window.Tawk_API.hideWidget) {
+          window.Tawk_API.hideWidget();
+          console.log('Tawk.to widget hidden on load');
+        }
+        // Retry hiding widget until Tawk_API is ready
+        const hideTawkWidget = (attempts = 10, delay = 500) => {
           if (attempts <= 0) {
-            console.error('Vchat initialization failed after retries');
-            setVchatInitialized(false);
+            console.warn('Failed to hide Tawk.to widget after retries');
             return;
           }
-          if (window.__vnp && window.__vnp.hide) {
-            window.__vnp.hide();
-            console.log('Vchat widget hidden after script load');
-            setVchatInitialized(true);
+          if (window.Tawk_API && window.Tawk_API.hideWidget) {
+            window.Tawk_API.hideWidget();
+            console.log('Tawk.to widget hidden after retry');
           } else {
-            console.log('Vchat hide method not available, retrying...');
-            setTimeout(() => checkVchatReady(attempts - 1, delay), delay);
+            console.log('Tawk_API not ready, retrying...');
+            setTimeout(() => hideTawkWidget(attempts - 1, delay), delay);
           }
         };
-        checkVchatReady();
+        hideTawkWidget();
       };
-      s2.onerror = () => {
-        console.error('Failed to load Vchat script');
-        setVchatInitialized(false);
-      };
-      document.head.appendChild(s2);
-    } else if (window.__vnp && window.__vnp.hide) {
-      window.__vnp.hide();
-      console.log('Vchat widget hidden (script already loaded)');
-      setVchatInitialized(true);
+      script.onerror = () => console.error('Failed to load Tawk.to script');
+      document.body.appendChild(script);
     }
-
     return () => {
-      if (window.__vnp && window.__vnp.hide) {
-        window.__vnp.hide();
-        console.log('Vchat widget hidden on cleanup');
+      if (window.Tawk_API && window.Tawk_API.hideWidget) {
+        window.Tawk_API.hideWidget();
+        console.log('Tawk.to widget hidden on cleanup');
       }
     };
   }, []);
 
   const toggleZaloWidget = () => {
     if (!isZaloOpen) {
-      // Hide Vchat
-      if (window.__vnp && window.__vnp.hide) {
-        window.__vnp.hide();
-        console.log('Vchat widget hidden when opening Zalo');
+      // Hide Tawk.to
+      if (window.Tawk_API && window.Tawk_API.hideWidget) {
+        window.Tawk_API.hideWidget();
+        console.log('Tawk.to widget hidden when opening Zalo');
       }
       setIsTawkOpen(false);
       setIsZaloOpen(true);
@@ -163,36 +144,30 @@ function App() {
   };
 
   const toggleTawkWidget = () => {
-    if (!vchatInitialized) {
-      console.warn('Vchat not initialized, cannot toggle');
+    if (!window.Tawk_API) {
+      console.warn('Tawk.to API not available');
       return;
     }
     if (!isTawkOpen) {
       // Hide Zalo
       if (window.Zalo && window.Zalo.ChatWidget) {
         window.Zalo.ChatWidget.hide();
-        console.log('Zalo widget hidden when opening Vchat');
+        console.log('Zalo widget hidden when opening Tawk.to');
       }
       setIsZaloOpen(false);
       setIsTawkOpen(true);
-      if (window.__vnp && window.__vnp.show) {
-        try {
-          window.__vnp.show();
-          console.log('Vchat widget shown');
-        } catch (error) {
-          console.error('Failed to show Vchat widget:', error);
-        }
-      } else {
-        console.error('Vchat show method not available');
+      try {
+        window.Tawk_API.showWidget();
+        console.log('Tawk.to widget shown');
+      } catch (error) {
+        console.error('Failed to show Tawk.to widget:', error);
       }
     } else {
-      if (window.__vnp && window.__vnp.hide) {
-        try {
-          window.__vnp.hide();
-          console.log('Vchat widget hidden');
-        } catch (error) {
-          console.error('Failed to hide Vchat widget:', error);
-        }
+      try {
+        window.Tawk_API.hideWidget();
+        console.log('Tawk.to widget hidden');
+      } catch (error) {
+        console.error('Failed to hide Tawk.to widget:', error);
       }
       setIsTawkOpen(false);
     }
@@ -201,6 +176,7 @@ function App() {
   const toggleButtonGroup = (open) => {
     setIsButtonGroupOpen(open);
     if (!open) {
+      // Hide both widgets when button group closes
       if (isZaloOpen) {
         setIsZaloOpen(false);
         if (window.Zalo && window.Zalo.ChatWidget) {
@@ -208,98 +184,49 @@ function App() {
           console.log('Zalo widget hidden on button group close');
         }
       }
-      if (isTawkOpen && window.__vnp && window.__vnp.hide) {
-        window.__vnp.hide();
-        console.log('Vchat widget hidden on button group close');
+      if (isTawkOpen) {
         setIsTawkOpen(false);
+        if (window.Tawk_API && window.Tawk_API.hideWidget) {
+          window.Tawk_API.hideWidget();
+          console.log('Tawk.to widget hidden on button group close');
+        }
       }
     }
   };
 
   const renderFloatingButtonGroup = () => {
     return (
-      <>
-        <style>
-          {`
-            .custom-float-button .ant-float-btn-primary {
-              width: 60px !important;
-              height: 60px !important;
-              font-size: 24px !important;
-              background-color: #1890ff !important;
-              color: #fff !important;
-              border: none !important;
-            }
-            .custom-float-button .ant-float-btn-primary .ant-float-btn-body {
-              display: flex;
-              align-items: center;
-              justify-content: center;
-            }
-            .custom-float-button .ant-float-btn {
-              width: 50px !important;
-              height: 50px !important;
-              font-size: 16px !important;
-              background-color: #1890ff !important;
-              color: #fff !important;
-              border: none !important;
-            }
-            .vchat-container {
-              display: ${isTawkOpen ? 'block' : 'none'} !important;
-              z-index: 1999 !important;
-              position: fixed;
-              bottom: 100px;
-              right: 200px;
-            }
-          `}
-        </style>
-        <Draggable defaultPosition={{ x: 20, y: 20 }} bounds="body" handle=".draggable-handle">
-          <div
-            style={{
-              position: 'fixed',
-              zIndex: 2500,
-              bottom: '20px',
-              right: '20px',
-            }}
+      <Draggable defaultPosition={{ x: 80, y: 20 }} bounds="body" handle=".draggable-handle">
+        <div className="fixed z-[2500] bottom-5 left-5">
+          <FloatButton.Group
+            open={isButtonGroupOpen}
+            trigger="click"
+            icon={<MessageOutlined />}
+            onOpenChange={toggleButtonGroup}
+            className="draggable-handle bg-blue-500 text-white w-16 h-16 text-2xl flex items-center justify-center rounded-full shadow-lg"
           >
-            <FloatButton.Group
-              open={isButtonGroupOpen}
-              trigger="click"
-              style={{ bottom: 0, right: 0 }}
+            <FloatButton
+              icon={<CustomerServiceOutlined />}
+              description="Tawk.to"
+              className="bg-blue-500 text-white w-12 h-12 text-base"
+              onClick={toggleTawkWidget}
+            />
+            <FloatButton
               icon={<MessageOutlined />}
-              onOpenChange={toggleButtonGroup}
-              className="draggable-handle custom-float-button ant-float-btn-primary"
-            >
-            
-              <FloatButton
-                icon={<CustomerServiceOutlined />}
-                description="Vchat"
-                size="large"
-                style={{ backgroundColor: '#1890ff', color: '#fff' }}
-                onClick={toggleTawkWidget}
-              />
-                <FloatButton
-                icon={<MessageOutlined />}
-                description="Zalo"
-                size="large"
-                style={{ backgroundColor: '#1890ff', color: '#fff' }}
-                onClick={toggleZaloWidget}
-              />
-            </FloatButton.Group>
-          </div>
-        </Draggable>
-      </>
+              description="Zalo"
+              className="bg-blue-500 mb-5 text-white w-12 h-12 text-base"
+              onClick={toggleZaloWidget}
+            />
+          </FloatButton.Group>
+        </div>
+      </Draggable>
     );
   };
 
   const renderChatWidgets = () => {
     return (
       <div
-        style={{
-          position: 'fixed',
-          zIndex: 1999,
-          bottom: '100px',
-          right: '200px',
-          display: isZaloOpen ? 'block' : 'none',
-        }}
+        className={`fixed z-[1999] bottom-24 right-50 ${isZaloOpen ? 'block' : 'hidden'}`}
       >
         <div
           className="zalo-chat-widget-container"
@@ -329,18 +256,11 @@ function App() {
           element={
             <PrivateRoute>
               <NotificationProvider>
-                <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+                <div className="flex flex-col h-screen">
                   <AppHeader />
-                  <div style={{ display: 'flex', flex: 1 }}>
+                  <div className="flex flex-1">
                     <Sidebar />
-                    <div
-                      style={{
-                        flex: 1,
-                        padding: '20px',
-                        overflowY: 'auto',
-                        backgroundColor: '#f0f2f5',
-                      }}
-                    >
+                    <div className="flex-1 p-5 overflow-y-auto bg-gray-100">
                       <Outlet />
                     </div>
                   </div>
@@ -365,7 +285,6 @@ function App() {
           <Route path="replyDoc" element={<Replylist />} />
           <Route path="getAllRepliedDoc" element={<AllRepliedDoc />} />
           <Route path="/repliedDocs/edit/:id" element={<EditRepliedDoc />} />
-          {/* Task routes */}
           <Route path="task/AllWork" element={<AllWork />} />
           <Route path="task/CompletedWork" element={<CompletedWork />} />
           <Route path="task/WorkinProgress" element={<WorkinProgress />} />

@@ -5,11 +5,13 @@ import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined,
 import { Link } from "react-router-dom";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
+import { getDeadlineStatusCounts } from "../../api/documentApi.js";
 import "./bell.css"
 
 const Sidebar = () => {
   const { unreadDocCount, myPendingReplyCount, userRole, userId } = useNotificationContext();
   const [totalPendingReplies, setTotalPendingReplies] = useState(0);
+  const [deadlineCounts, setDeadlineCounts] = useState({ soonCount: 0, dueTodayCount: 0, overdueCount: 0 });
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showPopover, setShowPopover] = useState(false);
 
@@ -48,6 +50,34 @@ const Sidebar = () => {
       return () => clearTimeout(timer);
     }
   }, [unreadDocCount, myPendingReplyCount, totalPendingReplies, userId, isAdmin]);
+
+  useEffect(() => {
+    let interval;
+    const fetchDeadlineCounts = async () => {
+      if (userId) {
+        try {
+          const counts = await getDeadlineStatusCounts(userId);
+          setDeadlineCounts(counts);
+        } catch (error) {
+          setDeadlineCounts({ soonCount: 0, dueTodayCount: 0, overdueCount: 0 });
+        }
+      }
+    };
+
+    fetchDeadlineCounts();
+    interval = setInterval(fetchDeadlineCounts, 30000);
+
+    return () => clearInterval(interval);
+  }, [userId]);
+
+  // Show Popover when there are notifications
+  useEffect(() => {
+    if ((deadlineCounts.soonCount > 0 || deadlineCounts.dueTodayCount > 0 || deadlineCounts.overdueCount > 0 || myPendingReplyCount > 0 || totalPendingReplies > 0) && userId) {
+      setShowPopover(true);
+      const timer = setTimeout(() => setShowPopover(false), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [deadlineCounts, myPendingReplyCount, totalPendingReplies, userId]);
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed);
@@ -132,7 +162,8 @@ const Sidebar = () => {
   ];
 
   // Tính tổng số lượng cần báo
-  const totalNotifications = (unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0));
+  const totalNotifications = (deadlineCounts.soonCount || 0) + (deadlineCounts.dueTodayCount || 0) + (deadlineCounts.overdueCount || 0)+(unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0));
+
 
   return (
     <div className="h-full bg-gray-800 text-white flex flex-col" style={{ width: isCollapsed ? "100px" : "300px", transition: "width 0.3s" }}>
@@ -141,7 +172,10 @@ const Sidebar = () => {
         <Popover
           content={
             <div className="text-sm">
-              {unreadDocCount > 0 && <p> Bạn có <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
+              {unreadDocCount > 0 && <p> Bạn có tổng <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
+               {deadlineCounts.soonCount > 0 && <p>Bạn có <b>{deadlineCounts.soonCount}</b> văn bản sắp đến hạn xử lý.</p>}
+              {deadlineCounts.dueTodayCount > 0 && <p>Bạn có <b>{deadlineCounts.dueTodayCount}</b> văn bản đến hạn xử lý.</p>}
+              {deadlineCounts.overdueCount > 0 && <p>Bạn có <b>{deadlineCounts.overdueCount}</b> văn bản quá hạn xử lý.</p>}
               {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
                 <p>  Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
               )}

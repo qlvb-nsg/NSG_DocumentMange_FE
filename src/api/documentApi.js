@@ -208,3 +208,19 @@ export const exportDocumentsToExcel = async (
     throw new Error('Failed to fetch documents for Excel export');
   }
 };
+
+export const getDeadlineStatusCounts = async (userId) => {
+  try {
+    const response = await axiosInstance.get(
+      `/documents/deadline-notifications`,
+      {
+        params: { userId }
+      }
+    );
+
+    return response.data; // { soonCount, dueTodayCount, overdueCount }
+  } catch (error) {
+    console.error("Failed to fetch deadline counts:", error);
+    throw error;
+  }
+};
