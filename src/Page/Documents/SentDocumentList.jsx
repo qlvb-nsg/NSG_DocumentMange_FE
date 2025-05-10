@@ -414,24 +414,24 @@ const SentDocumentList = () => {
     },
     ...(userRole !== "staff"
       ? [
-          {
-            title: "Kiểu văn bản",
-            dataIndex: "docType",
-            key: "docType",
-            render: (docType) => (
-              <Tag color={docType === "sent" ? "green" : "purple"}>
-                {docType === "sent" ? "Văn bản đi" : "Văn bản đến"}
-              </Tag>
-            ),
-            filters: [
-              { text: "Văn bản đi", value: "sent" },
-              { text: "Văn bản đến", value: "received" },
-            ],
-            filteredValue: filterType !== "all" ? [filterType] : null,
-            filterMultiple: false, // Chỉ chọn một giá trị
-            width: 120,
-          },
-        ]
+        {
+          title: "Kiểu văn bản",
+          dataIndex: "docType",
+          key: "docType",
+          render: (docType) => (
+            <Tag color={docType === "sent" ? "green" : "purple"}>
+              {docType === "sent" ? "Văn bản đi" : "Văn bản đến"}
+            </Tag>
+          ),
+          filters: [
+            { text: "Văn bản đi", value: "sent" },
+            { text: "Văn bản đến", value: "received" },
+          ],
+          filteredValue: filterType !== "all" ? [filterType] : null,
+          filterMultiple: false, // Chỉ chọn một giá trị
+          width: 120,
+        },
+      ]
       : []),
     {
       title: "Cơ quan ban hành",
@@ -509,8 +509,8 @@ const SentDocumentList = () => {
               <span className="font-semibold">
                 {filteredAssignedToUsers.length > 0
                   ? filteredAssignedToUsers
-                      .map((assign) => findExecutorName(assign.userId?._id || assign.userId))
-                      .join(", ") || "N/A"
+                    .map((assign) => findExecutorName(assign.userId?._id || assign.userId))
+                    .join(", ") || "N/A"
                   : "N/A"}
               </span>
             </p>
@@ -519,8 +519,8 @@ const SentDocumentList = () => {
               <span className="font-semibold">
                 {filteredExecutors.length > 0
                   ? filteredExecutors
-                      .map((exec) => findExecutorName(exec.executorId))
-                      .join(", ") || "N/A"
+                    .map((exec) => findExecutorName(exec.executorId))
+                    .join(", ") || "N/A"
                   : "N/A"}
               </span>
             </p>
@@ -549,6 +549,35 @@ const SentDocumentList = () => {
       dataIndex: ["docVariant", "docVariantName"],
       key: "docVariant",
       render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
+      width: 150,
+    },
+    {
+      title: "Ngày hạn xử lý",
+      dataIndex: "deadline",
+      key: "deadline",
+      render: (_, record) => {
+        const { deadlineDay } = record;
+
+        let color = "default";
+        if (deadlineDay) {
+          const today = dayjs().startOf("day");
+          const deadline = dayjs(deadlineDay).startOf("day");
+
+          if (deadline.isBefore(today)) {
+            color = "red";
+          } else if (deadline.isSame(today)) {
+            color = "purple";
+          } else {
+            color = "green";
+          }
+        }
+
+        return (
+          <Tag color={color} className="text-center">
+            {deadlineDay ? dayjs(deadlineDay).format("DD/MM/YYYY") : "Không có"}
+          </Tag>
+        );
+      },
       width: 150,
     },
     {
@@ -733,7 +762,7 @@ const SentDocumentList = () => {
             disabledDate={disabledDate}
           />
           <RangePicker
-            placeholder={["Hạn xử lý từ", "đến"]}
+            placeholder={["Ngày hạn xử lý từ", "đến"]}
             value={
               filters.deadlineRange[0] && filters.deadlineRange[1]
                 ? [dayjs(filters.deadlineRange[0]), dayjs(filters.deadlineRange[1])]
@@ -823,7 +852,7 @@ const SentDocumentList = () => {
             <Card size="small" className="border-gray-200 rounded-lg">
               <div className="flex justify-between items-center">
                 <p className="text-gray-700 mb-0">
-                Loại văn bản: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
+                  Loại văn bản: <Tag color="cyan">{selectedDocument.docVariant?.docVariantName || "N/A"}</Tag>
                 </p>
                 <p className="text-gray-700 mb-0">
                   Độ khẩn:
@@ -832,19 +861,19 @@ const SentDocumentList = () => {
                       selectedDocument.urgency === "high"
                         ? "orange"
                         : selectedDocument.urgency === "immediately"
-                        ? "red"
-                        : selectedDocument.urgency === "normal"
-                        ? "blue"
-                        : "default"
+                          ? "red"
+                          : selectedDocument.urgency === "normal"
+                            ? "blue"
+                            : "default"
                     }
                   >
                     {selectedDocument.urgency === "high"
                       ? "Khẩn"
                       : selectedDocument.urgency === "immediately"
-                      ? "Hỏa tốc"
-                      : selectedDocument.urgency === "normal"
-                      ? "Bình thường"
-                      : "Không"}
+                        ? "Hỏa tốc"
+                        : selectedDocument.urgency === "normal"
+                          ? "Bình thường"
+                          : "Không"}
                   </Tag>
                 </p>
               </div>
@@ -856,46 +885,46 @@ const SentDocumentList = () => {
                   <strong>Người gửi:</strong> {selectedDocument.sentBy?.name || "N/A"}
                 </p>
                 {selectedDocument.docType !== "received" && (
-  <>
-    <p>
-      <strong>Người ký:</strong>{" "}
-      {selectedDocument.signer?.name ||
-        (typeof selectedDocument.signer === "string"
-          ? findExecutorName(selectedDocument.signer)
-          : "N/A")}
-    </p>
-    <p>
-      <strong>Chức vụ:</strong>{" "}
-      {selectedDocument.position?.positionName ||
-        selectedDocument.signer?.position?.positionName ||
-        "N/A"}
-    </p>
-    <p>
-      <strong>Đơn vị:</strong>{" "}
-      {selectedDocument.departments?.length > 0
-        ? selectedDocument.departments
-            .map((dept) => dept.departmentName || "N/A")
-            .join(", ")
-        : "N/A"}
-    </p>
-  </>
-)}
+                  <>
+                    <p>
+                      <strong>Người ký:</strong>{" "}
+                      {selectedDocument.signer?.name ||
+                        (typeof selectedDocument.signer === "string"
+                          ? findExecutorName(selectedDocument.signer)
+                          : "N/A")}
+                    </p>
+                    <p>
+                      <strong>Chức vụ:</strong>{" "}
+                      {selectedDocument.position?.positionName ||
+                        selectedDocument.signer?.position?.positionName ||
+                        "N/A"}
+                    </p>
+                    <p>
+                      <strong>Đơn vị:</strong>{" "}
+                      {selectedDocument.departments?.length > 0
+                        ? selectedDocument.departments
+                          .map((dept) => dept.departmentName || "N/A")
+                          .join(", ")
+                        : "N/A"}
+                    </p>
+                  </>
+                )}
                 <p>
                   <strong>Người chủ trì:</strong>{" "}
                   {selectedDocument.assignedToUsers?.length > 0
                     ? selectedDocument.assignedToUsers
-                        .filter((assign) => assign.onTime !== null)
-                        .map((assign) => findExecutorName(assign.userId?._id || assign.userId))
-                        .join(", ") || "N/A"
+                      .filter((assign) => assign.onTime !== null)
+                      .map((assign) => findExecutorName(assign.userId?._id || assign.userId))
+                      .join(", ") || "N/A"
                     : "N/A"}
                 </p>
                 <p>
                   <strong>Người nhận:</strong>{" "}
                   {selectedDocument.executors?.length > 0
                     ? selectedDocument.executors
-                        .filter((exec) => exec.onTime !== null)
-                        .map((exec) => findExecutorName(exec.executorId))
-                        .join(", ") || "N/A"
+                      .filter((exec) => exec.onTime !== null)
+                      .map((exec) => findExecutorName(exec.executorId))
+                      .join(", ") || "N/A"
                     : "N/A"}
                 </p>
               </Card>
@@ -918,12 +947,24 @@ const SentDocumentList = () => {
                     {selectedDocument.receivedAt ? dayjs(selectedDocument.receivedAt).format("DD/MM/YYYY") : "N/A"}
                   </p>
                 )}
-                <p>
-                  <strong>Hạn xử lý:</strong>{" "}
-                  {selectedDocument.deadlineDay
-                    ? dayjs(selectedDocument.deadlineDay).format("DD/MM/YYYY")
-                    : "N/A"}
-                </p>
+                <div
+                  className={`${!selectedDocument.deadlineDay
+                      ? "bg-gray-300 border-gray-500"
+                      : dayjs(selectedDocument.deadlineDay).isBefore(dayjs(), 'day')
+                        ? "bg-red-300 border-red-500"
+                        : dayjs(selectedDocument.deadlineDay).isSame(dayjs(), 'day')
+                          ? "bg-purple-300 border-purple-500"
+                          : "bg-green-300 border-green-500"
+                    } border-2 rounded-md p-2`}
+                >
+                  <p>
+                    <strong>Hạn xử lý:</strong>{" "}
+                    {selectedDocument.deadlineDay
+                      ? dayjs(selectedDocument.deadlineDay).format("DD/MM/YYYY")
+                      : "Không có"}
+                  </p>
+                </div>
+
                 <p>
                   <strong>Số lượng phát hành:</strong> {selectedDocument.numOfPages || "N/A"}
                 </p>
