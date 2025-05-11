@@ -77,7 +77,6 @@ function App() {
       script.src = `https://embed.tawk.to/${TAWKTO_PROPERTY_ID}`;
       script.charset = 'UTF-8';
       script.setAttribute('crossorigin', '*');
-      console.log("Tawk ID:", import.meta.env.VITE_TAWK_ID);
       script.onload = () => {
      
         if (window.Tawk_API && window.Tawk_API.hideWidget) {
