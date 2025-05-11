@@ -27,7 +27,7 @@ const modes = [
 // Cập nhật statusNames để bao gồm tất cả trạng thái từ API
 const statusNames = {
   receivedOnTime: 'Đúng hạn',
-  receivedSoon: 'trước hạn ',
+  receivedSoon: 'Trước hạn',
   receivedLate: 'Trễ hạn',
   receivedPending: 'Đang xử lý',
   receivedUnhandled: 'Chưa xử lý',
@@ -305,7 +305,7 @@ const DocumentStatusChart = () => {
               <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(206, 219, 234, 0.4)' }}/>
               <Legend content={renderLegend} verticalAlign="bottom" wrapperStyle={{ paddingTop: '10px' }}/>
               <Bar dataKey="receivedOnTime" name={statusNames.receivedOnTime} fill="#2196f3" radius={[3, 3, 0, 0]}/>
-              <Bar dataKey="receivedSoon" name={statusNames.receivedSoon} fill="#9c27b0" radius={[3, 3, 0, 0]}/>
+              <Bar dataKey="receivedSoon" name={statusNames.receivedSoon} fill="#6ddb4e" radius={[3, 3, 0, 0]}/>
               <Bar dataKey="receivedLate" name={statusNames.receivedLate} fill="#ff4d4f" radius={[3, 3, 0, 0]}/>
               <Bar dataKey="receivedPending" name={statusNames.receivedPending} fill="#ffca28" radius={[3, 3, 0, 0]}/>
               <Bar dataKey="receivedUnhandled" name={statusNames.receivedUnhandled} fill="#757575" radius={[3, 3, 0, 0]}/>
