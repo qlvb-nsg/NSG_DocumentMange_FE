@@ -23,10 +23,14 @@ const modes = [
   { label: "Quý", value: "quarter" },
   { label: "Năm", value: "year" },
 ];
+
+// Cập nhật statusNames để bao gồm tất cả trạng thái từ API
 const statusNames = {
   receivedOnTime: 'Đúng hạn',
   receivedSoon: 'Đang thực hiện',
   receivedLate: 'Trễ hạn',
+  receivedPending: 'Đang xử lý',
+  receivedUnhandled: 'Chưa xử lý',
 };
 
 const currentYear = new Date().getFullYear();
@@ -111,6 +115,7 @@ const DocumentStatusChart = () => {
               year: currentFilters.year ? String(currentFilters.year) : undefined,
               userId: currentFilters.userId || undefined,
               docVariant: currentFilters.docVariant || undefined,
+              // Không gửi docType vì API chỉ xử lý received
           };
 
           const result = await fetchDocumentsStatusStats(apiFilters);
@@ -181,14 +186,13 @@ const DocumentStatusChart = () => {
   const xAxisDataKey = filters.mode === 'month' ? 'month' : filters.mode === 'quarter' ? 'quarter' : 'year';
   const xAxisLabel = filters.mode === 'month' ? 'Tháng' : filters.mode === 'quarter' ? 'Quý' : 'Năm';
 
-  // Custom tick formatter for XAxis
   const formatXAxisTick = (value) => {
     if (filters.mode === 'month') {
       return `Tháng ${value}`;
     } else if (filters.mode === 'quarter') {
       return `Quý ${value}`;
     }
-    return value; // For 'year' mode, return the value as is
+    return value;
   };
 
   return (
@@ -303,6 +307,8 @@ const DocumentStatusChart = () => {
               <Bar dataKey="receivedOnTime" name={statusNames.receivedOnTime} fill="#2196f3" radius={[3, 3, 0, 0]}/>
               <Bar dataKey="receivedSoon" name={statusNames.receivedSoon} fill="#9c27b0" radius={[3, 3, 0, 0]}/>
               <Bar dataKey="receivedLate" name={statusNames.receivedLate} fill="#ff4d4f" radius={[3, 3, 0, 0]}/>
+              <Bar dataKey="receivedPending" name={statusNames.receivedPending} fill="#ffca28" radius={[3, 3, 0, 0]}/>
+              <Bar dataKey="receivedUnhandled" name={statusNames.receivedUnhandled} fill="#757575" radius={[3, 3, 0, 0]}/>
             </BarChart>
           </ResponsiveContainer>
         )}

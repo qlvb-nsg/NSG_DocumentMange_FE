@@ -162,7 +162,7 @@ const Sidebar = () => {
   ];
 
   // Tính tổng số lượng cần báo
-  const totalNotifications = (deadlineCounts.soonCount || 0) + (deadlineCounts.dueTodayCount || 0) + (deadlineCounts.overdueCount || 0)+(unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0));
+  const totalNotifications =(unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0));
 
 
   return (
@@ -173,9 +173,9 @@ const Sidebar = () => {
           content={
             <div className="text-sm">
               {unreadDocCount > 0 && <p> Bạn có tổng <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
-               {deadlineCounts.soonCount > 0 && <p>Bạn có <b>{deadlineCounts.soonCount}</b> văn bản sắp đến hạn xử lý.</p>}
-              {deadlineCounts.dueTodayCount > 0 && <p>Bạn có <b>{deadlineCounts.dueTodayCount}</b> văn bản đến hạn xử lý.</p>}
-              {deadlineCounts.overdueCount > 0 && <p>Bạn có <b>{deadlineCounts.overdueCount}</b> văn bản quá hạn xử lý.</p>}
+               {deadlineCounts.soonCount > 0 && <p>Có <b>{deadlineCounts.soonCount}</b> văn bản sắp đến hạn xử lý.</p>}
+              {deadlineCounts.dueTodayCount > 0 && <p>Có <b>{deadlineCounts.dueTodayCount}</b> văn bản đến hạn xử lý.</p>}
+              {deadlineCounts.overdueCount > 0 && <p>Có <b>{deadlineCounts.overdueCount}</b> văn bản quá hạn xử lý.</p>}
               {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
                 <p>  Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
               )}

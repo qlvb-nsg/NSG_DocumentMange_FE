@@ -469,6 +469,19 @@ const SentDocumentList = () => {
               </span>
             </p>
             <p className="text-gray-700">
+              Ngày hạn xử lý:{" "}
+              <span className={`${!record.deadlineDay
+                      ? " text-gray-500 font-bold"
+                      : dayjs(record.deadlineDay).isBefore(dayjs(), 'day')
+                        ? " text-red-500 font-bold"
+                        : dayjs(record.deadlineDay).isSame(dayjs(), 'day')
+                          ?  "text-blue-500 font-bold "
+                          : "text-green-500 font-bold"
+                    } `}>
+                {record.deadlineDay ? dayjs(record.deadlineDay).format("DD/MM/YYYY") : "Không có"}
+              </span>
+            </p>
+            <p className="text-gray-700">
               Trích yếu:
               <span
                 className="text-blue-500 hover:underline cursor-pointer font-semibold ml-1"
@@ -551,35 +564,7 @@ const SentDocumentList = () => {
       render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
       width: 150,
     },
-    {
-      title: "Ngày hạn xử lý",
-      dataIndex: "deadline",
-      key: "deadline",
-      render: (_, record) => {
-        const { deadlineDay } = record;
-
-        let color = "default";
-        if (deadlineDay) {
-          const today = dayjs().startOf("day");
-          const deadline = dayjs(deadlineDay).startOf("day");
-
-          if (deadline.isBefore(today)) {
-            color = "red";
-          } else if (deadline.isSame(today)) {
-            color = "purple";
-          } else {
-            color = "green";
-          }
-        }
-
-        return (
-          <Tag color={color} className="text-center">
-            {deadlineDay ? dayjs(deadlineDay).format("DD/MM/YYYY") : "Không có"}
-          </Tag>
-        );
-      },
-      width: 150,
-    },
+  
     {
       title: "Độ khẩn",
       dataIndex: "urgency",
@@ -947,23 +932,19 @@ const SentDocumentList = () => {
                     {selectedDocument.receivedAt ? dayjs(selectedDocument.receivedAt).format("DD/MM/YYYY") : "N/A"}
                   </p>
                 )}
-                <div
-                  className={`${!selectedDocument.deadlineDay
-                      ? "bg-gray-300 border-gray-500"
+                <p className={`${!selectedDocument.deadlineDay
+                      ? " text-gray-500 font-bold"
                       : dayjs(selectedDocument.deadlineDay).isBefore(dayjs(), 'day')
-                        ? "bg-red-300 border-red-500"
+                        ? " text-red-500 font-bold"
                         : dayjs(selectedDocument.deadlineDay).isSame(dayjs(), 'day')
-                          ? "bg-purple-300 border-purple-500"
-                          : "bg-green-300 border-green-500"
-                    } border-2 rounded-md p-2`}
-                >
-                  <p>
-                    <strong>Hạn xử lý:</strong>{" "}
-                    {selectedDocument.deadlineDay
+                          ?  "text-blue-500 font-bold "
+                          : "text-green-500 font-bold"
+                    } `}>
+                    <strong className="text-gray-700">Hạn xử lý:</strong>{" "}
+                   {selectedDocument.deadlineDay
                       ? dayjs(selectedDocument.deadlineDay).format("DD/MM/YYYY")
                       : "Không có"}
                   </p>
-                </div>
 
                 <p>
                   <strong>Số lượng phát hành:</strong> {selectedDocument.numOfPages || "N/A"}
