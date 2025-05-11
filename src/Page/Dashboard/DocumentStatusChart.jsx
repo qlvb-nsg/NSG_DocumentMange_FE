@@ -27,7 +27,7 @@ const modes = [
 // Cập nhật statusNames để bao gồm tất cả trạng thái từ API
 const statusNames = {
   receivedOnTime: 'Đúng hạn',
-  receivedSoon: 'Đang thực hiện',
+  receivedSoon: 'trước hạn ',
   receivedLate: 'Trễ hạn',
   receivedPending: 'Đang xử lý',
   receivedUnhandled: 'Chưa xử lý',
