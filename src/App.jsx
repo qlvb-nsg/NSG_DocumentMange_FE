@@ -61,9 +61,7 @@ function App() {
         });
         if (window.Zalo && window.Zalo.ChatWidget) {
           window.Zalo.ChatWidget.hide();
-          console.log('Zalo widget hidden on load');
         }
-        console.log('Zalo SDK initialized');
       };
       script.onerror = () => console.error('Failed to load Zalo SDK');
       document.body.appendChild(script);
@@ -80,10 +78,10 @@ function App() {
       script.charset = 'UTF-8';
       script.setAttribute('crossorigin', '*');
       script.onload = () => {
-        console.log('Tawk.to script loaded');
+     
         if (window.Tawk_API && window.Tawk_API.hideWidget) {
           window.Tawk_API.hideWidget();
-          console.log('Tawk.to widget hidden on load');
+       
         }
         const hideTawkWidget = (attempts = 10, delay = 500) => {
           if (attempts <= 0) {
@@ -92,9 +90,9 @@ function App() {
           }
           if (window.Tawk_API && window.Tawk_API.hideWidget) {
             window.Tawk_API.hideWidget();
-            console.log('Tawk.to widget hidden after retry');
+            
           } else {
-            console.log('Tawk_API not ready, retrying...');
+          
             setTimeout(() => hideTawkWidget(attempts - 1, delay), delay);
           }
         };
@@ -106,7 +104,7 @@ function App() {
     return () => {
       if (window.Tawk_API && window.Tawk_API.hideWidget) {
         window.Tawk_API.hideWidget();
-        console.log('Tawk.to widget hidden on cleanup');
+     
       }
     };
   }, []);
@@ -115,14 +113,14 @@ function App() {
     if (!isZaloOpen) {
       if (window.Tawk_API && window.Tawk_API.hideWidget) {
         window.Tawk_API.hideWidget();
-        console.log('Tawk.to widget hidden when opening Zalo');
+       
       }
       setIsTawkOpen(false);
       setIsZaloOpen(true);
       if (window.Zalo && zaloWidgetRef.current) {
         try {
           window.Zalo.ChatWidget?.show();
-          console.log('Zalo widget shown');
+          
         } catch (error) {
           console.error('Failed to show Zalo widget:', error);
         }
@@ -132,7 +130,7 @@ function App() {
       if (window.Zalo) {
         try {
           window.Zalo.ChatWidget?.hide();
-          console.log('Zalo widget hidden');
+         
         } catch (error) {
           console.error('Failed to hide Zalo widget:', error);
         }
@@ -148,20 +146,18 @@ function App() {
     if (!isTawkOpen) {
       if (window.Zalo && window.Zalo.ChatWidget) {
         window.Zalo.ChatWidget.hide();
-        console.log('Zalo widget hidden when opening Tawk.to');
+     
       }
       setIsZaloOpen(false);
       setIsTawkOpen(true);
       try {
         window.Tawk_API.showWidget();
-        console.log('Tawk.to widget shown');
       } catch (error) {
         console.error('Failed to show Tawk.to widget:', error);
       }
     } else {
       try {
         window.Tawk_API.hideWidget();
-        console.log('Tawk.to widget hidden');
       } catch (error) {
         console.error('Failed to hide Tawk.to widget:', error);
       }
@@ -176,14 +172,12 @@ function App() {
         setIsZaloOpen(false);
         if (window.Zalo && window.Zalo.ChatWidget) {
           window.Zalo.ChatWidget.hide();
-          console.log('Zalo widget hidden on button group close');
         }
       }
       if (isTawkOpen) {
         setIsTawkOpen(false);
         if (window.Tawk_API && window.Tawk_API.hideWidget) {
           window.Tawk_API.hideWidget();
-          console.log('Tawk.to widget hidden on button group close');
         }
       }
     }
