@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom
 import Draggable from 'react-draggable';
 import { FloatButton } from 'antd';
 import { MessageOutlined, CustomerServiceOutlined } from '@ant-design/icons';
+import './App.css';
 
 import PrivateRoute from './Page/Authentication/PrivateRoute';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -58,7 +59,6 @@ function App() {
           welcomeMessage: 'Rất vui khi được hỗ trợ bạn!',
           autopopup: 0,
         });
-        // Hide Zalo widget on load
         if (window.Zalo && window.Zalo.ChatWidget) {
           window.Zalo.ChatWidget.hide();
           console.log('Zalo widget hidden on load');
@@ -81,12 +81,10 @@ function App() {
       script.setAttribute('crossorigin', '*');
       script.onload = () => {
         console.log('Tawk.to script loaded');
-        // Try to hide widget immediately
         if (window.Tawk_API && window.Tawk_API.hideWidget) {
           window.Tawk_API.hideWidget();
           console.log('Tawk.to widget hidden on load');
         }
-        // Retry hiding widget until Tawk_API is ready
         const hideTawkWidget = (attempts = 10, delay = 500) => {
           if (attempts <= 0) {
             console.warn('Failed to hide Tawk.to widget after retries');
@@ -115,7 +113,6 @@ function App() {
 
   const toggleZaloWidget = () => {
     if (!isZaloOpen) {
-      // Hide Tawk.to
       if (window.Tawk_API && window.Tawk_API.hideWidget) {
         window.Tawk_API.hideWidget();
         console.log('Tawk.to widget hidden when opening Zalo');
@@ -149,7 +146,6 @@ function App() {
       return;
     }
     if (!isTawkOpen) {
-      // Hide Zalo
       if (window.Zalo && window.Zalo.ChatWidget) {
         window.Zalo.ChatWidget.hide();
         console.log('Zalo widget hidden when opening Tawk.to');
@@ -176,7 +172,6 @@ function App() {
   const toggleButtonGroup = (open) => {
     setIsButtonGroupOpen(open);
     if (!open) {
-      // Hide both widgets when button group closes
       if (isZaloOpen) {
         setIsZaloOpen(false);
         if (window.Zalo && window.Zalo.ChatWidget) {
@@ -196,32 +191,32 @@ function App() {
 
   const renderFloatingButtonGroup = () => {
     return (
-      <Draggable defaultPosition={{ x: 80, y: 20 }} bounds="body" handle=".draggable-handle">
-        <div className="fixed z-[2500] bottom-5 left-5">
-          <FloatButton.Group
-            open={isButtonGroupOpen}
-            trigger="click"
-            icon={<MessageOutlined />}
-            onOpenChange={toggleButtonGroup}
-            className="draggable-handle bg-blue-500 text-white w-16 h-16 text-2xl flex items-center justify-center rounded-full shadow-lg"
-          >
-            <FloatButton
-              icon={<CustomerServiceOutlined />}
-              description="Tawk.to"
-              className="bg-blue-500 text-white w-12 h-12 text-base"
-              onClick={toggleTawkWidget}
-            />
-            <FloatButton
-              icon={<MessageOutlined />}
-              description="Zalo"
-              className="bg-blue-500 mb-5 text-white w-12 h-12 text-base"
-              onClick={toggleZaloWidget}
-            />
-          </FloatButton.Group>
-        </div>
-      </Draggable>
+        <Draggable defaultPosition={{ x: 80, y: 20 }} bounds="body" handle=".draggable-handle">
+            <div className="fixed z-[2500] bottom-5 left-5">
+                <FloatButton.Group
+                    open={isButtonGroupOpen}
+                    trigger="click"
+                    icon={<MessageOutlined />}
+                    onOpenChange={toggleButtonGroup}
+                    className="draggable-handle bg-blue-500 text-white w-16 h-16 text-2xl flex items-center justify-center rounded-full shadow-lg"
+                >
+                    <FloatButton
+                        icon={<CustomerServiceOutlined />}
+                        description="Tawk.to"
+                        className={`tawk-button w-12 h-12 text-base ${isTawkOpen ? 'tawk-button-open' : ''}`}
+                        onClick={toggleTawkWidget}
+                    />
+                    <FloatButton
+                        icon={<MessageOutlined />}
+                        description="Zalo"
+                        className={`mb-5 zalo-button w-12 h-12 text-base ${isZaloOpen ? 'zalo-button-open' : ''}`}
+                        onClick={toggleZaloWidget}
+                    />
+                </FloatButton.Group>
+            </div>
+        </Draggable>
     );
-  };
+};
 
   const renderChatWidgets = () => {
     return (
