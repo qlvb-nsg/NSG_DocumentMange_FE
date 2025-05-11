@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Table, Spin, message, InputNumber, Row, Col, DatePicker, Button, Select } from 'antd';
 import axiosInstance from '../../api/axiosInstance';
 import { getAllDocVariants } from "../../api/docVariantApi";
-import { getAllUsers } from "../../api/auth"; // Import API to fetch users
+import { getAllUsers } from "../../api/auth";
 import dayjs from 'dayjs';
 
 const { RangePicker } = DatePicker;
@@ -12,7 +12,7 @@ const UserStatisticsTable = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [docVariants, setDocVariants] = useState([]);
-  const [users, setUsers] = useState([]); // State for users
+  const [users, setUsers] = useState([]);
   const [filters, setFilters] = useState({
     year: dayjs().year(),
     fromDate: null,
@@ -105,8 +105,8 @@ const UserStatisticsTable = () => {
   };
 
   useEffect(() => {
-    fetchDocVariants(); // Fetch document variants on mount
-    fetchUsers(); // Fetch users on mount
+    fetchDocVariants();
+    fetchUsers();
     fetchData(pagination.current, pagination.pageSize);
   }, [filters, pagination.current, pagination.pageSize]);
 
@@ -140,61 +140,75 @@ const UserStatisticsTable = () => {
 
   const columns = [
     { title: 'STT', dataIndex: 'stt', key: 'stt', width: 60 },
-    { 
-      title: 'Tên đơn vị / Người nhận', 
-      dataIndex: 'userName', 
-      key: 'userName', 
+    {
+      title: 'Tên đơn vị / Người nhận',
+      dataIndex: 'userName',
+      key: 'userName',
       width: 200,
       sorter: (a, b) => a.userName.localeCompare(b.userName),
     },
-    { 
-      title: 'Văn bản đến', 
-      dataIndex: 'totalReceived', 
-      key: 'totalReceived', 
+    {
+      title: 'Văn bản đến',
+      dataIndex: 'totalReceived',
+      key: 'totalReceived',
       width: 120,
       sorter: (a, b) => a.totalReceived - b.totalReceived,
     },
-    { 
-      title: 'Văn bản đi', 
-      dataIndex: 'totalSent', 
-      key: 'totalSent', 
+    {
+      title: 'Văn bản đi',
+      dataIndex: 'totalSent',
+      key: 'totalSent',
       width: 120,
       sorter: (a, b) => a.totalSent - b.totalSent,
     },
-    { 
-      title: ' văn bản trình ký', 
-      dataIndex: 'totalReplied', 
-      key: 'totalReplied', 
+    {
+      title: 'Văn bản trình ký',
+      dataIndex: 'totalReplied',
+      key: 'totalReplied',
       width: 120,
       sorter: (a, b) => a.totalReplied - b.totalReplied,
     },
-    { 
-      title: 'Tổng số văn bản chưa xem', 
-      dataIndex: 'totalUnread', 
-      key: 'totalUnread', 
+    {
+      title: 'Số lượng văn bản chưa xem',
+      dataIndex: 'totalUnread',
+      key: 'totalUnread',
       width: 120,
       sorter: (a, b) => a.totalUnread - b.totalUnread,
     },
-    { 
-      title: 'Số lượng văn bản đúng hạn', 
-      dataIndex: 'onTimeCount', 
-      key: 'onTimeCount', 
+    {
+      title: 'Số lượng văn bản đúng hạn',
+      dataIndex: 'onTimeCount',
+      key: 'onTimeCount',
       width: 120,
       sorter: (a, b) => a.onTimeCount - b.onTimeCount,
     },
-    { 
-      title: 'Số lượng văn bản trước hạn', 
-      dataIndex: 'soonCount', 
-      key: 'soonCount', 
+    {
+      title: 'Số lượng văn bản trước hạn',
+      dataIndex: 'soonCount',
+      key: 'soonCount',
       width: 120,
       sorter: (a, b) => a.soonCount - b.soonCount,
     },
-    { 
-      title: 'Số lượng văn bản trễ hạn', 
-      dataIndex: 'lateCount', 
-      key: 'lateCount', 
+    {
+      title: 'Số lượng văn bản trễ hạn',
+      dataIndex: 'lateCount',
+      key: 'lateCount',
       width: 120,
       sorter: (a, b) => a.lateCount - b.lateCount,
+    },
+    {
+      title: 'Số lượng văn bản đang xử lý',
+      dataIndex: 'pendingCount',
+      key: 'pendingCount',
+      width: 120,
+      sorter: (a, b) => a.pendingCount - b.pendingCount,
+    },
+    {
+      title: 'Số lượng văn bản chưa xử lý (quá hạn)',
+      dataIndex: 'unhandledCount',
+      key: 'unhandledCount',
+      width: 120,
+      sorter: (a, b) => a.unhandledCount - b.unhandledCount,
     },
   ];
 
