@@ -7,7 +7,7 @@ const { Header } = Layout;
 
 const AppHeader = () => {
   return (
-    <Header className="flex items-center bg-white shadow-md px-6">
+    <Header className=" fixed w-full top-0 p-2 z-50 left-0 items-center bg-white shadow-md px-6">
       <div className="flex items-center">
         <img
           src={Logo}

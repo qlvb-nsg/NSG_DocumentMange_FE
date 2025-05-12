@@ -42,9 +42,21 @@ function App() {
   const ZaloOAID = import.meta.env.VITE_ZALO_OAID;
   const TAWKTO_PROPERTY_ID = import.meta.env.VITE_TAWK_ID;
   const zaloWidgetRef = useRef(null);
+const [isMobile, setIsMobile] = useState(false);
   const [isZaloOpen, setIsZaloOpen] = useState(false);
   const [isTawkOpen, setIsTawkOpen] = useState(false);
   const [isButtonGroupOpen, setIsButtonGroupOpen] = useState(false);
+
+
+  useEffect(() => {
+    const checkMobile = () => {
+      const isTouchDevice =
+        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      setIsMobile(isTouchDevice);
+    };
+  
+    checkMobile();
+  }, []);
 
   // Load Zalo SDK
   useEffect(() => {
@@ -183,40 +195,52 @@ function App() {
       }
     }
   };
-
   const renderFloatingButtonGroup = () => {
-    return (
-        <Draggable defaultPosition={{ x: 80, y: 20 }} bounds="body" handle=".draggable-handle">
-            <div className="fixed z-[2500] bottom-5 left-5">
-                <FloatButton.Group
-                    open={isButtonGroupOpen}
-                    trigger="click"
-                    icon={<MessageOutlined />}
-                    onOpenChange={toggleButtonGroup}
-                    className="draggable-handle bg-blue-500 text-white w-16 h-16 text-2xl flex items-center justify-center rounded-full shadow-lg"
-                >
-                    <FloatButton
-                        icon={<CustomerServiceOutlined />}
-                        description="Tawk.to"
-                        className={`tawk-button w-12 h-12 text-base ${isTawkOpen ? 'tawk-button-open' : ''}`}
-                        onClick={toggleTawkWidget}
-                    />
-                    <FloatButton
-                        icon={<MessageOutlined />}
-                        description="Zalo"
-                        className={`mb-5 zalo-button w-12 h-12 text-base ${isZaloOpen ? 'zalo-button-open' : ''}`}
-                        onClick={toggleZaloWidget}
-                    />
-                </FloatButton.Group>
-            </div>
-        </Draggable>
+    const buttonGroup = (
+      <div className="fixed z-[2500] bottom-5 left-5 draggable-handle">
+        <FloatButton.Group
+          open={isButtonGroupOpen}
+          trigger="click"
+          icon={<MessageOutlined />}
+          onOpenChange={toggleButtonGroup}
+          className="bg-blue-500 text-white w-16 h-16 text-2xl flex items-center justify-center rounded-full shadow-lg"
+        >
+          <FloatButton
+            icon={<CustomerServiceOutlined />}
+            description="Tawk.to"
+            className={`tawk-button w-12 h-12 text-base ${isTawkOpen ? 'tawk-button-open' : ''}`}
+            onClick={toggleTawkWidget}
+          />
+          <FloatButton
+            icon={<MessageOutlined />}
+            description="Zalo"
+            className={`mb-5 zalo-button w-12 h-12 text-base ${isZaloOpen ? 'zalo-button-open' : ''}`}
+            onClick={toggleZaloWidget}
+          />
+        </FloatButton.Group>
+      </div>
     );
-};
+  
+    // 🟢 Trên mobile: cố định bên trái
+    if (isMobile) return (
+      <div className="fixed z-[2500] bottom-4 left-36 transform -translate-x-1/2">
+        {buttonGroup}
+      </div>
+    );
+    
+    // 🟡 Trên desktop: có thể kéo (draggable)
+    return (
+      <Draggable defaultPosition={{ x: 80, y: 20 }} bounds="body" handle=".draggable-handle">
+        {buttonGroup}
+      </Draggable>
+    );
+  };
+  
 
   const renderChatWidgets = () => {
     return (
       <div
-        className={`fixed z-[1999] bottom-24 right-50 ${isZaloOpen ? 'block' : 'hidden'}`}
+        className={`fixed z-[1999] bottom-24 left-50 ${isZaloOpen ? 'block' : 'hidden'}`}
       >
         <div
           className="zalo-chat-widget-container"
