@@ -223,11 +223,10 @@ const [isMobile, setIsMobile] = useState(false);
   
     // 🟢 Trên mobile: cố định bên trái
     if (isMobile) return (
-      <div className="fixed z-[2500] bottom-4 left-36 transform -translate-x-1/2">
+      <div className="fixed z-[2500] bottom-2 left-24 transform -translate-x-1/2">
         {buttonGroup}
       </div>
     );
-    
     // 🟡 Trên desktop: có thể kéo (draggable)
     return (
       <Draggable defaultPosition={{ x: 80, y: 20 }} bounds="body" handle=".draggable-handle">
