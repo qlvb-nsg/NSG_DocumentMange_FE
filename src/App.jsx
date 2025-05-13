@@ -223,7 +223,7 @@ const [isMobile, setIsMobile] = useState(false);
   
     // 🟢 Trên mobile: cố định bên trái
     if (isMobile) return (
-      <div className="fixed z-[2500] bottom-2 left-24 transform -translate-x-1/2">
+      <div className="fixed z-[2500] bottom-[-20px]  left-24 transform -translate-x-1/2">
         {buttonGroup}
       </div>
     );
