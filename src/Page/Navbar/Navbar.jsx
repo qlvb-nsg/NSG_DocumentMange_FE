@@ -74,7 +74,7 @@ const Sidebar = () => {
   useEffect(() => {
     if ((deadlineCounts.soonCount > 0 || deadlineCounts.dueTodayCount > 0 || deadlineCounts.overdueCount > 0 || myPendingReplyCount > 0 || totalPendingReplies > 0) && userId) {
       setShowPopover(true);
-      const timer = setTimeout(() => setShowPopover(false), 5000);
+      const timer = setTimeout(() => setShowPopover(false), 600000 );
       return () => clearTimeout(timer);
     }
   }, [deadlineCounts, myPendingReplyCount, totalPendingReplies, userId]);
