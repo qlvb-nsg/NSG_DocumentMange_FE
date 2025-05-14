@@ -20,6 +20,7 @@ import {
   fetchRepliedDocsByUserId,
   processRepliedDoc,
   getPendingRepliesListForRecipient,
+  deleteRepliedDoc
 } from "../../api/repliedDocApi";
 import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
@@ -50,6 +51,8 @@ const RepliedDocList = () => {
   const [documents, setDocuments] = useState([]);
   const [rejectionReason, setRejectionReason] = useState("");
   const [isRejectModalVisible, setIsRejectModalVisible] = useState(false);
+  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+  const [docToDelete, setDocToDelete] = useState(null);
   const [filters, setFilters] = useState({
     searchKeyword: "",
     originalDocIdentifier: "",
@@ -368,6 +371,23 @@ const RepliedDocList = () => {
     setIsRejectModalVisible(true);
   };
 
+  const handleOpenDeleteModal = (e, repliedDocId) => {
+    e.stopPropagation(); // Ngăn sự kiện lan tỏa lên phần tử cha (không mở chi tiết)
+    setDocToDelete(repliedDocId);
+    setIsDeleteModalVisible(true);
+  };
+
+  const handleDelete = async () => {
+    try {
+      await deleteRepliedDoc(docToDelete, userId);
+      message.success("Đã xóa văn bản thành công!");
+      setIsDeleteModalVisible(false);
+      fetchRepliedDocs();
+    } catch (error) {
+      message.error(error.message || "Lỗi khi xóa văn bản!");
+    }
+  };
+
   const handleReject = async () => {
     if (!rejectionReason) {
       message.error("Vui lòng nhập lý do từ chối!");
@@ -505,6 +525,10 @@ const RepliedDocList = () => {
         key: "shortDescription",
         ellipsis: true,
         width: 200,
+        render: (text) => {
+          if (!text) return "Không có";
+          return text.length > 50 ? `${text.substring(0, 50)}...` : text;
+        },
       },
       {
         title: "Ngày trình ký",
@@ -593,14 +617,28 @@ const RepliedDocList = () => {
               Xem chi tiết
             </Button>
             {userRole === "staff" && record.replyBy === userId && record.status !== "approved" && (
-              <Button
-                size="small"
-                block
-                className="bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-500 rounded-md"
-                onClick={() => navigate(`/repliedDocs/edit/${record._id}`)}
-              >
-                Cập nhật lại
-              </Button>
+              <>
+                <Button
+                  size="small"
+                  block
+                  className="bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-500 rounded-md"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/repliedDocs/edit/${record._id}`);
+                  }}
+                >
+                  Cập nhật lại
+                </Button>
+                <Button
+                  size="small"
+                  block
+                  danger
+                  className="rounded-md"
+                  onClick={(e) => handleOpenDeleteModal(e, record._id)}
+                >
+                  Xóa
+                </Button>
+              </>
             )}
             {(userRole === "manager" || userRole === "admin") && record.status === "pending" && (
               <>
@@ -608,7 +646,10 @@ const RepliedDocList = () => {
                   size="small"
                   block
                   className="bg-green-500 hover:bg-green-600 text-white border-green-500 rounded-md"
-                  onClick={() => handleApprove(record._id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleApprove(record._id);
+                  }}
                   loading={loading && selectedDoc?._id === record._id}
                 >
                   Chấp nhận
@@ -618,7 +659,10 @@ const RepliedDocList = () => {
                   danger
                   block
                   className="rounded-md"
-                  onClick={() => handleOpenRejectModal(record._id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleOpenRejectModal(record._id);
+                  }}
                 >
                   Từ chối
                 </Button>
@@ -648,6 +692,8 @@ const RepliedDocList = () => {
       getOriginalDocDetails,
       getDocVariantName,
       additionalDataLoading,
+      handleDelete,
+      handleOpenDeleteModal,
     ]
   );
 
@@ -751,7 +797,14 @@ const RepliedDocList = () => {
           className="shadow-md rounded-lg overflow-hidden border border-gray-200"
           rowClassName="cursor-pointer hover:bg-gray-50 transition-colors duration-150"
           onRow={(record) => ({
-            onClick: () => handleViewDetail(record),
+            onClick: (e) => {
+              if (e.target.tagName !== 'BUTTON' && 
+                  !e.target.closest('button') && 
+                  e.target.tagName !== 'A' && 
+                  !e.target.closest('a')) {
+                handleViewDetail(record);
+              }
+            },
           })}
         />
       </Spin>
@@ -919,6 +972,21 @@ const RepliedDocList = () => {
           rows={4}
           required
         />
+      </Modal>
+
+      <Modal
+        title={<span className="text-lg font-bold text-gray-800">Xác nhận xóa văn bản</span>}
+        open={isDeleteModalVisible}
+        onOk={handleDelete}
+        onCancel={() => setIsDeleteModalVisible(false)}
+        okText="Xác nhận xóa"
+        cancelText="Hủy bỏ"
+        okButtonProps={{ danger: true }}
+        className="rounded-lg"
+        destroyOnClose
+      >
+        <p>Bạn có chắc chắn muốn xóa văn bản này không?</p>
+        <p>Thao tác này không thể hoàn tác.</p>
       </Modal>
     </div>
   );
