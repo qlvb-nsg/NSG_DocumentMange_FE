@@ -6,7 +6,7 @@ axios.defaults.withCredentials = true; // Cho phép gửi cookie với request
 
 const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:8081",
-  timeout: 30000,
+  timeout: 600000,
 });
 
 // Interceptor để thêm token từ cookie vào header
