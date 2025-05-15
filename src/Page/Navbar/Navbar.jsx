@@ -65,7 +65,7 @@ const Sidebar = () => {
     };
 
     fetchDeadlineCounts();
-    interval = setInterval(fetchDeadlineCounts, 30000);
+    interval = setInterval(fetchDeadlineCounts, 600000);
 
     return () => clearInterval(interval);
   }, [userId]);
