@@ -633,7 +633,8 @@ const ReceivedDocumentList = () => {
           (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === currentUserId
         );
         const isRead = userAssignment?.isRead;
-        const canReply = userAssignment?.onTime !== null;
+        const canReply = userAssignment?.onTime == "pending" && userAssignment?.onTime !== null ;
+        // const isRepliedAndAccepted = record.userAssignment?.status === "received";
 
         return (
           <div className="flex flex-col gap-2">
@@ -661,7 +662,7 @@ const ReceivedDocumentList = () => {
                 Đã xem
               </Button>
             )}
-            {canReply && (
+            {canReply  && (
               <Button
                 type="default"
                 size="small"
