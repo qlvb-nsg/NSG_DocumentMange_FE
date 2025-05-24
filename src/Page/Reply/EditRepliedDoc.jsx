@@ -296,6 +296,7 @@ const EditRepliedDoc = () => {
                       onChange={handleFileChange}
                       beforeUpload={() => false}
                       className="upload-custom"
+                      listType="picture"
                       
                     >
                       <Button
