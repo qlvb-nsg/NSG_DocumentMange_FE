@@ -310,7 +310,7 @@ const ReplyDocForm = () => {
                       onChange={handleFileChange}
                       beforeUpload={() => false}
                       className="upload-custom"
-                      // listType="picture"
+                      listType="picture"
                     >
                       <Button
                         icon={<UploadOutlined />}
@@ -334,7 +334,7 @@ const ReplyDocForm = () => {
                 setFileList([]);
                 setIsRecipientRequired(true);
                 setIsRepliedDocDisabled(false);
-                navigate('/received-documents');
+                navigate('/getAllRepliedDoc');
               }}
               size="large"
               disabled={loading}

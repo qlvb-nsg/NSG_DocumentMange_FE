@@ -635,11 +635,14 @@ const UpdateDocumentPage = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24}>
-                    <Form.Item name="files" label="File đính kèm" tooltip="Tải lên tệp liên quan (nếu có)">
+                    <Form.Item name="files"
+                     label="File đính kèm"
+                      tooltip="Tải lên tệp liên quan (nếu có)">
                       <Upload
                         multiple
                         fileList={fileList}
                         onChange={handleFileChange}
+                          listType="picture"
                         beforeUpload={() => false}
                         className="upload-custom"
                       >
