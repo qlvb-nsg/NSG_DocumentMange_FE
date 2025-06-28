@@ -1,6 +1,6 @@
 .login-container {
-    background: url('./assets/Background.jpg') no-repeat center center;
-    background-size: cover;
+    background: url('./assets/login-bg.png') no-repeat center center;
+    background-size: 100% 100%;
     width: 100%;
     min-height: 100vh;/* Đảm bảo tối thiểu bằng chiều cao màn hình */
     display: flex;
@@ -8,7 +8,6 @@
     justify-content: center;
     position: relative; 
     background-attachment: fixed;
-    
 }
 
 
