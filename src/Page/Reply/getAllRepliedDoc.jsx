@@ -360,7 +360,7 @@ const RepliedDocList = () => {
       refetchNotificationCounts();
       fetchRepliedDocs();
     } catch (error) {
-      message.error(error.message || "Lỗi khi phê duyệt tài liệu!");
+      message.error(error.message || "Lỗi khi phê duyệt văn bản!");
     } finally {
       setLoading(false);
     }
@@ -402,7 +402,7 @@ const RepliedDocList = () => {
       refetchNotificationCounts();
       fetchRepliedDocs();
     } catch (error) {
-      message.error(error.message || "Lỗi khi từ chối tài liệu!");
+      message.error(error.message || "Lỗi khi từ chối văn bản!");
     } finally {
       setLoading(false);
     }

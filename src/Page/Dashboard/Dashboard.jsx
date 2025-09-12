@@ -103,16 +103,16 @@ const DocumentStatsChart = () => {
   const xAxisDataKey = filters.mode === "month" ? "month" : filters.mode === "quarter" ? "quarter" : "year";
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow-md">
-      <h2 className="text-lg font-semibold mb-4">Biểu đồ thống kê tài liệu</h2>
+    <div className="bg-white p-3 sm:p-6 rounded-lg shadow-md">
+      <h2 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Biểu đồ thống kê tài liệu</h2>
 
       {/* Form lọc */}
-      <Row gutter={[16, 16]} className="mb-4">
-        <Col>
+      <Row gutter={[8, 8]} className="mb-3 sm:mb-4">
+        <Col xs={24} sm={12} md={6} lg={4}>
           <Select
             value={filters.mode}
             onChange={(value) => handleFilterChange("mode", value)}
-            style={{ width: 150 }}
+            className="w-full"
           >
             {modes.map((item) => (
               <Option key={item.value} value={item.value}>
@@ -121,23 +121,23 @@ const DocumentStatsChart = () => {
             ))}
           </Select>
         </Col>
-        <Col>
+        <Col xs={24} sm={12} md={6} lg={3}>
           <InputNumber
             value={filters.year}
             onChange={handleYearChange}
             placeholder="Nhập năm"
-            style={{ width: 100 }}
+            className="w-full"
             min={1900}
             max={currentYear + 10}
           />
         </Col>
-        <Col>
+        <Col xs={24} sm={12} md={6} lg={5}>
           <Select
             allowClear
             value={filters.userId}
             onChange={(value) => handleFilterChange("userId", value)}
             placeholder="Người dùng"
-            style={{ width: 180 }}
+            className="w-full"
           >
             {Array.isArray(users) && users.length > 0 ? (
               users.map((user) => (
@@ -152,25 +152,25 @@ const DocumentStatsChart = () => {
             )}
           </Select>
         </Col>
-        <Col>
+        <Col xs={24} sm={12} md={6} lg={4}>
           <Select
             allowClear
             value={filters.docType}
             onChange={(value) => handleFilterChange("docType", value)}
             placeholder="Kiểu văn bản"
-            style={{ width: 160 }}
+            className="w-full"
           >
             <Option value="sent">Văn bản đi</Option>
             <Option value="received">Văn bản đến</Option>
           </Select>
         </Col>
-        <Col>
+        <Col xs={24} sm={12} md={6} lg={4}>
           <Select
             allowClear
             value={filters.docVariant}
             onChange={(value) => handleFilterChange("docVariant", value)}
             placeholder="Loại văn bản"
-            style={{ width: 160 }}
+            className="w-full"
           >
             {Array.isArray(docVariantOptions) && docVariantOptions.length > 0 ? (
               docVariantOptions.map((variant) => (
@@ -188,13 +188,13 @@ const DocumentStatsChart = () => {
       </Row>
 
       {/* Biểu đồ DocumentStatsChart */}
-      <h3 className="text-md font-medium mb-2">Thống kê văn bản đi/đến</h3>
+      <h3 className="text-sm sm:text-md font-medium mb-2">Thống kê văn bản đi/đến</h3>
       {loading ? (
         <Spin tip="Đang tải..." />
-      ) : data.length === 0 ? (
+) : data.length === 0 ? (
         <Empty description="Không có dữ liệu để hiển thị" />
       ) : (
-        <ResponsiveContainer width="100%" height={400}>
+        <ResponsiveContainer width="100%" height={300}>
           <BarChart data={data}>
             <XAxis
               dataKey={xAxisDataKey}
@@ -224,7 +224,7 @@ const DocumentStatsChart = () => {
       )}
 
       {/* Biểu đồ DocumentStatusChart */}
-      <h3 className="text-md font-medium mb-2 mt-6">Thống kê trạng thái tài liệu</h3>
+      <h3 className="text-sm sm:text-md font-medium mb-2 mt-4 sm:mt-6">Thống kê trạng thái tài liệu</h3>
       <DocumentStatusChart
         year={filters.year}
         mode={filters.mode}

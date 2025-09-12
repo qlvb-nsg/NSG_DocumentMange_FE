@@ -166,7 +166,7 @@ const EditRepliedDoc = () => {
       formDataToSend.append('existingFileIds', JSON.stringify(existingFileIds));
 
       const response = await updateRepliedDoc(id, formDataToSend);
-      message.success(response.message || 'Cập nhật văn bản trả lời thành công', 3);
+      message.success(response.message || 'Cập nhật văn bản trả lời thành công!', 3);
       navigate('/getAllRepliedDoc');
     } catch (err) {
       console.error('Lỗi khi cập nhật repliedDoc:', err);

@@ -183,15 +183,20 @@ const DepartmentPage = () => {
     ];
 
     return (
-        <div style={{ padding: "20px" }}>
+        <div className="p-2 sm:p-4 md:p-6 bg-gray-50 min-h-screen">
+            <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800 mb-3 sm:mb-4 md:mb-6">
+                Quản lý Phòng Ban
+            </h2>
             {hasPermission() && (
-                <Button
-                    type="primary"
-                    onClick={() => setIsModalOpen(true)}
-                    style={{ marginBottom: "20px" }}
-                >
-                    Thêm Phòng Ban
-                </Button>
+                <div className="mb-4">
+                    <Button
+                        type="primary"
+                        onClick={() => setIsModalOpen(true)}
+                        className="w-full sm:w-auto"
+                    >
+                        Thêm Phòng Ban
+                    </Button>
+                </div>
             )}
 
             <Table
@@ -199,7 +204,16 @@ const DepartmentPage = () => {
                 columns={columns}
                 rowKey="_id"
                 loading={loading}
-                pagination={{ pageSize: 5 }}
+                pagination={{ 
+                    pageSize: 5,
+                    size: "small",
+                    responsive: true,
+                    showSizeChanger: true,
+                    showQuickJumper: true,
+                }}
+                scroll={{ x: 600 }}
+                size="small"
+                className="shadow-md rounded-lg overflow-hidden border border-gray-200"
             />
 
             {/* Modal Thêm Phòng Ban */}
@@ -208,6 +222,8 @@ const DepartmentPage = () => {
                 open={isModalOpen}
                 onCancel={() => setIsModalOpen(false)}
                 footer={null}
+                width="90%"
+                style={{ maxWidth: 500 }}
             >
                 <Form form={form} layout="vertical" onFinish={handleCreateDepartment}>
                     <Form.Item
@@ -238,6 +254,8 @@ const DepartmentPage = () => {
                 open={isEditModalOpen}
                 onCancel={() => setIsEditModalOpen(false)}
                 footer={null}
+                width="90%"
+                style={{ maxWidth: 500 }}
             >
                 <Form form={form} layout="vertical" onFinish={handleUpdateDepartment}>
                     <Form.Item
@@ -268,14 +286,21 @@ const DepartmentPage = () => {
                 open={isUsersModalOpen}
                 onCancel={() => setIsUsersModalOpen(false)}
                 footer={null}
-                width={800}
+                width="90%"
+                style={{ maxWidth: 800 }}
             >
                 <Table
                     dataSource={users}
                     columns={userColumns}
                     rowKey="_id"
                     loading={loading}
-                    pagination={{ pageSize: 5 }}
+                    pagination={{ 
+                        pageSize: 5,
+                        size: "small",
+                        responsive: true,
+                    }}
+                    scroll={{ x: 600 }}
+                    size="small"
                 />
             </Modal>
         </div>

@@ -35,9 +35,7 @@ export const fetchRepliedDocsByUserId = async (userId, page = 1, limit = 10) => 
 // Tạo văn bản trình ký
 export const createRepliedDoc = async (formData) => {
   try {
-    const response = await axiosInstance.post("/replyDoc/create", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    const response = await axiosInstance.post("/replyDoc/create", formData);
     return response.data;
   } catch (error) {
     console.error("lỗi không thể trả lời văn bản", error.response?.data || error.message);
@@ -101,11 +99,7 @@ export const getRepliedDocById = async (repliedDocId) => {
 
 export const updateRepliedDoc = async (id, formData) => {
     try {
-      const response = await axiosInstance.put(`/replyDoc/update/${id}`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      const response = await axiosInstance.put(`/replyDoc/update/${id}`, formData);
       return response.data;
     } catch (error) {
       throw error.response?.data || error;

@@ -358,12 +358,12 @@ const DocumentForm = () => {
   };
 
   return (
-    <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
+    <div className="p-2 sm:p-4 md:p-6 bg-gray-50 min-h-screen">
       <Spin spinning={loadingData} tip="Đang tải dữ liệu biểu mẫu..." size="large">
         <Card
           title={
-            <Space>
-              <h1 className="text-xl md:text-2xl font-bold text-gray-800">Ban hành văn bản mới</h1>
+            <Space className="flex-wrap">
+              <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800">Ban hành văn bản mới</h1>
               <Tooltip title="Điền đầy đủ thông tin và nhấn Phát hành. Ctrl+S để lưu nhanh.">
                 <InfoCircleOutlined className="text-gray-500" />
               </Tooltip>
@@ -762,8 +762,8 @@ const DocumentForm = () => {
               </Panel>
             </Collapse>
 
-            <div className="mt-6 text-right space-x-2">
-              <Button onClick={() => navigate(-1)} size="large" disabled={loading}>
+            <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row gap-2 sm:justify-end">
+              <Button onClick={() => navigate(-1)} size="large" disabled={loading} className="w-full sm:w-auto">
                 Hủy
               </Button>
               <Button
@@ -773,7 +773,7 @@ const DocumentForm = () => {
                 disabled={loadingData}
                 size="large"
                 icon={<SaveOutlined />}
-                className="min-w-[150px]"
+                className="w-full sm:w-auto min-w-[150px]"
               >
                 Phát hành văn bản
               </Button>
