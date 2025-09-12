@@ -2,12 +2,8 @@ import axiosInstance from './axiosInstance';
 import Cookies from "js-cookie"; 
 
 export const uploadDocument = async (formData) => {
-    const response = await axiosInstance.post(`/documents/upload`, formData, {
-        headers: {
-            'Content-Type': 'multipart/form-data',
-        },
-    });
-    return response.data;
+  const response = await axiosInstance.post(`/documents/upload`, formData);
+  return response.data;
 };
 
 export const getAllDocuments = async (userId) => {
@@ -102,18 +98,16 @@ export const deleteDocument = async (documentId,userId) => {
   export const updateDocument = async (documentId, formData) => {
     try {
       const response = await axiosInstance.put(`/documents/${documentId}`, formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-        withCredentials: true, // Nếu cần gửi cookie xác thực
+        withCredentials: true,
       });
   
-      return response.data; // Trả về kết quả từ API
+      return response.data;
     } catch (error) {
       console.error("lỗi không thể cập nhật văn bản:", error.response?.data || error.message);
       throw error;
     }
   };
+  
 
   export const getFilteredDocuments = async (params) => {
     try {

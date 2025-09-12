@@ -46,6 +46,7 @@ const [isMobile, setIsMobile] = useState(false);
   const [isZaloOpen, setIsZaloOpen] = useState(false);
   const [isTawkOpen, setIsTawkOpen] = useState(false);
   const [isButtonGroupOpen, setIsButtonGroupOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
 
   useEffect(() => {
@@ -270,10 +271,15 @@ const [isMobile, setIsMobile] = useState(false);
             <PrivateRoute>
               <NotificationProvider>
                 <div className="flex flex-col h-screen">
-                  <AppHeader />
+                  <AppHeader 
+                    onMenuClick={() => setMobileMenuOpen(true)}
+                  />
                   <div className="flex flex-1">
-                    <Sidebar />
-                    <div className="flex-1 p-5 overflow-y-auto bg-gray-100">
+                    <Sidebar 
+                      mobileOpen={mobileMenuOpen}
+                      onMobileClose={() => setMobileMenuOpen(false)}
+                    />
+                    <div className="flex-1 p-3 sm:p-6 overflow-y-auto bg-gray-100">
                       <Outlet />
                     </div>
                   </div>

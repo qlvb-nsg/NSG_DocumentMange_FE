@@ -267,23 +267,37 @@ const UserListPage = () => {
   ];
 
   return (
-    <div style={{ padding: 20, backgroundColor: "#f9f9f9", minHeight: "100vh" }}>
-      <Title level={3} style={{ textAlign: "center", color: "#2C3E50" }}>
+    <div className="p-2 sm:p-4 md:p-6 bg-gray-50 min-h-screen">
+      <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800 mb-3 sm:mb-4 md:mb-6 text-center">
         Danh Sách Người Dùng
-      </Title>
-      <Form.Item>
+      </h2>
+      <div className="mb-4">
         <Link to="/CreateUser">
-          <Button type="primary" style={{ width: "20%", borderRadius: 6 }}>
+          <Button type="primary" className="w-full sm:w-auto rounded-md">
             Tạo tài khoản
           </Button>
         </Link>
-      </Form.Item>
+      </div>
       {loading ? (
-        <div style={{ textAlign: "center", marginTop: 20 }}>
+        <div className="text-center mt-5">
           <Spin size="large" />
         </div>
       ) : (
-        <Table columns={columns} dataSource={users} rowKey="_id" bordered pagination={{ pageSize: 10 }} />
+        <Table 
+          columns={columns} 
+          dataSource={users} 
+          rowKey="_id" 
+          bordered 
+          pagination={{ 
+            pageSize: 10,
+            size: "small",
+            responsive: true,
+            showSizeChanger: true,
+            showQuickJumper: true,
+          }}
+          scroll={{ x: 600 }}
+          size="small"
+        />
       )}
 
       {/* Modal chỉnh sửa */}
@@ -292,6 +306,8 @@ const UserListPage = () => {
         open={isModalVisible}
         onCancel={() => setIsModalVisible(false)}
         footer={null}
+        width="90%"
+        style={{ maxWidth: 600 }}
       >
         <Form form={form} onFinish={handleUpdate} layout="vertical">
           <Form.Item name="name" label="Họ tên" rules={[{ required: true, message: "Vui lòng nhập họ tên!" }]}>

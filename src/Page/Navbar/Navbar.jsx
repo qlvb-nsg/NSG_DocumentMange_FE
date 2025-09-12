@@ -1,22 +1,36 @@
 /* eslint-disable no-unused-vars */
 import React, { useEffect, useState } from "react";
-import { Menu, Badge, Button, Popover } from "antd";
-import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ProjectOutlined, LineChartOutlined, BellOutlined, BarChartOutlined } from "@ant-design/icons";
+import { Menu, Badge, Button, Popover, Drawer } from "antd";
+import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ProjectOutlined, LineChartOutlined, BellOutlined, BarChartOutlined, CloseOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
 import { getDeadlineStatusCounts } from "../../api/documentApi.js";
-import "./bell.css"
+import "./bell.css";
+import PropTypes from "prop-types";
 
-const Sidebar = () => {
+const Sidebar = ({ mobileOpen, onMobileClose }) => {
   const { unreadDocCount, myPendingReplyCount, userRole, userId } = useNotificationContext();
   const [totalPendingReplies, setTotalPendingReplies] = useState(0);
   const [deadlineCounts, setDeadlineCounts] = useState({ soonCount: 0, dueTodayCount: 0, overdueCount: 0 });
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showPopover, setShowPopover] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   const isAdmin = userRole === "admin" || userRole === "manager";
   const isStaff = userRole === "staff";
+
+  // Check if mobile screen
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Fetch pending replies
   useEffect(() => {
@@ -165,9 +179,9 @@ const Sidebar = () => {
   const totalNotifications =(unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0));
 
 
-  return (
-    <div className="h-full bg-gray-800 text-white flex flex-col" style={{ width: isCollapsed ? "100px" : "300px", transition: "width 0.3s" }}>
-      <div className="flex justify-between items-center p-2 relative ml -2">
+  const sidebarContent = (
+    <div className="h-full bg-gray-800 text-white flex flex-col">
+      <div className="flex justify-between items-center p-3 relative">
         {/* Bell + Popover */}
         <Popover
           content={
@@ -197,25 +211,35 @@ const Sidebar = () => {
         >
           <Badge count={totalNotifications} size="small" offset={[-5, 5]}>
             <BellOutlined className={`text-white text-2xl cursor-pointer transition-all ${showPopover ? "shake" : ""}`} />
-
           </Badge>
         </Popover>
 
-
-
-        {/* Collapse button */}
-        <Button
-          type="text"
-          icon={isCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-          onClick={toggleSidebar}
-          className="text-white hover:text-gray-300 ml-2"
-        />
+        {/* Right side - Close button for mobile, Collapse button for desktop */}
+        <div className="flex items-center space-x-2">
+          {isMobile && (
+            <Button
+              type="text"
+              icon={<CloseOutlined />}
+              onClick={onMobileClose}
+              className="text-white hover:text-gray-300 text-lg"
+              size="large"
+            />
+          )}
+          {!isMobile && (
+            <Button
+              type="text"
+              icon={isCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className="text-white hover:text-gray-300"
+            />
+          )}
+        </div>
       </div>
 
       <Menu
         mode="inline"
         theme="dark"
-        inlineCollapsed={isCollapsed}
+        inlineCollapsed={isMobile ? false : isCollapsed}
         defaultSelectedKeys={["/"]}
         className="flex-1 border-none bg-gray-800"
         style={{ fontSize: "16px", fontWeight: "bold" }}
@@ -223,6 +247,44 @@ const Sidebar = () => {
       />
     </div>
   );
+
+  // Mobile drawer
+  if (isMobile) {
+     return (
+       <Drawer
+         title=""
+         placement="left"
+         onClose={onMobileClose}
+         open={mobileOpen}
+         width={280}
+         bodyStyle={{ padding: 0 }}
+         className="mobile-sidebar-drawer"
+         closable={false}
+         maskClosable={true}
+       >
+         {sidebarContent}
+       </Drawer>
+     );
+  }
+
+  // Desktop sidebar
+  return (
+    <div 
+      className="h-full bg-gray-800 text-white flex flex-col" 
+      style={{ 
+        width: isCollapsed ? "100px" : "300px", 
+        transition: "width 0.3s",
+        minWidth: isCollapsed ? "100px" : "300px"
+      }}
+    >
+      {sidebarContent}
+    </div>
+  );
+};
+
+Sidebar.propTypes = {
+  mobileOpen: PropTypes.bool.isRequired,
+  onMobileClose: PropTypes.func.isRequired,
 };
 
 export default Sidebar;

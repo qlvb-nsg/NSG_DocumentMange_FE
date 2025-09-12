@@ -116,11 +116,7 @@ export const restoreUser = async (userId, role) => {
 // Xóa người dùng
 export const deleteUser = async (userId) => {
   try {
-    const response = await axiosInstance.delete(`/authen/delete/${userId}`, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const response = await axiosInstance.delete(`/authen/delete/${userId}`);
     return response.data;
   } catch (error) {
     throw new Error(error.response?.data?.message || "Lỗi khi xóa người dùng!");
