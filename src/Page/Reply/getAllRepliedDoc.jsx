@@ -12,7 +12,9 @@ import {
   DatePicker,
   Badge,
   Spin,
+  Tooltip,
 } from "antd";
+import { EyeOutlined, EditOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, SearchOutlined, ReloadOutlined } from "@ant-design/icons";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import moment from "moment";
@@ -226,7 +228,7 @@ const RepliedDocList = () => {
     [users, departments]
   );
 
-  const filteredAndPaginatedDocs = useMemo(() => {
+  const filteredDocsComputed = useMemo(() => {
     let filtered = [...allRepliedDocs];
 
     if (filters.searchKeyword) {
@@ -347,10 +349,13 @@ const RepliedDocList = () => {
 
     setFilteredDocs(filtered);
     setPagination((prev) => ({ ...prev, total: filtered.length }));
-    const startIndex = (pagination.current - 1) * pagination.pageSize;
-    const endIndex = startIndex + pagination.pageSize;
-    return filtered.slice(startIndex, endIndex);
-  }, [allRepliedDocs, filters, pagination.current, pagination.pageSize, getUserName, getOriginalDocDetails]);
+    return filtered;
+  }, [allRepliedDocs, filters, getUserName, getOriginalDocDetails]);
+
+  const filteredAndPaginatedDocs = filteredDocsComputed.slice(
+    (pagination.current - 1) * pagination.pageSize,
+    pagination.current * pagination.pageSize
+  );
 
   const handleApprove = async (repliedDocId) => {
     setLoading(true);
@@ -603,69 +608,79 @@ const RepliedDocList = () => {
       {
         title: "Thao tác",
         key: "action",
-        width: 150,
+        width: 100,
         fixed: "right",
         render: (text, record) => (
           <div className="flex flex-col gap-2">
-            <Button
-              size="small"
-              type="primary"
-              block
-              onClick={() => handleViewDetail(record)}
-              className="rounded-md"
-            >
-              Xem chi tiết
-            </Button>
+            <Tooltip title="Xem chi tiết">
+              <Button
+                size="small"
+                type="primary"
+                icon={<EyeOutlined />}
+                onClick={() => handleViewDetail(record)}
+                className="rounded-md text-xs"
+              >
+                <span className="hidden sm:inline text-xs">Xem chi tiết</span>
+              </Button>
+            </Tooltip>
             {userRole === "staff" && record.replyBy === userId && record.status !== "approved" && (
               <>
-                <Button
-                  size="small"
-                  block
-                  className="bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-500 rounded-md"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/repliedDocs/edit/${record._id}`);
-                  }}
-                >
-                  Cập nhật lại
-                </Button>
-                <Button
-                  size="small"
-                  block
-                  danger
-                  className="rounded-md"
-                  onClick={(e) => handleOpenDeleteModal(e, record._id)}
-                >
-                  Xóa
-                </Button>
+                <Tooltip title="Cập nhật lại">
+                  <Button
+                    size="small"
+                    icon={<EditOutlined />}
+                    className="bg-yellow-500 hover:bg-yellow-600 text-white border-yellow-500 rounded-md text-xs"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/repliedDocs/edit/${record._id}`);
+                    }}
+                  >
+                    <span className="hidden sm:inline text-xs">Cập nhật lại</span>
+                  </Button>
+                </Tooltip>
+                <Tooltip title="Xóa văn bản">
+                  <Button
+                    size="small"
+                    danger
+                    icon={<DeleteOutlined />}
+                    className="rounded-md text-xs"
+                    onClick={(e) => handleOpenDeleteModal(e, record._id)}
+                  >
+                    <span className="hidden sm:inline text-xs">Xóa</span>
+                  </Button>
+                </Tooltip>
               </>
             )}
             {(userRole === "manager" || userRole === "admin") && record.status === "pending" && (
               <>
-                <Button
-                  size="small"
-                  block
-                  className="bg-green-500 hover:bg-green-600 text-white border-green-500 rounded-md"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleApprove(record._id);
-                  }}
-                  loading={loading && selectedDoc?._id === record._id}
-                >
-                  Chấp nhận
-                </Button>
-                <Button
-                  size="small"
-                  danger
-                  block
-                  className="rounded-md"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenRejectModal(record._id);
-                  }}
-                >
-                  Từ chối
-                </Button>
+                <Tooltip title="Chấp nhận">
+                  <Button
+                    size="small"
+                    icon={<CheckOutlined />}
+                    className="bg-green-500 hover:bg-green-600 text-white border-green-500 rounded-md text-xs"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleApprove(record._id);
+                    }}
+                    loading={loading && selectedDoc?._id === record._id}
+                  >
+                    <span className="hidden sm:inline text-xs">Chấp nhận</span>
+                  </Button>
+                </Tooltip>
+                <Tooltip title="Từ chối">
+                  <Button
+                    size="small"
+                    danger
+                    icon={<CloseOutlined />}
+                    className="rounded-md text-xs"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenRejectModal(record._id);
+                    }}
+                  >
+                    <span className="hidden sm:inline text-xs">Từ chối</span>
+                  </Button>
+                </Tooltip>
               </>
             )}
           </div>
@@ -771,12 +786,16 @@ const RepliedDocList = () => {
             style={{ width: "100%" }}
           />
           <div className="flex gap-2 col-span-full  justify-end">
-            <Button type="primary" onClick={handleSearch} className="rounded-md">
-              Lọc
-            </Button>
-            <Button type="default" onClick={handleResetFilters} className="rounded-md">
-              Đặt lại
-            </Button>
+            <Tooltip title="Lọc dữ liệu">
+              <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch} className="rounded-md">
+                <span className="hidden sm:inline">Lọc</span>
+              </Button>
+            </Tooltip>
+            <Tooltip title="Đặt lại bộ lọc">
+              <Button type="default" icon={<ReloadOutlined />} onClick={handleResetFilters} className="rounded-md">
+                <span className="hidden sm:inline">Đặt lại</span>
+              </Button>
+            </Tooltip>
           </div>
         </div>
       </Card>

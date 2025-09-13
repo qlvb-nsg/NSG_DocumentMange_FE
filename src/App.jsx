@@ -278,6 +278,7 @@ const [isMobile, setIsMobile] = useState(false);
                     <Sidebar 
                       mobileOpen={mobileMenuOpen}
                       onMobileClose={() => setMobileMenuOpen(false)}
+                      onMenuItemClick={() => setMobileMenuOpen(false)}
                     />
                     <div className="flex-1 p-3 sm:p-6 overflow-y-auto bg-gray-100">
                       <Outlet />
