@@ -9,7 +9,7 @@ import { getDeadlineStatusCounts } from "../../api/documentApi.js";
 import "./bell.css";
 import PropTypes from "prop-types";
 
-const Sidebar = ({ mobileOpen, onMobileClose }) => {
+const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
   const { unreadDocCount, myPendingReplyCount, userRole, userId } = useNotificationContext();
   const [totalPendingReplies, setTotalPendingReplies] = useState(0);
   const [deadlineCounts, setDeadlineCounts] = useState({ soonCount: 0, dueTodayCount: 0, overdueCount: 0 });
@@ -244,6 +244,12 @@ const Sidebar = ({ mobileOpen, onMobileClose }) => {
         className="flex-1 border-none bg-gray-800"
         style={{ fontSize: "16px", fontWeight: "bold" }}
         items={menuItems}
+        onClick={(e) => {
+          // Chỉ tự động ẩn menu trên mobile khi click vào menu item
+          if (isMobile && onMenuItemClick && e.key !== "/") {
+            onMenuItemClick();
+          }
+        }}
       />
     </div>
   );
@@ -285,6 +291,7 @@ const Sidebar = ({ mobileOpen, onMobileClose }) => {
 Sidebar.propTypes = {
   mobileOpen: PropTypes.bool.isRequired,
   onMobileClose: PropTypes.func.isRequired,
+  onMenuItemClick: PropTypes.func,
 };
 
 export default Sidebar;

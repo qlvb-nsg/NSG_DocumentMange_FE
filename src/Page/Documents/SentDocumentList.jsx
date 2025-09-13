@@ -14,7 +14,9 @@ import {
   DatePicker,
   Input,
   InputNumber,
+  Tooltip,
 } from "antd";
+import { EyeOutlined, EditOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
   getAllDocuments as getAllDocumentsApi,
   deleteDocument as deleteDocumentApi,
@@ -237,14 +239,19 @@ const SentDocumentList = () => {
     return filtered;
   }, [documents, filters, filterType]);
 
-  const filteredAndPaginatedDocs = useMemo(() => {
-    const filtered = applyFilters();
-    setFilteredDocuments(filtered);
-    setPagination((prev) => ({ ...prev, total: filtered.length }));
-    const startIndex = (pagination.current - 1) * pagination.pageSize;
-    const endIndex = startIndex + pagination.pageSize;
-    return filtered.slice(startIndex, endIndex);
-  }, [applyFilters, pagination.current, pagination.pageSize]);
+  const filteredDocs = useMemo(() => {
+    return applyFilters();
+  }, [applyFilters]);
+
+  useEffect(() => {
+    setFilteredDocuments(filteredDocs);
+    setPagination((prev) => ({ ...prev, total: filteredDocs.length }));
+  }, [filteredDocs]);
+
+  const filteredAndPaginatedDocs = filteredDocs.slice(
+    (pagination.current - 1) * pagination.pageSize,
+    pagination.current * pagination.pageSize
+  );
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -625,29 +632,35 @@ const SentDocumentList = () => {
 
         return (
           <div className="flex flex-col gap-2">
-            <Button
-              type="primary"
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowClick(record);
-              }}
-              className="w-full rounded-md"
-            >
-              Xem chi tiết
-            </Button>
-            {canEditDelete && (
+            <Tooltip title="Xem chi tiết">
               <Button
-                type="default"
+                type="primary"
                 size="small"
+                icon={<EyeOutlined />}
                 onClick={(e) => {
                   e.stopPropagation();
-                  handleEdit(record._id);
+                  handleRowClick(record);
                 }}
-                className="w-full rounded-md border-blue-500 text-blue-500 hover:bg-blue-50"
+                className="w-full rounded-md text-xs"
               >
-                Cập nhật
+                <span className="hidden sm:inline text-xs">Xem chi tiết</span>
               </Button>
+            </Tooltip>
+            {canEditDelete && (
+              <Tooltip title="Cập nhật văn bản">
+                <Button
+                  type="default"
+                  size="small"
+                  icon={<EditOutlined />}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEdit(record._id);
+                  }}
+                  className="w-full rounded-md border-blue-500 text-blue-500 hover:bg-blue-50 text-xs"
+                >
+                  <span className="hidden sm:inline text-xs">Cập nhật</span>
+                </Button>
+              </Tooltip>
             )}
             {canEditDelete && (
               <Popconfirm
@@ -662,21 +675,24 @@ const SentDocumentList = () => {
                 okButtonProps={{ danger: true, size: "small" }}
                 cancelButtonProps={{ size: "small" }}
               >
-                <Button
-                  type="default"
-                  size="small"
-                  danger
-                  onClick={(e) => e.stopPropagation()}
-                  className="w-full rounded-md"
-                >
-                  Xóa
-                </Button>
+                <Tooltip title="Xóa văn bản">
+                  <Button
+                    type="default"
+                    size="small"
+                    danger
+                    icon={<DeleteOutlined />}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full rounded-md text-xs"
+                  >
+                    <span className="hidden sm:inline text-xs">Xóa</span>
+                  </Button>
+                </Tooltip>
               </Popconfirm>
             )}
           </div>
         );
       },
-      width: 150,
+      width: 100,
     },
   ];
 
@@ -792,12 +808,16 @@ const SentDocumentList = () => {
             ))}
           </Select>
           <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
-            <Button type="primary" onClick={handleSearch} className="rounded-md">
-              Lọc
-            </Button>
-            <Button type="default" onClick={handleResetFilters} className="rounded-md">
-              Đặt lại
-            </Button>
+            <Tooltip title="Lọc dữ liệu">
+              <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch} className="rounded-md">
+                <span className="hidden sm:inline">Lọc</span>
+              </Button>
+            </Tooltip>
+            <Tooltip title="Đặt lại bộ lọc">
+              <Button type="default" icon={<ReloadOutlined />} onClick={handleResetFilters} className="rounded-md">
+                <span className="hidden sm:inline">Đặt lại</span>
+              </Button>
+            </Tooltip>
           </div>
         </div>
       </Card>

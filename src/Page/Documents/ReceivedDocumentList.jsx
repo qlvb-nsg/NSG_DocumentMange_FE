@@ -1,7 +1,8 @@
 /* eslint-disable no-unused-vars */
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Table, Spin, message, Modal, Card, Tag, Button, Select, DatePicker, Input, InputNumber } from "antd";
+import { Table, Spin, message, Modal, Card, Tag, Button, Select, DatePicker, Input, InputNumber, Tooltip } from "antd";
+import { EyeOutlined, CheckOutlined, MessageOutlined, SearchOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
   getDocumentsByAssignedTo as getDocumentsByAssignedToApi,
   markAsRead as markAsReadApi,
@@ -222,14 +223,19 @@ const ReceivedDocumentList = () => {
     return filtered;
   }, [documents, filters, userId]);
 
-  const filteredAndPaginatedDocs = useMemo(() => {
-    const filtered = applyFilters();
-    setFilteredDocuments(filtered);
-    setPagination((prev) => ({ ...prev, total: filtered.length }));
-    const startIndex = (pagination.current - 1) * pagination.pageSize;
-    const endIndex = startIndex + pagination.pageSize;
-    return filtered.slice(startIndex, endIndex);
-  }, [applyFilters, pagination.current, pagination.pageSize]);
+  const filteredDocs = useMemo(() => {
+    return applyFilters();
+  }, [applyFilters]);
+
+  useEffect(() => {
+    setFilteredDocuments(filteredDocs);
+    setPagination((prev) => ({ ...prev, total: filteredDocs.length }));
+  }, [filteredDocs]);
+
+  const filteredAndPaginatedDocs = filteredDocs.slice(
+    (pagination.current - 1) * pagination.pageSize,
+    pagination.current * pagination.pageSize
+  );
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -638,47 +644,56 @@ const ReceivedDocumentList = () => {
 
         return (
           <div className="flex flex-col gap-2">
-            <Button
-              type="primary"
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRowClick(record);
-              }}
-              className="w-full rounded-md"
-            >
-              Xem chi tiết
-            </Button>
+            <Tooltip title="Xem chi tiết">
+              <Button
+                type="primary"
+                size="small"
+                icon={<EyeOutlined />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleRowClick(record);
+                }}
+                className="w-full rounded-md text-xs"
+              >
+                <span className="hidden sm:inline text-xs">Xem chi tiết</span>
+              </Button>
+            </Tooltip>
             {!isRead && (
-              <Button
-                type="default"
-                size="small"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleMarkAsRead(record._id);
-                }}
-                className="w-full rounded-md border-green-500 text-green-500 hover:bg-green-50"
-              >
-                Đã xem
-              </Button>
+              <Tooltip title="Đánh dấu đã xem">
+                <Button
+                  type="default"
+                  size="small"
+                  icon={<CheckOutlined />}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleMarkAsRead(record._id);
+                  }}
+                  className="w-full rounded-md border-green-500 text-green-500 hover:bg-green-50 text-xs"
+                >
+                  <span className="hidden sm:inline text-xs">Đã xem</span>
+                </Button>
+              </Tooltip>
             )}
-            {canReply  && (
-              <Button
-                type="default"
-                size="small"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleReply(record);
-                }}
-                className="w-full rounded-md border-blue-500 text-blue-500 hover:bg-blue-50"
-              >
-                Trả lời
-              </Button>
+            {canReply && (
+              <Tooltip title="Trả lời văn bản">
+                <Button
+                  type="default"
+                  size="small"
+                  icon={<MessageOutlined />}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleReply(record);
+                  }}
+                  className="w-full rounded-md border-blue-500 text-blue-500 hover:bg-blue-50 text-xs"
+                >
+                  <span className="hidden sm:inline text-xs">Trả lời</span>
+                </Button>
+              </Tooltip>
             )}
           </div>
         );
       },
-      width: 150,
+      width: 100,
     },
   ];
 
@@ -787,12 +802,16 @@ const ReceivedDocumentList = () => {
             ))}
           </Select>
           <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
-            <Button type="primary" onClick={handleSearch} className="rounded-md">
-              Lọc
-            </Button>
-            <Button type="default" onClick={handleResetFilters} className="rounded-md">
-              Đặt lại
-            </Button>
+            <Tooltip title="Lọc dữ liệu">
+              <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch} className="rounded-md">
+                <span className="hidden sm:inline">Lọc</span>
+              </Button>
+            </Tooltip>
+            <Tooltip title="Đặt lại bộ lọc">
+              <Button type="default" icon={<ReloadOutlined />} onClick={handleResetFilters} className="rounded-md">
+                <span className="hidden sm:inline">Đặt lại</span>
+              </Button>
+            </Tooltip>
           </div>
         </div>
       </Card>

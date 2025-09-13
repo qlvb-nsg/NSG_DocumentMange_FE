@@ -1,18 +1,20 @@
 import { useState, useEffect } from "react";
-import { Select, Form, Button, Table, message, Typography, Spin, Modal, Input, Space } from "antd";
+import { Select, Form, Button, Table, message, Spin, Modal, Input, Space } from "antd";
 import { getAllUsers, updateUserInfo, disableUser, restoreUser, deleteUser } from "../../api/auth";
 import { getAllPositions } from "../../api/PositionAPI";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { Link } from "react-router-dom";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
+import { Tooltip } from "antd";
+import { EditOutlined, UserDeleteOutlined, UserAddOutlined, DeleteOutlined } from "@ant-design/icons";
 
-const { Title } = Typography;
+// const { Title } = Typography;
 
 const UserListPage = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [isModalVisible, setIsModalVisible] = useState(false);  
   const [isRestoreModalVisible, setIsRestoreModalVisible] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   // eslint-disable-next-line no-unused-vars
@@ -244,22 +246,30 @@ const UserListPage = () => {
       render: (_, record) =>
         hasPermission() && (
           <Space size="small">
-            <Button type="primary" onClick={() => handleEdit(record)}>
-              Sửa
-            </Button>
+            <Tooltip title="Chỉnh sửa thông tin">
+              <Button type="primary" icon={<EditOutlined />} onClick={() => handleEdit(record)} className="text-xs">
+                <span className="hidden sm:inline text-xs">Sửa</span>
+              </Button>
+            </Tooltip>
             {record.role ? (
-              <Button type="default" danger onClick={() => handleBan(record._id)}>
-                Vô hiệu hóa tài khoản
-              </Button>
+              <Tooltip title="Vô hiệu hóa tài khoản">
+                <Button type="default" danger icon={<UserDeleteOutlined />} onClick={() => handleBan(record._id)} className="text-xs">
+                  <span className="hidden sm:inline text-xs">Vô hiệu hóa tài khoản</span>
+                </Button>
+              </Tooltip>
             ) : (
-              <Button type="default" onClick={() => handleUnban(record)}>
-                Khôi phục tài khoản
-              </Button>
+              <Tooltip title="Khôi phục tài khoản">
+                <Button type="default" icon={<UserAddOutlined />} onClick={() => handleUnban(record)} className="text-xs">
+                  <span className="hidden sm:inline text-xs">Khôi phục tài khoản</span>
+                </Button>
+              </Tooltip>
             )}
             {currentUserRole === "admin" && (
-              <Button type="default" danger onClick={() => handleDelete(record._id)}>
-                Xóa
-              </Button>
+              <Tooltip title="Xóa tài khoản">
+                <Button type="default" danger icon={<DeleteOutlined />} onClick={() => handleDelete(record._id)} className="text-xs">
+                  <span className="hidden sm:inline text-xs">Xóa</span>
+                </Button>
+              </Tooltip>
             )}
           </Space>
         ),

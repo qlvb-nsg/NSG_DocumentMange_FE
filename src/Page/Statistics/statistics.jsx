@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Table, Spin, message, InputNumber, Row, Col, DatePicker, Button, Select } from 'antd';
+import { Table, Spin, message, InputNumber, Row, Col, DatePicker, Button, Select, Tooltip } from 'antd';
+import { SearchOutlined, ReloadOutlined, FileExcelOutlined } from '@ant-design/icons';
 import axiosInstance from '../../api/axiosInstance';
 import { getAllDocVariants } from "../../api/docVariantApi";
 import { getAllUsers } from "../../api/auth";
@@ -275,19 +276,25 @@ const UserStatisticsTable = () => {
           </Select>
         </Col>
         <Col xs={24} sm={12} md={6} lg={4}>
-          <Button onClick={handleSearch} type="primary" style={{ width: '100%' }}>
-            Tìm kiếm
-          </Button>
+          <Tooltip title="Tìm kiếm dữ liệu">
+            <Button onClick={handleSearch} type="primary" icon={<SearchOutlined />} style={{ width: '100%' }}>
+              <span className="hidden sm:inline">Tìm kiếm</span>
+            </Button>
+          </Tooltip>
         </Col>
         <Col xs={24} sm={12} md={6} lg={4}>
-          <Button onClick={handleReset} type="default" style={{ width: '100%' }}>
-            Đặt lại
-          </Button>
+          <Tooltip title="Đặt lại bộ lọc">
+            <Button onClick={handleReset} type="default" icon={<ReloadOutlined />} style={{ width: '100%' }}>
+              <span className="hidden sm:inline">Đặt lại</span>
+            </Button>
+          </Tooltip>
         </Col>
         <Col xs={24} sm={12} md={6} lg={4}>
-          <Button onClick={handleExportExcel} type="primary" style={{ width: '100%' }} loading={loading}>
-            Xuất Excel
-          </Button>
+          <Tooltip title="Xuất dữ liệu Excel">
+            <Button onClick={handleExportExcel} type="primary" icon={<FileExcelOutlined />} style={{ width: '100%' }} loading={loading}>
+              <span className="hidden sm:inline">Xuất Excel</span>
+            </Button>
+          </Tooltip>
         </Col>
       </Row>
 

@@ -194,7 +194,7 @@ const ReportPage = () => {
     const startIndex = (pagination.current - 1) * pagination.pageSize;
     const endIndex = startIndex + pagination.pageSize;
     return displayedDocuments.slice(startIndex, endIndex);
-  }, [displayedDocuments, pagination]);
+  }, [displayedDocuments, pagination.current, pagination.pageSize]);
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -601,11 +601,11 @@ const ReportPage = () => {
   };
 
   return (
-    <div className="p-2 sm:p-4 md:p-6 bg-gray-50 min-h-screen">
-      <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800 mb-3 sm:mb-4 md:mb-6">Báo cáo văn bản</h2>
+    <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
+      <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">Báo cáo văn bản</h2>
 
-      <Card className="mb-3 sm:mb-4 md:mb-6 p-2 sm:p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3 md:gap-4 items-end">
+      <Card class垂="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 items-end">
           <InputNumber
             placeholder="Năm văn bản"
             value={filters.year}
@@ -704,129 +704,47 @@ const ReportPage = () => {
             ))}
           </Select>
          
-          <div className="flex flex-col sm:flex-row gap-2 col-span-full sm:col-span-1 justify-end">
-            <Button type="primary" onClick={handleSearch} className="rounded-md w-full sm:w-auto">
+          {/* <div className="flex  gap-2  justify-end"> */}
+            <Button type="primary" onClick={handleSearch} className="rounded-md">
               Tìm kiếm
             </Button>
-            <Button type="default" onClick={handleResetFilters} className="rounded-md w-full sm:w-auto">
+            <Button type="default" onClick={handleResetFilters} className="rounded-md">
               Đặt lại
             </Button>
-            <Button type="primary" onClick={handleExportExcel} className="rounded-md w-full sm:w-auto">
+            <Button type="primary" onClick={handleExportExcel} className="rounded-md">
               Xuất Excel
             </Button>
           </div>
-        </div>
+        {/* </div> */}
       </Card>
 
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
-        {/* Mobile Card View */}
-        <div className="block md:hidden space-y-4">
-          {filteredAndPaginatedDocs.map((record, index) => (
-            <Card
-              key={record._id}
-              className="cursor-pointer hover:shadow-xl transition-all duration-300 border-l-4 border-l-blue-500 hover:border-l-blue-600"
-              onClick={() => handleRowClick(record)}
-              bodyStyle={{ padding: '16px' }}
-            >
-              <div className="space-y-3">
-                <div className="flex justify-between items-start">
-                  <h3 className="font-bold text-blue-700 text-base leading-tight flex-1 pr-2">
-                    {record.title || "Không có tiêu đề"}
-                  </h3>
-                  <Tag 
-                    color={record.urgency === "high" ? "orange" : record.urgency === "immediately" ? "red" : "blue"}
-                    className="text-xs font-semibold"
-                  >
-                    {record.urgency === "high" ? "Khẩn" : record.urgency === "immediately" ? "Hỏa tốc" : "Bình thường"}
-                  </Tag>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="bg-gray-50 p-2 rounded">
-                    <span className="font-semibold text-gray-600 text-xs">Số ký hiệu:</span>
-                    <p className="text-blue-600 font-medium">{record.docNum || "N/A"}/{record.docCode || "N/A"}</p>
-                  </div>
-                  <div className="bg-gray-50 p-2 rounded">
-                    <span className="font-semibold text-gray-600 text-xs">Ngày ban hành:</span>
-                    <p className="font-medium">{record.createdAt ? dayjs(record.createdAt).format("DD/MM/YYYY") : "N/A"}</p>
-                  </div>
-                  <div className="bg-gray-50 p-2 rounded">
-                    <span className="font-semibold text-gray-600 text-xs">Cơ quan:</span>
-                    <p className="font-medium">{record.unit?.unitName || "Trường"}</p>
-                  </div>
-                  <div className="bg-gray-50 p-2 rounded">
-                    <span className="font-semibold text-gray-600 text-xs">Loại VB:</span>
-                    <p className="font-medium">{record.docVariant?.docVariantName || "N/A"}</p>
-                  </div>
-                </div>
-                
-                <div className="bg-blue-50 p-3 rounded">
-                  <span className="font-semibold text-gray-700 text-sm">Trích yếu:</span>
-                  <p className="text-gray-600 mt-1 text-sm leading-relaxed">
-                    {truncateText(record.shortDescription, 120)}
-                  </p>
-                </div>
-                
-                {record.files && record.files.length > 0 && (
-                  <div className="bg-green-50 p-3 rounded">
-                    <span className="font-semibold text-gray-700 text-sm">📎 Tệp đính kèm:</span>
-                    <div className="mt-2 space-y-1">
-                      {record.files.slice(0, 2).map((file) => (
-                        <a
-                          key={file.fileId}
-                          href={`https://drive.google.com/file/d/${file.fileId}/view?usp=sharing`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:text-blue-800 hover:underline block text-sm font-medium"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          📄 {file.fileName}
-                        </a>
-                      ))}
-                      {record.files.length > 2 && (
-                        <span className="text-gray-500 text-sm">+{record.files.length - 2} tệp khác</span>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </Card>
-          ))}
-        </div>
-
-        {/* Desktop Table View */}
-        <div className="hidden md:block">
-          <Table
-            columns={columns}
-            dataSource={filteredAndPaginatedDocs}
-            rowKey="_id"
-            pagination={{
-              ...pagination,
-              showSizeChanger: true,
-              showQuickJumper: true,
-              showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} tài liệu`,
-              size: "small",
-              responsive: true,
-            }}
-            onChange={handleTableChange}
-            scroll={{ x: 600 }}
-            className="shadow-md rounded-lg overflow-hidden border border-gray-200"
-            rowClassName="cursor-pointer hover:bg-gray-50 transition-colors duration-150"
-            onRow={(record) => ({
-              onClick: () => handleRowClick(record),
-            })}
-            size="small"
-          />
-        </div>
+        <Table
+          columns={columns}
+          dataSource={filteredAndPaginatedDocs}
+          rowKey="_id"
+          pagination={{
+            ...pagination,
+            showSizeChanger: true,
+            showQuickJumper: true,
+            showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} tài liệu`,
+          }}
+          onChange={handleTableChange}
+          scroll={{ x: "max-content" }}
+          className="shadow-md rounded-lg overflow-hidden border border-gray-200"
+          rowClassName="cursor-pointer hover:bg-gray-50 transition-colors duration-150"
+          onRow={(record) => ({
+            onClick: () => handleRowClick(record),
+          })}
+        />
       </Spin>
 
       <Modal
-        title={<span className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800">📄 Chi tiết văn bản</span>}
+        title={<span className="text-xl md:text-2xl font-bold text-gray-800">📄 Chi tiết văn bản</span>}
         open={isModalVisible}
         onCancel={() => setIsModalVisible(false)}
         footer={null}
-        width="90%"
-        style={{ maxWidth: 900 }}
+        width={900}
         className="rounded-lg"
         destroyOnClose
       >
@@ -960,12 +878,11 @@ const ReportPage = () => {
       </Modal>
 
       <Modal
-        title={<span className="text-base sm:text-lg font-bold text-gray-800">📝 Ghi chú</span>}
+        title={<span className="text-lg font-bold text-gray-800">📝 Ghi chú</span>}
         open={isNoteModalVisible}
         onCancel={() => setIsNoteModalVisible(false)}
         footer={<Button onClick={() => setIsNoteModalVisible(false)} className="rounded-md">Đóng</Button>}
-        width="90%"
-        style={{ maxWidth: 600 }}
+        width={600}
         className="rounded-lg"
       >
         {selectedDocument && (
@@ -974,12 +891,11 @@ const ReportPage = () => {
       </Modal>
 
       <Modal
-        title={<span className="text-base sm:text-lg font-bold text-gray-800">💡 Ý kiến lãnh đạo</span>}
+        title={<span className="text-lg font-bold text-gray-800">💡 Ý kiến lãnh đạo</span>}
         open={isPrincipalIdeaModalVisible}
         onCancel={() => setIsPrincipalIdeaModalVisible(false)}
         footer={<Button onClick={() => setIsPrincipalIdeaModalVisible(false)} className="rounded-md">Đóng</Button>}
-        width="90%"
-        style={{ maxWidth: 600 }}
+        width={600}
         className="rounded-lg"
       >
         {selectedDocument && (
