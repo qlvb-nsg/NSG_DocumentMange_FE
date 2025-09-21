@@ -1,16 +1,26 @@
 import { useEffect, useState } from "react";
-import { Layout, Avatar, Dropdown, Menu, message, Button } from "antd";
+import { Layout, Avatar, Dropdown, Menu, message, Button, Badge, Popover } from "antd";
 import { Link } from "react-router-dom";
-import { UserOutlined,/* LockOutlined,*/ LogoutOutlined, MenuOutlined } from "@ant-design/icons";
+import { UserOutlined,/* LockOutlined,*/ LogoutOutlined, MenuOutlined, BellOutlined } from "@ant-design/icons";
 import Logo from "../../assets/Logo.webp";
 import Cookies from "js-cookie";
 import PropTypes from "prop-types";
+import { useNotificationContext } from "../../context/NotificationContext.jsx";
+import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
+import { getDeadlineStatusCounts } from "../../api/documentApi.js";
+import "./bell.css";
 
 const { Header } = Layout;
 
 const AppHeader = ({ onMenuClick }) => {
   const [userName, setUserName] = useState("");
   const [isMobile, setIsMobile] = useState(false);
+  const { unreadDocCount, myPendingReplyCount, userRole, userId } = useNotificationContext();
+  const [totalPendingReplies, setTotalPendingReplies] = useState(0);
+  const [deadlineCounts, setDeadlineCounts] = useState({ soonCount: 0, dueTodayCount: 0, overdueCount: 0 });
+  const [showPopover, setShowPopover] = useState(false);
+
+  const isAdmin = userRole === "admin" || userRole === "manager";
 
 
   useEffect(() => {
@@ -19,6 +29,56 @@ const AppHeader = ({ onMenuClick }) => {
       setUserName(storedUserName);
     }
   }, []);
+
+  // Fetch pending replies
+  useEffect(() => {
+    let interval;
+    const fetchPendingReplies = async () => {
+      if (isAdmin && userId) {
+        try {
+          const count = await getPendingRepliesForRecipient(userId);
+          setTotalPendingReplies(count);
+        } catch (error) {
+          setTotalPendingReplies(0);
+        }
+      }
+    };
+
+    fetchPendingReplies();
+    interval = setInterval(fetchPendingReplies, 600000);
+
+    return () => clearInterval(interval);
+  }, [userId, isAdmin]);
+
+  // Fetch deadline counts
+  useEffect(() => {
+    let interval;
+    const fetchDeadlineCounts = async () => {
+      if (userId) {
+        try {
+          const counts = await getDeadlineStatusCounts(userId);
+          setDeadlineCounts(counts);
+        } catch (error) {
+          setDeadlineCounts({ soonCount: 0, dueTodayCount: 0, overdueCount: 0 });
+        }
+      }
+    };
+
+    fetchDeadlineCounts();
+    interval = setInterval(fetchDeadlineCounts, 600000);
+
+    return () => clearInterval(interval);
+  }, [userId]);
+
+  // Show Popover when there are notifications
+  useEffect(() => {
+    if ((unreadDocCount > 0 || myPendingReplyCount > 0 || totalPendingReplies > 0 || 
+         deadlineCounts.soonCount > 0 || deadlineCounts.dueTodayCount > 0 || deadlineCounts.overdueCount > 0) && userId) {
+      setShowPopover(true);
+      const timer = setTimeout(() => setShowPopover(false), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [unreadDocCount, myPendingReplyCount, totalPendingReplies, deadlineCounts, userId]);
 
   // Check if mobile screen
   useEffect(() => {
@@ -41,6 +101,9 @@ const AppHeader = ({ onMenuClick }) => {
       window.location.reload();
     }, 1000);
   };
+
+  // Tính tổng số lượng thông báo
+  const totalNotifications = (unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0));
 
   const menuItems = [
     {
@@ -100,8 +163,40 @@ const AppHeader = ({ onMenuClick }) => {
         </div>
       </div>
 
-      {/* Right side - User info and dropdown */}
+      {/* Right side - Bell notification (mobile only) and User info */}
       <div className="flex items-center gap-2 sm:gap-5">
+        {/* Bell notification - only show on mobile */}
+        {isMobile && (
+          <Popover
+            content={
+              <div className="text-sm">
+                {unreadDocCount > 0 && <p>Bạn có tổng <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
+                {deadlineCounts.soonCount > 0 && <p>Có <b>{deadlineCounts.soonCount}</b> văn bản sắp đến hạn xử lý.</p>}
+                {deadlineCounts.dueTodayCount > 0 && <p>Có <b>{deadlineCounts.dueTodayCount}</b> văn bản đến hạn xử lý.</p>}
+                {deadlineCounts.overdueCount > 0 && <p>Có <b>{deadlineCounts.overdueCount}</b> văn bản quá hạn xử lý.</p>}
+                {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
+                  <p>Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
+                )}
+              </div>
+            }
+            title="Thông báo mới"
+            trigger="click"
+            open={showPopover}
+            onOpenChange={(open) => {
+              setShowPopover(open);
+              if (open) {
+                setTimeout(() => {
+                  setShowPopover(false);
+                }, 5000);
+              }
+            }}
+          >
+            <Badge count={totalNotifications} size="small" offset={[-5, 5]}>
+              <BellOutlined className={`text-white text-xl cursor-pointer transition-all ${showPopover ? "shake" : ""}`} />
+            </Badge>
+          </Popover>
+        )}
+
         {!isMobile && (
           <span className="font-bold text-white">{userName}</span>
         )}

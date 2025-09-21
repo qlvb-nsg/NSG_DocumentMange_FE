@@ -182,37 +182,39 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
   const sidebarContent = (
     <div className="h-full bg-gray-800 text-white flex flex-col">
       <div className="flex justify-between items-center p-3 relative">
-        {/* Bell + Popover */}
-        <Popover
-          content={
-            <div className="text-sm">
-              {unreadDocCount > 0 && <p> Bạn có tổng <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
-               {deadlineCounts.soonCount > 0 && <p>Có <b>{deadlineCounts.soonCount}</b> văn bản sắp đến hạn xử lý.</p>}
-              {deadlineCounts.dueTodayCount > 0 && <p>Có <b>{deadlineCounts.dueTodayCount}</b> văn bản đến hạn xử lý.</p>}
-              {deadlineCounts.overdueCount > 0 && <p>Có <b>{deadlineCounts.overdueCount}</b> văn bản quá hạn xử lý.</p>}
-              {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
-                <p>  Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
-              )}
-            </div>
-          }
-          title="Thông báo mới"
-          className="ml-2"
-          trigger="click"
-          open={showPopover}
-          onOpenChange={(open) => {
-            setShowPopover(open);
-
-            if (open) {
-              setTimeout(() => {
-                setShowPopover(false);
-              }, 5000 );
+        {/* Bell + Popover - only show on desktop */}
+        {!isMobile && (
+          <Popover
+            content={
+              <div className="text-sm">
+                {unreadDocCount > 0 && <p> Bạn có tổng <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
+                 {deadlineCounts.soonCount > 0 && <p>Có <b>{deadlineCounts.soonCount}</b> văn bản sắp đến hạn xử lý.</p>}
+                {deadlineCounts.dueTodayCount > 0 && <p>Có <b>{deadlineCounts.dueTodayCount}</b> văn bản đến hạn xử lý.</p>}
+                {deadlineCounts.overdueCount > 0 && <p>Có <b>{deadlineCounts.overdueCount}</b> văn bản quá hạn xử lý.</p>}
+                {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
+                  <p>  Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
+                )}
+              </div>
             }
-          }}
-        >
-          <Badge count={totalNotifications} size="small" offset={[-5, 5]}>
-            <BellOutlined className={`text-white text-2xl cursor-pointer transition-all ${showPopover ? "shake" : ""}`} />
-          </Badge>
-        </Popover>
+            title="Thông báo mới"
+            className="ml-2"
+            trigger="click"
+            open={showPopover}
+            onOpenChange={(open) => {
+              setShowPopover(open);
+
+              if (open) {
+                setTimeout(() => {
+                  setShowPopover(false);
+                }, 5000 );
+              }
+            }}
+          >
+            <Badge count={totalNotifications} size="small" offset={[-5, 5]}>
+              <BellOutlined className={`text-white text-2xl cursor-pointer transition-all ${showPopover ? "shake" : ""}`} />
+            </Badge>
+          </Popover>
+        )}
 
         {/* Right side - Close button for mobile, Collapse button for desktop */}
         <div className="flex items-center space-x-2">
