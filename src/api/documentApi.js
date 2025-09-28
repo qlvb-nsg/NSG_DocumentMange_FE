@@ -6,25 +6,40 @@ export const uploadDocument = async (formData) => {
   return response.data;
 };
 
-export const getAllDocuments = async (userId) => {
+export const getAllDocuments = async (userId, page = 1, limit = 10, filters = {}) => {
   try {
     // Validate inputs
     if (!userId) {
       throw new Error("userId là bắt buộc");
     }
 
-    const response = await axiosInstance.get("/documents", {
-      params: {
-        userId,
-      },
-    });
+    const params = { userId, page, limit };
+    
+    // Add filters to params
+    if (filters.docIdentifier) params.docIdentifier = filters.docIdentifier;
+    if (filters.shortDescription) params.shortDescription = filters.shortDescription;
+    if (filters.recipients && filters.recipients.length > 0) {
+      params.recipients = Array.isArray(filters.recipients) ? filters.recipients.join(",") : filters.recipients;
+    }
+    if (filters.unit) params.unit = filters.unit;
+    if (filters.urgency) params.urgency = filters.urgency;
+    if (filters.year) params.year = filters.year;
+    if (filters.docVariant) params.docVariant = filters.docVariant;
+    if (filters.deadlineRange && filters.deadlineRange[0] && filters.deadlineRange[1]) {
+      params.deadlineRange = JSON.stringify(filters.deadlineRange);
+    }
+    if (filters.createAtRange && filters.createAtRange[0] && filters.createAtRange[1]) {
+      params.createAtRange = JSON.stringify(filters.createAtRange);
+    }
+
+    const response = await axiosInstance.get("/documents", { params });
 
     // Validate response structure
     if (!response.data || typeof response.data !== "object") {
       throw new Error("Phản hồi từ server không hợp lệ");
     }
 
-    const { success, data, totalDocuments } = response.data;
+    const { success, data, totalDocuments, totalPages } = response.data;
     if (!success) {
       throw new Error(response.data.message || "Không thể lấy danh sách tài liệu");
     }
@@ -33,6 +48,9 @@ export const getAllDocuments = async (userId) => {
       success,
       data: data || [],
       totalDocuments: totalDocuments || 0,
+      totalPages: totalPages || 0,
+      page: page,
+      limit: limit,
     };
   } catch (error) {
     console.error("Lỗi khi lấy danh sách tài liệu:", error);
@@ -162,10 +180,29 @@ export const getDocumentsBySentBy = async (userId, page, pageSize) => {
     throw new Error(error.response?.data?.message || "Error fetching documents by sentBy");
   }
 };
-export const getDocumentsByAssignedTo = async (userId) => {
+export const getDocumentsByAssignedTo = async (userId, page = 1, limit = 10, filters = {}) => {
   try {
-    const response = await axiosInstance.get(`/documents/by-assignedto/${userId}`, {
-      params: { page: 1, limit: 99999999 }});
+    const params = { page, limit };
+    
+    // Add filters to params
+    if (filters.docIdentifier) params.docIdentifier = filters.docIdentifier;
+    if (filters.shortDescription) params.shortDescription = filters.shortDescription;
+    if (filters.issuingUnit) params.issuingUnit = filters.issuingUnit;
+    if (filters.recipients && filters.recipients.length > 0) {
+      params.recipients = Array.isArray(filters.recipients) ? filters.recipients.join(",") : filters.recipients;
+    }
+    if (filters.urgency) params.urgency = filters.urgency;
+    if (filters.year) params.year = filters.year;
+    if (filters.docVariant) params.docVariant = filters.docVariant;
+    if (filters.isRead !== null && filters.isRead !== undefined) params.isRead = filters.isRead;
+    if (filters.deadlineRange && filters.deadlineRange[0] && filters.deadlineRange[1]) {
+      params.deadlineRange = JSON.stringify(filters.deadlineRange);
+    }
+    if (filters.createAtRange && filters.createAtRange[0] && filters.createAtRange[1]) {
+      params.createAtRange = JSON.stringify(filters.createAtRange);
+    }
+    
+    const response = await axiosInstance.get(`/documents/by-assignedto/${userId}`, { params });
     return response.data;
   } catch (error) {
     throw new Error(error.response?.data?.message || "Error fetching documents by assignedTo");

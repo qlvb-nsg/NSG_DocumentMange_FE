@@ -63,7 +63,7 @@ const ReceivedDocumentList = () => {
     isRead: null,
   });
 
-  const fetchDocuments = useCallback(async () => {
+  const fetchDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize) => {
     setLoading(true);
     try {
       const accessToken = Cookies.get("accessToken");
@@ -87,7 +87,7 @@ const ReceivedDocumentList = () => {
         return;
       }
 
-      const response = await getDocumentsByAssignedToApi(currentUserId);
+      const response = await getDocumentsByAssignedToApi(currentUserId, page, pageSize, filters);
 
       if (response && response.success) {
         const allDocs = response.data || [];
@@ -95,8 +95,9 @@ const ReceivedDocumentList = () => {
         setFilteredDocuments(allDocs);
         setPagination((prev) => ({
           ...prev,
-          total: allDocs.length,
-          current: 1,
+          total: response.totalDocuments || 0,
+          current: page,
+          pageSize: pageSize,
         }));
       } else {
         message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
@@ -113,129 +114,24 @@ const ReceivedDocumentList = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId, userRole]);
+  }, [userId, userRole, pagination.pageSize, filters]);
 
-  const applyFilters = useCallback(() => {
-    let filtered = [...documents];
+  // Server-side pagination - không cần client-side filtering
+  // const applyFilters = useCallback(() => {
+  //   ... (client-side filtering logic removed)
+  // }, [documents, filters, userId]);
 
+  // Server-side pagination - không cần client-side filtering
+  // const filteredDocs = useMemo(() => {
+  //   return applyFilters();
+  // }, [applyFilters]);
 
-    if (
-      filters.docIdentifier ||
-      filters.shortDescription ||
-      filters.issuingUnit ||
-      (filters.deadlineRange[0] && filters.deadlineRange[1]) ||
-      (filters.createAtRange[0] && filters.createAtRange[1]) ||
-      filters.urgency ||
-      filters.year ||
-      filters.docVariant ||
-      filters.isRead !== null
-    ) {
-      if (filters.docIdentifier) {
-        const identifier = filters.docIdentifier.trim();
-        const parts = identifier.split("/").map((s) => s.trim());
-        const numPart = parts[0];
-        const codePart = parts.length > 1 ? parts[1] : null;
+  // useEffect(() => {
+  //   setFilteredDocuments(filteredDocs);
+  //   setPagination((prev) => ({ ...prev, total: filteredDocs.length }));
+  // }, [filteredDocs]);
 
-        filtered = filtered.filter((doc) => {
-          let docNumMatch = true;
-          let docCodeMatch = true;
-
-          if (numPart) {
-            docNumMatch = doc.docNum?.toString().startsWith(numPart);
-          } else if (identifier.startsWith("/")) {
-            docNumMatch = !doc.docNum;
-          }
-
-          if (codePart !== null || (identifier.startsWith("/") && !numPart)) {
-            docCodeMatch = doc.docCode?.toLowerCase().includes((codePart || "").toLowerCase());
-          }
-
-          if (identifier.includes("/")) {
-            return docNumMatch && docCodeMatch;
-          } else {
-            return docNumMatch;
-          }
-        });
-      }
-      if (filters.shortDescription) {
-        filtered = filtered.filter((doc) =>
-          doc.shortDescription?.toLowerCase().includes(filters.shortDescription.toLowerCase())
-        );
-      }
-      if (filters.issuingUnit) {
-        filtered = filtered.filter((doc) => doc.unit?._id === filters.issuingUnit);
-      }
-      if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
-        const startDeadline = dayjs(filters.deadlineRange[0]).startOf("day");
-        const endDeadline = dayjs(filters.deadlineRange[1]).endOf("day");
-        filtered = filtered.filter((doc) => {
-          const deadline = doc.deadlineDay ? dayjs(doc.deadlineDay) : null;
-          return (
-            deadline &&
-            deadline.isValid() &&
-            !deadline.isBefore(startDeadline) &&
-            !deadline.isAfter(endDeadline)
-          );
-        });
-      }
-      if (filters.createAtRange[0] && filters.createAtRange[1]) {
-        const startCreateAt = dayjs(filters.createAtRange[0]).startOf("day");
-        const endCreateAt = dayjs(filters.createAtRange[1]).endOf("day");
-        filtered = filtered.filter((doc) => {
-          const createAt = doc.createAt ? dayjs(doc.createAt) : null;
-          return (
-            createAt &&
-            createAt.isValid() &&
-            !createAt.isBefore(startCreateAt) &&
-            !createAt.isAfter(endCreateAt)
-          );
-        });
-      }
-      if (filters.urgency) {
-        filtered = filtered.filter((doc) => doc.urgency === filters.urgency);
-      }
-      if (filters.year) {
-        filtered = filtered.filter((doc) => {
-          return (
-            doc.year !== null &&
-            doc.year !== undefined &&
-            Number(doc.year) === Number(filters.year)
-          );
-        });
-      }
-      if (filters.docVariant) {
-        filtered = filtered.filter((doc) =>
-          doc.docVariant?._id
-            ? doc.docVariant._id === filters.docVariant
-            : doc.docVariant === filters.docVariant
-        );
-      }
-      if (filters.isRead !== null) {
-        filtered = filtered.filter((doc) => {
-          const userAssignment = doc.assignedToUsers?.find(
-            (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
-          );
-          return userAssignment?.isRead === filters.isRead;
-        });
-      }
-    }
-
-    return filtered;
-  }, [documents, filters, userId]);
-
-  const filteredDocs = useMemo(() => {
-    return applyFilters();
-  }, [applyFilters]);
-
-  useEffect(() => {
-    setFilteredDocuments(filteredDocs);
-    setPagination((prev) => ({ ...prev, total: filteredDocs.length }));
-  }, [filteredDocs]);
-
-  const filteredAndPaginatedDocs = filteredDocs.slice(
-    (pagination.current - 1) * pagination.pageSize,
-    pagination.current * pagination.pageSize
-  );
+  // Server-side pagination - không cần client-side slicing
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -257,29 +153,18 @@ const ReceivedDocumentList = () => {
 
   useEffect(() => {
     if (userId) {
-      fetchDocuments();
+      fetchDocuments(1, pagination.pageSize);
     }
-  }, [fetchDocuments, userId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, pagination.pageSize]);
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleSearch = () => {
-    setPagination((prev) => ({ ...prev, current: 1 }));
-  };
-
-  const handleTableChange = (paginationConfig, filtersFromTable) => {
-    setPagination((prev) => ({
-      ...prev,
-      current: paginationConfig.current,
-      pageSize: paginationConfig.pageSize,
-    }));
-    setFilters((prev) => ({
-      ...prev,
-      urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
-      isRead: filtersFromTable.isRead ? filtersFromTable.isRead[0] : null,
-    }));
+    // Reset về trang 1 và fetch lại dữ liệu với filters
+    fetchDocuments(1, pagination.pageSize);
   };
 
   const handleResetFilters = () => {
@@ -294,8 +179,21 @@ const ReceivedDocumentList = () => {
       docVariant: null,
       isRead: null,
     });
-    setPagination((prev) => ({ ...prev, current: 1 }));
+    // Fetch lại dữ liệu với filters rỗng
+    setTimeout(() => fetchDocuments(1, pagination.pageSize), 100);
   };
+
+  const handleTableChange = (paginationConfig, filtersFromTable) => {
+    // Server-side pagination
+    fetchDocuments(paginationConfig.current, paginationConfig.pageSize);
+    
+    setFilters((prev) => ({
+      ...prev,
+      urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
+      isRead: filtersFromTable.isRead ? filtersFromTable.isRead[0] : null,
+    }));
+  };
+
 
   const fetchUsers = async () => {
     try {
@@ -354,7 +252,10 @@ const ReceivedDocumentList = () => {
     setIsModalVisible(true);
     if (
       !record.assignedToUsers?.find(
-        (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+        (assignment) => {
+          if (!assignment || !assignment.userId) return false;
+          return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId;
+        }
       )?.isRead
     ) {
       handleMarkAsRead(record._id);
@@ -371,15 +272,16 @@ const ReceivedDocumentList = () => {
             doc._id === documentId
               ? {
                 ...doc,
-                assignedToUsers: doc.assignedToUsers.map((assignment) =>
-                  (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+                assignedToUsers: doc.assignedToUsers?.map((assignment) => {
+                  if (!assignment || !assignment.userId) return assignment;
+                  return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
                     ? {
                       ...assignment,
                       isRead: true,
                       receivedDate: response.data?.receivedDate || new Date().toISOString(),
                     }
-                    : assignment
-                ),
+                    : assignment;
+                }) || [],
               }
               : doc
           );
@@ -405,6 +307,7 @@ const ReceivedDocumentList = () => {
     if (!text) return "Không có";
     return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
   };
+
 
   const columns = [
     {
@@ -433,7 +336,7 @@ const ReceivedDocumentList = () => {
       dataIndex: "title",
       key: "info",
       render: (title, record) => {
-        const filteredAssignedToUsers = record.assignedToUsers?.filter((assignment) => assignment.onTime !== null) || [];
+        const filteredAssignedToUsers = record.assignedToUsers?.filter((assignment) => assignment && assignment.onTime !== null && assignment.userId) || [];
         return (
           <div className="space-y-1 text-sm">
             {title && <strong className="text-base text-blue-700 block mb-1">{title}</strong>}
@@ -509,7 +412,10 @@ const ReceivedDocumentList = () => {
               <span className="font-semibold">
                 {filteredAssignedToUsers.length > 0
                   ? filteredAssignedToUsers
-                    .map((assign) => findExecutorName(assign.userId?._id || assign.userId))
+                    .map((assign) => {
+                      if (!assign || !assign.userId) return "Không rõ";
+                      return findExecutorName(assign.userId?._id || assign.userId);
+                    })
                     .join(", ") || "Không có"
                   : "Không có"}
               </span>
@@ -573,7 +479,10 @@ const ReceivedDocumentList = () => {
       filterMultiple: false,
       render: (_, record) => {
         const userAssignment = record.assignedToUsers?.find(
-          (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
+          (assignment) => {
+            if (!assignment.userId) return false;
+            return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId;
+          }
         );
         let color = "red";
         let text = "Chưa xem";
@@ -636,7 +545,10 @@ const ReceivedDocumentList = () => {
         if (!currentUserId) return null;
 
         const userAssignment = record.assignedToUsers?.find(
-          (assignment) => (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === currentUserId
+          (assignment) => {
+            if (!assignment || !assignment.userId) return false;
+            return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === currentUserId;
+          }
         );
         const isRead = userAssignment?.isRead;
         const canReply = userAssignment?.onTime == "pending" && userAssignment?.onTime !== null ;
@@ -819,12 +731,12 @@ const ReceivedDocumentList = () => {
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
         <Table
           columns={columns}
-          dataSource={filteredAndPaginatedDocs}
+          dataSource={filteredDocuments}
           rowKey="_id"
           pagination={{
             ...pagination,
             showSizeChanger: true,
-
+            showQuickJumper: true,
             showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} tài liệu`,
           }}
           onChange={handleTableChange}
