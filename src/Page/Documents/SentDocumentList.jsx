@@ -78,7 +78,7 @@ const SentDocumentList = () => {
     docVariant: null,
   });
 
-  const fetchDocuments = useCallback(async () => {
+  const fetchDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize) => {
     setLoading(true);
     try {
       const accessToken = Cookies.get("accessToken");
@@ -102,7 +102,7 @@ const SentDocumentList = () => {
         return;
       }
 
-      const response = await getAllDocumentsApi(currentUserId);
+      const response = await getAllDocumentsApi(currentUserId, page, pageSize, filters);
       if (response && response.success) {
         const allDocs = (response.data || []).map((doc) => ({
           ...doc,
@@ -112,8 +112,9 @@ const SentDocumentList = () => {
         setFilteredDocuments(allDocs);
         setPagination((prev) => ({
           ...prev,
-          total: allDocs.length,
-          current: 1,
+          total: response.totalDocuments || 0,
+          current: page,
+          pageSize: pageSize,
         }));
       } else {
         message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
@@ -127,7 +128,7 @@ const SentDocumentList = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId, userRole]);
+  }, [userId, userRole, pagination.pageSize, filters]);
 
   const applyFilters = useCallback(() => {
     let filtered = [...documents];
@@ -239,19 +240,17 @@ const SentDocumentList = () => {
     return filtered;
   }, [documents, filters, filterType]);
 
-  const filteredDocs = useMemo(() => {
-    return applyFilters();
-  }, [applyFilters]);
+  // Server-side pagination - không cần client-side filtering
+  // const filteredDocs = useMemo(() => {
+  //   return applyFilters();
+  // }, [applyFilters]);
 
-  useEffect(() => {
-    setFilteredDocuments(filteredDocs);
-    setPagination((prev) => ({ ...prev, total: filteredDocs.length }));
-  }, [filteredDocs]);
+  // useEffect(() => {
+  //   setFilteredDocuments(filteredDocs);
+  //   setPagination((prev) => ({ ...prev, total: filteredDocs.length }));
+  // }, [filteredDocs]);
 
-  const filteredAndPaginatedDocs = filteredDocs.slice(
-    (pagination.current - 1) * pagination.pageSize,
-    pagination.current * pagination.pageSize
-  );
+  // Server-side pagination - không cần client-side slicing
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -273,24 +272,23 @@ const SentDocumentList = () => {
 
   useEffect(() => {
     if (userId) {
-      fetchDocuments();
+      fetchDocuments(1, pagination.pageSize);
     }
-  }, [fetchDocuments, userId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, pagination.pageSize]);
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleSearch = () => {
-    setPagination((prev) => ({ ...prev, current: 1 }));
+    // Reset về trang 1 và fetch lại dữ liệu với filters
+    fetchDocuments(1, pagination.pageSize);
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
-    setPagination((prev) => ({
-      ...prev,
-      current: paginationConfig.current,
-      pageSize: paginationConfig.pageSize,
-    }));
+    // Server-side pagination
+    fetchDocuments(paginationConfig.current, paginationConfig.pageSize);
     setFilters((prev) => ({
       ...prev,
       urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
@@ -311,7 +309,8 @@ const SentDocumentList = () => {
       docVariant: null,
     });
     setFilterType("all");
-    setPagination((prev) => ({ ...prev, current: 1 }));
+    // Fetch lại dữ liệu với filters rỗng
+    setTimeout(() => fetchDocuments(1, pagination.pageSize), 100);
   };
 
   const fetchUsers = async () => {
@@ -825,7 +824,7 @@ const SentDocumentList = () => {
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
         <Table
           columns={columns}
-          dataSource={filteredAndPaginatedDocs}
+          dataSource={filteredDocuments}
           rowKey="_id"
           pagination={{
             ...pagination,
