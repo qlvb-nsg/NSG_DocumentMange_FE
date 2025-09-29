@@ -26,7 +26,7 @@ import {
 } from "../../api/repliedDocApi";
 import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
-import { getAllDocuments } from "../../api/documentApi";
+import { getAllDocuments, getDocumentById } from "../../api/documentApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 
@@ -142,6 +142,49 @@ const RepliedDocList = () => {
       fetchAdditionalData();
     }
   }, [userRole, userId, fetchRepliedDocs]);
+
+  // Bổ sung: Tải các văn bản gốc bị thiếu theo ID để hiển thị "Số/Ký hiệu"
+  useEffect(() => {
+    if (!allRepliedDocs || allRepliedDocs.length === 0) return;
+    const currentIds = new Set((documents || []).map((d) => d._id));
+    const originalIds = Array.from(
+      new Set(
+        allRepliedDocs
+          .map((rd) => (rd?.repliedDoc && typeof rd.repliedDoc === "object" ? rd.repliedDoc._id : rd?.repliedDoc))
+          .filter((id) => !!id)
+      )
+    );
+    const missingIds = originalIds.filter((id) => !currentIds.has(id));
+    if (missingIds.length === 0) return;
+
+    let isCancelled = false;
+    setAdditionalDataLoading(true);
+    Promise.all(
+      missingIds.map((id) =>
+        getDocumentById(id)
+          .then((res) => (res && res.success ? res.data : null))
+          .catch(() => null)
+      )
+    )
+      .then((foundDocs) => {
+        if (isCancelled) return;
+        const validDocs = foundDocs.filter(Boolean);
+        if (validDocs.length > 0) {
+          setDocuments((prev) => {
+            const map = new Map((prev || []).map((d) => [d._id, d]));
+            validDocs.forEach((doc) => map.set(doc._id, doc));
+            return Array.from(map.values());
+          });
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) setAdditionalDataLoading(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [allRepliedDocs, documents]);
 
   const getUserName = useCallback(
     (user) => {

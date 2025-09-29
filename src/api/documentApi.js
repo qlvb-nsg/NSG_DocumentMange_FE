@@ -2,8 +2,17 @@ import axiosInstance from './axiosInstance';
 import Cookies from "js-cookie"; 
 
 export const uploadDocument = async (formData) => {
-  const response = await axiosInstance.post(`/documents/upload`, formData);
-  return response.data;
+  try {
+    const response = await axiosInstance.post(`/documents/upload`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      withCredentials: true,
+    });
+    return response.data;
+  } catch (error) {
+    const message = error.response?.data?.message || error.message || "Upload document failed";
+    console.error("Upload document error:", error.response?.data || error);
+    throw new Error(message);
+  }
 };
 
 export const getAllDocuments = async (userId, page = 1, limit = 10, filters = {}) => {
@@ -253,5 +262,16 @@ export const getDeadlineStatusCounts = async (userId) => {
   } catch (error) {
     console.error("Failed to fetch deadline counts:", error);
     throw error;
+  }
+};
+
+// Search documents (global search)
+export const searchDocuments = async (params) => {
+  try {
+    const response = await axiosInstance.get(`/documents/search`, { params });
+    return response.data; // { ok, total, page, limit, items }
+  } catch (error) {
+    console.error("Search documents failed:", error.response?.data || error);
+    throw new Error(error.response?.data?.message || error.message || "Search failed");
   }
 };

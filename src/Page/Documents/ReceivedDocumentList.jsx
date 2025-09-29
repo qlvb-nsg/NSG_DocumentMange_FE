@@ -163,8 +163,65 @@ const ReceivedDocumentList = () => {
   };
 
   const handleSearch = () => {
-    // Reset về trang 1 và fetch lại dữ liệu với filters
-    fetchDocuments(1, pagination.pageSize);
+    // Client-side filtering for received list
+    let filtered = [...documents];
+    const id = (v) => (typeof v === "object" && v ? v._id : v);
+
+    if (filters.docIdentifier) {
+      const identifier = filters.docIdentifier.trim();
+      const parts = identifier.split("/").map((s) => s.trim());
+      const numPart = parts[0];
+      const codePart = parts.length > 1 ? parts[1] : null;
+      filtered = filtered.filter((doc) => {
+        let docNumMatch = true;
+        let docCodeMatch = true;
+        if (numPart) {
+          docNumMatch = doc.docNum?.toString().startsWith(numPart);
+        } else if (identifier.startsWith("/")) {
+          docNumMatch = !doc.docNum;
+        }
+        if (codePart !== null || (identifier.startsWith("/") && !numPart)) {
+          docCodeMatch = doc.docCode?.toLowerCase().includes((codePart || "").toLowerCase());
+        }
+        return identifier.includes("/") ? docNumMatch && docCodeMatch : docNumMatch;
+      });
+    }
+    if (filters.shortDescription) {
+      filtered = filtered.filter((doc) =>
+        doc.shortDescription?.toLowerCase().includes((filters.shortDescription || "").toLowerCase())
+      );
+    }
+    if (filters.issuingUnit) {
+      filtered = filtered.filter((doc) => id(doc.unit) === filters.issuingUnit);
+    }
+    if (filters.createAtRange[0] && filters.createAtRange[1]) {
+      const [from, to] = filters.createAtRange;
+      filtered = filtered.filter((doc) => {
+        if (!doc.createAt) return false;
+        const d = dayjs(doc.createAt).format("YYYY-MM-DD");
+        return d >= from && d <= to;
+      });
+    }
+    if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
+      const [from, to] = filters.deadlineRange;
+      filtered = filtered.filter((doc) => {
+        if (!doc.deadlineDay) return false;
+        const d = dayjs(doc.deadlineDay).format("YYYY-MM-DD");
+        return d >= from && d <= to;
+      });
+    }
+    if (filters.urgency) {
+      filtered = filtered.filter((doc) => doc.urgency === filters.urgency);
+    }
+    if (filters.year) {
+      filtered = filtered.filter((doc) => Number(doc.year) === Number(filters.year));
+    }
+    if (filters.docVariant) {
+      filtered = filtered.filter((doc) => id(doc.docVariant) === filters.docVariant);
+    }
+
+    setFilteredDocuments(filtered);
+    setPagination((prev) => ({ ...prev, total: filtered.length, current: 1 }));
   };
 
   const handleResetFilters = () => {
@@ -179,19 +236,19 @@ const ReceivedDocumentList = () => {
       docVariant: null,
       isRead: null,
     });
-    // Fetch lại dữ liệu với filters rỗng
-    setTimeout(() => fetchDocuments(1, pagination.pageSize), 100);
+    setFilteredDocuments(documents);
+    setPagination((prev) => ({ ...prev, total: documents.length, current: 1 }));
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
-    // Server-side pagination
-    fetchDocuments(paginationConfig.current, paginationConfig.pageSize);
-    
+    // Update local pagination and filters, then re-apply client filters
+    setPagination((prev) => ({ ...prev, current: paginationConfig.current, pageSize: paginationConfig.pageSize }));
     setFilters((prev) => ({
       ...prev,
       urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
       isRead: filtersFromTable.isRead ? filtersFromTable.isRead[0] : null,
     }));
+    setTimeout(() => handleSearch(), 0);
   };
 
 
