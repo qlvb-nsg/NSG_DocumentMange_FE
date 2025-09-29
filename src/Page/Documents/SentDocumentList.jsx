@@ -282,18 +282,23 @@ const SentDocumentList = () => {
   };
 
   const handleSearch = () => {
-    // Reset về trang 1 và fetch lại dữ liệu với filters
-    fetchDocuments(1, pagination.pageSize);
+    // Client-side filtering
+    const filtered = applyFilters();
+    setFilteredDocuments(filtered);
+    setPagination((prev) => ({ ...prev, total: filtered.length, current: 1 }));
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
-    // Server-side pagination
-    fetchDocuments(paginationConfig.current, paginationConfig.pageSize);
+    // Update local pagination and table filters, then re-apply client filters
+    setPagination((prev) => ({ ...prev, current: paginationConfig.current, pageSize: paginationConfig.pageSize }));
     setFilters((prev) => ({
       ...prev,
       urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
     }));
     setFilterType(filtersFromTable.docType ? filtersFromTable.docType[0] : "all");
+    const filtered = applyFilters();
+    setFilteredDocuments(filtered);
+    setPagination((prev) => ({ ...prev, total: filtered.length }));
   };
 
   const handleResetFilters = () => {
@@ -309,8 +314,9 @@ const SentDocumentList = () => {
       docVariant: null,
     });
     setFilterType("all");
-    // Fetch lại dữ liệu với filters rỗng
-    setTimeout(() => fetchDocuments(1, pagination.pageSize), 100);
+    // Reset to original dataset
+    setFilteredDocuments(documents);
+    setPagination((prev) => ({ ...prev, total: documents.length, current: 1 }));
   };
 
   const fetchUsers = async () => {
