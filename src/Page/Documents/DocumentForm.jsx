@@ -121,7 +121,10 @@ const DocumentForm = ({ mode = "create" }) => {
           });
         }
 
-        setFileList([]);
+        // Only reset fileList for create mode; keep existing files in update mode
+        if (mode !== "update") {
+          setFileList([]);
+        }
         setNextDocNum(null);
         setNextDocNumReceived(null);
       } catch (error) {
@@ -170,13 +173,17 @@ const DocumentForm = ({ mode = "create" }) => {
         // Set existing files
         if (doc.files && doc.files.length > 0) {
           const existingFiles = doc.files.map((file, index) => ({
-            uid: file.fileId || index,
-            name: file.fileName,
+            uid: String(file.fileId || index),
+            name: file.fileName || `file_${index + 1}`,
             status: 'done',
             url: `https://drive.google.com/file/d/${file.fileId}/view`,
             fileId: file.fileId,
+            type: file.mimeType || undefined,
+            size: undefined,
           }));
           setFileList(existingFiles);
+          // Keep form field in sync for Antd Form-controlled Upload
+          form.setFieldsValue({ files: existingFiles });
         }
 
         // Set signer info for display
