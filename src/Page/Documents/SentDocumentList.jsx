@@ -289,16 +289,18 @@ const SentDocumentList = () => {
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
-    // Update local pagination and table filters, then re-apply client filters
-    setPagination((prev) => ({ ...prev, current: paginationConfig.current, pageSize: paginationConfig.pageSize }));
+    const nextPage = paginationConfig.current || 1;
+    const nextPageSize = paginationConfig.pageSize || pagination.pageSize;
+
+    setPagination((prev) => ({ ...prev, current: nextPage, pageSize: nextPageSize }));
     setFilters((prev) => ({
       ...prev,
       urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
     }));
     setFilterType(filtersFromTable.docType ? filtersFromTable.docType[0] : "all");
-    const filtered = applyFilters();
-    setFilteredDocuments(filtered);
-    setPagination((prev) => ({ ...prev, total: filtered.length }));
+
+    // Server-side pagination: fetch the requested page
+    fetchDocuments(nextPage, nextPageSize);
   };
 
   const handleResetFilters = () => {

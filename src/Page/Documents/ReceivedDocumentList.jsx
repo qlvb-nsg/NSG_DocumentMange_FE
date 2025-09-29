@@ -241,14 +241,18 @@ const ReceivedDocumentList = () => {
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
-    // Update local pagination and filters, then re-apply client filters
-    setPagination((prev) => ({ ...prev, current: paginationConfig.current, pageSize: paginationConfig.pageSize }));
+    const nextPage = paginationConfig.current || 1;
+    const nextPageSize = paginationConfig.pageSize || pagination.pageSize;
+
+    setPagination((prev) => ({ ...prev, current: nextPage, pageSize: nextPageSize }));
     setFilters((prev) => ({
       ...prev,
       urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
       isRead: filtersFromTable.isRead ? filtersFromTable.isRead[0] : null,
     }));
-    setTimeout(() => handleSearch(), 0);
+
+    // Server-side pagination: fetch the requested page
+    fetchDocuments(nextPage, nextPageSize);
   };
 
 
