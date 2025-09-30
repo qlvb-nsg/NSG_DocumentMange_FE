@@ -93,7 +93,7 @@ const ReportPage = () => {
         return;
       }
 
-      const response = await getAllDocumentsApi(currentUserId);
+      const response = await getAllDocumentsApi(currentUserId, 1, 9999);
       if (response && response.success) {
         const allDocs = (response.data || []).map((doc) => ({
           ...doc,
@@ -604,7 +604,7 @@ const ReportPage = () => {
     <div className="p-4 md:p-6 bg-gray-50 min-h-screen">
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">Báo cáo văn bản</h2>
 
-      <Card class垂="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
+      <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 items-end">
           <InputNumber
             placeholder="Năm văn bản"
