@@ -87,7 +87,7 @@ const ReceivedDocumentList = () => {
         return;
       }
 
-      const response = await getDocumentsByAssignedToApi(currentUserId, page, pageSize, filters);
+      const response = await getDocumentsByAssignedToApi(currentUserId, 1, 9999, filters);
 
       if (response && response.success) {
         const allDocs = response.data || [];

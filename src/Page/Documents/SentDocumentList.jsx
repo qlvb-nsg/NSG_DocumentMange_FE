@@ -102,7 +102,7 @@ const SentDocumentList = () => {
         return;
       }
 
-      const response = await getAllDocumentsApi(currentUserId, page, pageSize, filters);
+      const response = await getAllDocumentsApi(currentUserId, 1, 9999, filters);
       if (response && response.success) {
         const allDocs = (response.data || []).map((doc) => ({
           ...doc,
