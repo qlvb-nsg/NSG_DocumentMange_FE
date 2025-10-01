@@ -292,15 +292,36 @@ const SentDocumentList = () => {
     const nextPage = paginationConfig.current || 1;
     const nextPageSize = paginationConfig.pageSize || pagination.pageSize;
 
-    setPagination((prev) => ({ ...prev, current: nextPage, pageSize: nextPageSize }));
-    setFilters((prev) => ({
-      ...prev,
+    // Update filters for table filters (urgency, docType)
+    const newFilters = {
+      ...filters,
       urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
-    }));
-    setFilterType(filtersFromTable.docType ? filtersFromTable.docType[0] : "all");
+    };
+    const newFilterType = filtersFromTable.docType ? filtersFromTable.docType[0] : "all";
 
-    // Server-side pagination: fetch the requested page
-    fetchDocuments(nextPage, nextPageSize);
+    setFilters(newFilters);
+    setFilterType(newFilterType);
+
+    // Apply client-side filtering with new filters
+    let filtered = [...documents];
+
+    // Apply urgency filter
+    if (newFilters.urgency) {
+      filtered = filtered.filter((doc) => doc.urgency === newFilters.urgency);
+    }
+
+    // Apply docType filter
+    if (newFilterType !== "all") {
+      filtered = filtered.filter((doc) => doc.docType === newFilterType);
+    }
+
+    setFilteredDocuments(filtered);
+    setPagination((prev) => ({ 
+      ...prev, 
+      current: nextPage, 
+      pageSize: nextPageSize,
+      total: filtered.length 
+    }));
   };
 
   const handleResetFilters = () => {

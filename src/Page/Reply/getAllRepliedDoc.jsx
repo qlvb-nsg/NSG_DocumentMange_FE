@@ -462,11 +462,22 @@ const RepliedDocList = () => {
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
+    const isFiltering = Boolean(
+      (filtersFromTable.replyBy && filtersFromTable.replyBy.length) ||
+      (filtersFromTable.representFor && filtersFromTable.representFor.length) ||
+      (filtersFromTable.docVariant && filtersFromTable.docVariant.length) ||
+      (filtersFromTable.status && filtersFromTable.status.length)
+    );
+
+    const nextCurrent = isFiltering ? 1 : (paginationConfig.current || 1);
+    const nextPageSize = paginationConfig.pageSize || pagination.pageSize;
+
     setPagination((prev) => ({
       ...prev,
-      current: paginationConfig.current,
-      pageSize: paginationConfig.pageSize,
+      current: nextCurrent,
+      pageSize: nextPageSize,
     }));
+
     setFilters((prev) => ({
       ...prev,
       replyBy: filtersFromTable.replyBy ? filtersFromTable.replyBy[0] : null,
@@ -522,6 +533,7 @@ const RepliedDocList = () => {
                 value: user._id,
               })),
               // filterMultiple: false,
+              filteredValue: filters.replyBy ? [filters.replyBy] : null,
             },
           ]
         : [
@@ -560,6 +572,7 @@ const RepliedDocList = () => {
           value: variant._id,
         })),
         filterMultiple: false,
+        filteredValue: filters.originalDocVariant ? [filters.originalDocVariant] : null,
       },
       {
         title: "Số ký hiệu văn bản",
@@ -622,6 +635,7 @@ const RepliedDocList = () => {
           { text: "Đã từ chối", value: "rejected" },
         ],
         filterMultiple: false,
+        filteredValue: filters.status ? [filters.status] : null,
       },
       {
         title: "Tệp đính kèm",
