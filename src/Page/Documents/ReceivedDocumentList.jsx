@@ -116,6 +116,7 @@ const ReceivedDocumentList = () => {
     }
   }, [userId, userRole, pagination.pageSize, filters]);
 
+
   // Server-side pagination - không cần client-side filtering
   // const applyFilters = useCallback(() => {
   //   ... (client-side filtering logic removed)
@@ -219,6 +220,17 @@ const ReceivedDocumentList = () => {
     if (filters.docVariant) {
       filtered = filtered.filter((doc) => id(doc.docVariant) === filters.docVariant);
     }
+    if (filters.isRead !== null) {
+      filtered = filtered.filter((doc) => {
+        const userAssignment = doc.assignedToUsers?.find(
+          (assignment) => {
+            if (!assignment || !assignment.userId) return false;
+            return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId;
+          }
+        );
+        return userAssignment?.isRead === filters.isRead;
+      });
+    }
 
     setFilteredDocuments(filtered);
     setPagination((prev) => ({ ...prev, total: filtered.length, current: 1 }));
@@ -244,15 +256,44 @@ const ReceivedDocumentList = () => {
     const nextPage = paginationConfig.current || 1;
     const nextPageSize = paginationConfig.pageSize || pagination.pageSize;
 
-    setPagination((prev) => ({ ...prev, current: nextPage, pageSize: nextPageSize }));
-    setFilters((prev) => ({
-      ...prev,
+    // Update filters for table filters (urgency, isRead)
+    const newFilters = {
+      ...filters,
       urgency: filtersFromTable.urgency ? filtersFromTable.urgency[0] : null,
       isRead: filtersFromTable.isRead ? filtersFromTable.isRead[0] : null,
-    }));
+    };
 
-    // Server-side pagination: fetch the requested page
-    fetchDocuments(nextPage, nextPageSize);
+    setFilters(newFilters);
+
+    // Apply client-side filtering with new filters
+    let filtered = [...documents];
+    const id = (v) => (typeof v === "object" && v ? v._id : v);
+
+    // Apply urgency filter
+    if (newFilters.urgency) {
+      filtered = filtered.filter((doc) => doc.urgency === newFilters.urgency);
+    }
+
+    // Apply isRead filter
+    if (newFilters.isRead !== null) {
+      filtered = filtered.filter((doc) => {
+        const userAssignment = doc.assignedToUsers?.find(
+          (assignment) => {
+            if (!assignment || !assignment.userId) return false;
+            return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId;
+          }
+        );
+        return userAssignment?.isRead === newFilters.isRead;
+      });
+    }
+
+    setFilteredDocuments(filtered);
+    setPagination((prev) => ({ 
+      ...prev, 
+      current: nextPage, 
+      pageSize: nextPageSize,
+      total: filtered.length 
+    }));
   };
 
 
