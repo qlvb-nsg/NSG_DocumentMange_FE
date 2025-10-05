@@ -138,12 +138,22 @@ const SentDocumentList = () => {
         });
         setDocuments(allDocs);
         setFilteredDocuments(allDocs);
+        
+        // Use actual total from API but limit display to 50 max
+        const actualTotal = response.totalDocuments || 0;
+        const maxTotal = Math.min(actualTotal, 50);
+        
         setPagination((prev) => ({
           ...prev,
-          total: response.totalDocuments || 0,
+          total: maxTotal,
           current: page,
           pageSize: pageSize,
         }));
+        
+        // If we're trying to access beyond 50 documents, show warning
+        if (actualTotal > 50 && page > Math.ceil(50 / pageSize)) {
+          message.warning("Chỉ hiển thị 50 văn bản mới nhất. Dùng bộ lọc để xem tất cả văn bản.");
+        }
       } else {
         message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
         setDocuments([]);
@@ -185,7 +195,6 @@ const SentDocumentList = () => {
 
       // Build API parameters for searchDocuments API
       const apiParams = {
-        userId: currentUserId,
         page,
         limit: pageSize,
         sortBy: "createdAt",
@@ -218,9 +227,6 @@ const SentDocumentList = () => {
       if (searchFilters.createAtRange[0] && searchFilters.createAtRange[1]) {
         apiParams.createFrom = searchFilters.createAtRange[0];
         apiParams.createTo = searchFilters.createAtRange[1];
-      }
-      if (currentFilterType !== "all") {
-        apiParams.docType = currentFilterType;
       }
 
       const response = await searchDocumentsApi(apiParams);

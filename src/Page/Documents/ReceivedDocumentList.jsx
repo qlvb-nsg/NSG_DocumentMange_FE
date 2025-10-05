@@ -5,6 +5,7 @@ import { Table, Spin, message, Modal, Card, Tag, Button, Select, DatePicker, Inp
 import { EyeOutlined, CheckOutlined, MessageOutlined, SearchOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
   getDocumentsByAssignedTo as getDocumentsByAssignedToApi,
+  searchDocuments as searchDocumentsApi,
   markAsRead as markAsReadApi,
 } from "../../api/documentApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
@@ -63,6 +64,29 @@ const ReceivedDocumentList = () => {
     isRead: null,
   });
 
+  // Function to populate document data with names from IDs
+  const populateDocumentData = useCallback((doc) => {
+    // Find docVariant name
+    if (typeof doc.docVariant === 'string') {
+      const variant = docVariants.find(v => v._id === doc.docVariant);
+      doc.docVariant = variant ? { _id: doc.docVariant, docVariantName: variant.docVariantName } : { _id: doc.docVariant, docVariantName: 'Unknown' };
+    }
+
+    // Find sentBy name
+    if (typeof doc.sentBy === 'string') {
+      const user = users.find(u => u._id === doc.sentBy);
+      doc.sentBy = user ? { _id: doc.sentBy, name: user.name } : { _id: doc.sentBy, name: 'Unknown' };
+    }
+
+    // Find signer name
+    if (typeof doc.signer === 'string') {
+      const user = users.find(u => u._id === doc.signer);
+      doc.signer = user ? { _id: doc.signer, name: user.name } : { _id: doc.signer, name: 'Unknown' };
+    }
+
+    return doc;
+  }, [users, docVariants]);
+
   const fetchDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize) => {
     setLoading(true);
     try {
@@ -87,15 +111,126 @@ const ReceivedDocumentList = () => {
         return;
       }
 
-      const response = await getDocumentsByAssignedToApi(currentUserId, 1, 9999, filters);
+      // Use pagination but limit total to 50 documents
+      const response = await getDocumentsByAssignedToApi(currentUserId, page, pageSize, filters);
 
       if (response && response.success) {
         const allDocs = response.data || [];
         setDocuments(allDocs);
         setFilteredDocuments(allDocs);
+        
+        // Use actual total from API but limit display to 50 max
+        const actualTotal = response.totalDocuments || 0;
+        const maxTotal = Math.min(actualTotal, 50);
+        
         setPagination((prev) => ({
           ...prev,
-          total: response.totalDocuments || 0,
+          total: maxTotal,
+          current: page,
+          pageSize: pageSize,
+        }));
+        
+        // If we're trying to access beyond 50 documents, show warning
+        if (actualTotal > 50 && page > Math.ceil(50 / pageSize)) {
+          message.warning("Chỉ hiển thị 50 văn bản mới nhất. Dùng bộ lọc để xem tất cả văn bản.");
+        }
+      } else {
+        message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
+        setDocuments([]);
+        setFilteredDocuments([]);
+        setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
+      }
+    } catch (error) {
+      message.error("Lỗi khi lấy dữ liệu tài liệu: " + error.message);
+      console.error("Error fetching documents:", error);
+      setDocuments([]);
+      setFilteredDocuments([]);
+      setPagination((prev) => ({ ...prev, total: 0, current: 1 }));
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, userRole, pagination.pageSize, filters]);
+
+  // Search documents with API search
+  const searchDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize, searchFilters = filters) => {
+    setLoading(true);
+    try {
+      const accessToken = Cookies.get("accessToken");
+      if (!accessToken) {
+        message.error("Không tìm thấy accessToken!");
+        return;
+      }
+
+      let currentUserId = userId;
+      let currentUserRole = userRole;
+      if (!currentUserId || !currentUserRole) {
+        const decodedToken = jwtDecode(accessToken);
+        currentUserId = decodedToken?.userId;
+        currentUserRole = decodedToken?.role;
+        setUserId(currentUserId);
+        setUserRole(currentUserRole);
+      }
+
+      if (!currentUserId) {
+        message.error("Không tìm thấy userId trong token!");
+        return;
+      }
+
+      // Build API parameters for searchDocuments API with default docType = "received"
+      const apiParams = {
+        userId: currentUserId,
+        docType: "received", // Default docType for received documents
+        page,
+        limit: pageSize,
+        sortBy: "createdAt",
+        sortDir: "desc"
+      };
+
+      // Map frontend filters to searchDocuments API parameters
+      if (searchFilters.docIdentifier) {
+        apiParams.soKyHieu = searchFilters.docIdentifier;
+      }
+      if (searchFilters.shortDescription) {
+        apiParams.shortDescription = searchFilters.shortDescription;
+      }
+      if (searchFilters.issuingUnit) {
+        apiParams.unit = searchFilters.issuingUnit;
+      }
+      if (searchFilters.year) {
+        apiParams.year = searchFilters.year;
+      }
+      if (searchFilters.urgency) {
+        apiParams.urgency = searchFilters.urgency;
+      }
+      if (searchFilters.docVariant) {
+        apiParams.docVariant = searchFilters.docVariant;
+      }
+      if (searchFilters.deadlineRange[0] && searchFilters.deadlineRange[1]) {
+        apiParams.deadlineFrom = searchFilters.deadlineRange[0];
+        apiParams.deadlineTo = searchFilters.deadlineRange[1];
+      }
+      if (searchFilters.createAtRange[0] && searchFilters.createAtRange[1]) {
+        apiParams.createFrom = searchFilters.createAtRange[0];
+        apiParams.createTo = searchFilters.createAtRange[1];
+      }
+      if (searchFilters.isRead !== null) {
+        apiParams.isRead = searchFilters.isRead;
+      }
+
+      const response = await searchDocumentsApi(apiParams);
+      if (response && response.ok) {
+        const allDocs = (response.items || []).map((doc) => {
+          const processedDoc = {
+            ...doc,
+            files: Array.isArray(doc.files) ? doc.files : [],
+          };
+          return populateDocumentData(processedDoc);
+        });
+        setDocuments(allDocs);
+        setFilteredDocuments(allDocs);
+        setPagination((prev) => ({
+          ...prev,
+          total: response.total || 0,
           current: page,
           pageSize: pageSize,
         }));
@@ -114,7 +249,7 @@ const ReceivedDocumentList = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId, userRole, pagination.pageSize, filters]);
+  }, [userId, userRole, pagination.pageSize, filters, populateDocumentData]);
 
 
   // Server-side pagination - không cần client-side filtering
@@ -157,87 +292,19 @@ const ReceivedDocumentList = () => {
       fetchDocuments(1, pagination.pageSize);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, pagination.pageSize]);
+  }, [userId]);
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleSearch = () => {
-    // Client-side filtering for received list
-    let filtered = [...documents];
-    const id = (v) => (typeof v === "object" && v ? v._id : v);
-
-    if (filters.docIdentifier) {
-      const identifier = filters.docIdentifier.trim();
-      const parts = identifier.split("/").map((s) => s.trim());
-      const numPart = parts[0];
-      const codePart = parts.length > 1 ? parts[1] : null;
-      filtered = filtered.filter((doc) => {
-        let docNumMatch = true;
-        let docCodeMatch = true;
-        if (numPart) {
-          docNumMatch = doc.docNum?.toString().startsWith(numPart);
-        } else if (identifier.startsWith("/")) {
-          docNumMatch = !doc.docNum;
-        }
-        if (codePart !== null || (identifier.startsWith("/") && !numPart)) {
-          docCodeMatch = doc.docCode?.toLowerCase().includes((codePart || "").toLowerCase());
-        }
-        return identifier.includes("/") ? docNumMatch && docCodeMatch : docNumMatch;
-      });
-    }
-    if (filters.shortDescription) {
-      filtered = filtered.filter((doc) =>
-        doc.shortDescription?.toLowerCase().includes((filters.shortDescription || "").toLowerCase())
-      );
-    }
-    if (filters.issuingUnit) {
-      filtered = filtered.filter((doc) => id(doc.unit) === filters.issuingUnit);
-    }
-    if (filters.createAtRange[0] && filters.createAtRange[1]) {
-      const [from, to] = filters.createAtRange;
-      filtered = filtered.filter((doc) => {
-        if (!doc.createAt) return false;
-        const d = dayjs(doc.createAt).format("YYYY-MM-DD");
-        return d >= from && d <= to;
-      });
-    }
-    if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
-      const [from, to] = filters.deadlineRange;
-      filtered = filtered.filter((doc) => {
-        if (!doc.deadlineDay) return false;
-        const d = dayjs(doc.deadlineDay).format("YYYY-MM-DD");
-        return d >= from && d <= to;
-      });
-    }
-    if (filters.urgency) {
-      filtered = filtered.filter((doc) => doc.urgency === filters.urgency);
-    }
-    if (filters.year) {
-      filtered = filtered.filter((doc) => Number(doc.year) === Number(filters.year));
-    }
-    if (filters.docVariant) {
-      filtered = filtered.filter((doc) => id(doc.docVariant) === filters.docVariant);
-    }
-    if (filters.isRead !== null) {
-      filtered = filtered.filter((doc) => {
-        const userAssignment = doc.assignedToUsers?.find(
-          (assignment) => {
-            if (!assignment || !assignment.userId) return false;
-            return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId;
-          }
-        );
-        return userAssignment?.isRead === filters.isRead;
-      });
-    }
-
-    setFilteredDocuments(filtered);
-    setPagination((prev) => ({ ...prev, total: filtered.length, current: 1 }));
+    // Use API search with filters
+    searchDocuments(1, pagination.pageSize, filters);
   };
 
   const handleResetFilters = () => {
-    setFilters({
+    const resetFilters = {
       docIdentifier: "",
       shortDescription: "",
       issuingUnit: null,
@@ -247,9 +314,10 @@ const ReceivedDocumentList = () => {
       year: null,
       docVariant: null,
       isRead: null,
-    });
-    setFilteredDocuments(documents);
-    setPagination((prev) => ({ ...prev, total: documents.length, current: 1 }));
+    };
+    setFilters(resetFilters);
+    // Use normal fetchDocuments (no filters)
+    fetchDocuments(1, pagination.pageSize);
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
@@ -265,35 +333,20 @@ const ReceivedDocumentList = () => {
 
     setFilters(newFilters);
 
-    // Apply client-side filtering with new filters
-    let filtered = [...documents];
-    const id = (v) => (typeof v === "object" && v ? v._id : v);
+    // Check if we have any active filters
+    const hasActiveFilters = Object.values(newFilters).some(value => 
+      value !== null && value !== "" && 
+      !(Array.isArray(value) && value.length === 0) &&
+      !(Array.isArray(value) && value.every(v => v === null))
+    );
 
-    // Apply urgency filter
-    if (newFilters.urgency) {
-      filtered = filtered.filter((doc) => doc.urgency === newFilters.urgency);
+    if (hasActiveFilters) {
+      // Use search API if filters are active
+      searchDocuments(nextPage, nextPageSize, newFilters);
+    } else {
+      // Use normal fetchDocuments if no filters
+      fetchDocuments(nextPage, nextPageSize);
     }
-
-    // Apply isRead filter
-    if (newFilters.isRead !== null) {
-      filtered = filtered.filter((doc) => {
-        const userAssignment = doc.assignedToUsers?.find(
-          (assignment) => {
-            if (!assignment || !assignment.userId) return false;
-            return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId;
-          }
-        );
-        return userAssignment?.isRead === newFilters.isRead;
-      });
-    }
-
-    setFilteredDocuments(filtered);
-    setPagination((prev) => ({ 
-      ...prev, 
-      current: nextPage, 
-      pageSize: nextPageSize,
-      total: filtered.length 
-    }));
   };
 
 
@@ -369,26 +422,20 @@ const ReceivedDocumentList = () => {
       const response = await markAsReadApi(userId, documentId);
       if (response.success) {
         message.success("Đánh dấu đã xem thành công!");
-        const updateDocs = (prev) =>
-          prev.map((doc) =>
-            doc._id === documentId
-              ? {
-                ...doc,
-                assignedToUsers: doc.assignedToUsers?.map((assignment) => {
-                  if (!assignment || !assignment.userId) return assignment;
-                  return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId
-                    ? {
-                      ...assignment,
-                      isRead: true,
-                      receivedDate: response.data?.receivedDate || new Date().toISOString(),
-                    }
-                    : assignment;
-                }) || [],
-              }
-              : doc
-          );
-        setDocuments(updateDocs);
-        setFilteredDocuments(updateDocs);
+        // Refresh data using current filters
+        const hasActiveFilters = Object.values(filters).some(value => 
+          value !== null && value !== "" && 
+          !(Array.isArray(value) && value.length === 0) &&
+          !(Array.isArray(value) && value.every(v => v === null))
+        );
+        
+        if (hasActiveFilters) {
+          // Use search API if filters are active
+          searchDocuments(pagination.current, pagination.pageSize, filters);
+        } else {
+          // Use normal fetchDocuments if no filters
+          fetchDocuments(pagination.current, pagination.pageSize);
+        }
         refetchNotificationCounts();
       } else {
         message.error(response.message || "Đánh dấu đã xem thất bại!");
@@ -838,7 +885,6 @@ const ReceivedDocumentList = () => {
           pagination={{
             ...pagination,
             showSizeChanger: true,
-            showQuickJumper: true,
             showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} tài liệu`,
           }}
           onChange={handleTableChange}
