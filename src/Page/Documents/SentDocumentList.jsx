@@ -19,6 +19,7 @@ import {
 import { EyeOutlined, EditOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined } from "@ant-design/icons";
 import {
   getAllDocuments as getAllDocumentsApi,
+  searchDocuments as searchDocumentsApi,
   deleteDocument as deleteDocumentApi,
 } from "../../api/documentApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
@@ -78,7 +79,31 @@ const SentDocumentList = () => {
     docVariant: null,
   });
 
-  const fetchDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize) => {
+  // Function to populate document data with names from IDs
+  const populateDocumentData = useCallback((doc) => {
+    // Find docVariant name
+    if (typeof doc.docVariant === 'string') {
+      const variant = docVariants.find(v => v._id === doc.docVariant);
+      doc.docVariant = variant ? { _id: doc.docVariant, docVariantName: variant.docVariantName } : { _id: doc.docVariant, docVariantName: 'Unknown' };
+    }
+
+    // Find sentBy name
+    if (typeof doc.sentBy === 'string') {
+      const user = users.find(u => u._id === doc.sentBy);
+      doc.sentBy = user ? { _id: doc.sentBy, name: user.name } : { _id: doc.sentBy, name: 'Unknown' };
+    }
+
+    // Find signer name
+    if (typeof doc.signer === 'string') {
+      const user = users.find(u => u._id === doc.signer);
+      doc.signer = user ? { _id: doc.signer, name: user.name } : { _id: doc.signer, name: 'Unknown' };
+    }
+
+    return doc;
+  }, [users, docVariants]);
+
+  // Load all documents without filtering (for initial load or when no filters applied)
+  const fetchAllDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize) => {
     setLoading(true);
     try {
       const accessToken = Cookies.get("accessToken");
@@ -102,12 +127,15 @@ const SentDocumentList = () => {
         return;
       }
 
-      const response = await getAllDocumentsApi(currentUserId, 1, 9999, filters);
+      const response = await getAllDocumentsApi(currentUserId, page, pageSize, {});
       if (response && response.success) {
-        const allDocs = (response.data || []).map((doc) => ({
-          ...doc,
-          files: Array.isArray(doc.files) ? doc.files : [],
-        }));
+        const allDocs = (response.data || []).map((doc) => {
+          const processedDoc = {
+            ...doc,
+            files: Array.isArray(doc.files) ? doc.files : [],
+          };
+          return populateDocumentData(processedDoc);
+        });
         setDocuments(allDocs);
         setFilteredDocuments(allDocs);
         setPagination((prev) => ({
@@ -128,129 +156,105 @@ const SentDocumentList = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId, userRole, pagination.pageSize, filters]);
+  }, [userId, userRole, pagination.pageSize, populateDocumentData]);
 
-  const applyFilters = useCallback(() => {
-    let filtered = [...documents];
+  // Search documents with filtering
+  const fetchDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize, searchFilters = filters, currentFilterType = filterType) => {
+    setLoading(true);
+    try {
+      const accessToken = Cookies.get("accessToken");
+      if (!accessToken) {
+        message.error("Không tìm thấy accessToken!");
+        return;
+      }
 
-    if (
-      filters.docIdentifier ||
-      filters.shortDescription ||
-      filters.recipients.length > 0 ||
-      (filters.deadlineRange[0] && filters.deadlineRange[1]) ||
-      (filters.createAtRange[0] && filters.createAtRange[1]) ||
-      filters.unit ||
-      filters.urgency ||
-      filters.year ||
-      filters.docVariant
-    ) {
-      if (filters.docIdentifier) {
-        const identifier = filters.docIdentifier.trim();
-        const parts = identifier.split("/").map((s) => s.trim());
-        const numPart = parts[0];
-        const codePart = parts.length > 1 ? parts[1] : null;
+      let currentUserId = userId;
+      let currentUserRole = userRole;
+      if (!currentUserId || !currentUserRole) {
+        const decodedToken = jwtDecode(accessToken);
+        currentUserId = decodedToken?.userId;
+        currentUserRole = decodedToken?.role;
+        setUserId(currentUserId);
+        setUserRole(currentUserRole);
+      }
 
-        filtered = filtered.filter((doc) => {
-          let docNumMatch = true;
-          let docCodeMatch = true;
+      if (!currentUserId) {
+        message.error("Không tìm thấy userId trong token!");
+        return;
+      }
 
-          if (numPart) {
-            docNumMatch = doc.docNum?.toString().startsWith(numPart);
-          } else if (identifier.startsWith("/")) {
-            docNumMatch = !doc.docNum;
-          }
+      // Build API parameters for searchDocuments API
+      const apiParams = {
+        userId: currentUserId,
+        page,
+        limit: pageSize,
+        sortBy: "createdAt",
+        sortDir: "desc"
+      };
 
-          if (codePart !== null || (identifier.startsWith("/") && !numPart)) {
-            docCodeMatch = doc.docCode?.toLowerCase().includes((codePart || "").toLowerCase());
-          }
+      // Map frontend filters to searchDocuments API parameters
+      if (searchFilters.docIdentifier) {
+        apiParams.soKyHieu = searchFilters.docIdentifier;
+      }
+      if (searchFilters.shortDescription) {
+        apiParams.shortDescription = searchFilters.shortDescription;
+      }
+      if (searchFilters.recipients && searchFilters.recipients.length > 0) {
+        apiParams.executors = searchFilters.recipients.join(",");
+      }
+      if (searchFilters.year) {
+        apiParams.year = searchFilters.year;
+      }
+      if (searchFilters.urgency) {
+        apiParams.urgency = searchFilters.urgency;
+      }
+      if (searchFilters.docVariant) {
+        apiParams.docVariant = searchFilters.docVariant;
+      }
+      if (searchFilters.deadlineRange[0] && searchFilters.deadlineRange[1]) {
+        apiParams.deadlineFrom = searchFilters.deadlineRange[0];
+        apiParams.deadlineTo = searchFilters.deadlineRange[1];
+      }
+      if (searchFilters.createAtRange[0] && searchFilters.createAtRange[1]) {
+        apiParams.createFrom = searchFilters.createAtRange[0];
+        apiParams.createTo = searchFilters.createAtRange[1];
+      }
+      if (currentFilterType !== "all") {
+        apiParams.docType = currentFilterType;
+      }
 
-          if (identifier.includes("/")) {
-            return docNumMatch && docCodeMatch;
-          } else {
-            return docNumMatch;
-          }
+      const response = await searchDocumentsApi(apiParams);
+      if (response && response.ok) {
+        const allDocs = (response.items || []).map((doc) => {
+          const processedDoc = {
+            ...doc,
+            files: Array.isArray(doc.files) ? doc.files : [],
+          };
+          return populateDocumentData(processedDoc);
         });
+        setDocuments(allDocs);
+        setFilteredDocuments(allDocs);
+        setPagination((prev) => ({
+          ...prev,
+          total: response.total || 0,
+          current: page,
+          pageSize: pageSize,
+        }));
+      } else {
+        message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
+        setDocuments([]);
+        setFilteredDocuments([]);
       }
-      if (filters.shortDescription) {
-        filtered = filtered.filter((doc) =>
-          doc.shortDescription?.toLowerCase().includes(filters.shortDescription.toLowerCase())
-        );
-      }
-      if (filters.recipients.length > 0) {
-        filtered = filtered.filter((doc) =>
-          doc.assignedToUsers?.some((assign) =>
-            filters.recipients.includes(assign.userId?._id || assign.userId)
-          )
-        );
-      }
-      if (filters.deadlineRange[0] && filters.deadlineRange[1]) {
-        const startDeadline = dayjs(filters.deadlineRange[0]).startOf("day");
-        const endDeadline = dayjs(filters.deadlineRange[1]).endOf("day");
-        filtered = filtered.filter((doc) => {
-          const deadline = doc.deadlineDay ? dayjs(doc.deadlineDay) : null;
-          return (
-            deadline &&
-            deadline.isValid() &&
-            !deadline.isBefore(startDeadline) &&
-            !deadline.isAfter(endDeadline)
-          );
-        });
-      }
-      if (filters.createAtRange[0] && filters.createAtRange[1]) {
-        const startCreateAt = dayjs(filters.createAtRange[0]).startOf("day");
-        const endCreateAt = dayjs(filters.createAtRange[1]).endOf("day");
-        filtered = filtered.filter((doc) => {
-          const createAt = doc.createAt ? dayjs(doc.createAt) : null;
-          return (
-            createAt &&
-            createAt.isValid() &&
-            !createAt.isBefore(startCreateAt) &&
-            !createAt.isAfter(endCreateAt)
-          );
-        });
-      }
-      if (filters.unit) {
-        filtered = filtered.filter((doc) => doc.unit?._id === filters.unit);
-      }
-      if (filters.urgency) {
-        filtered = filtered.filter((doc) => doc.urgency === filters.urgency);
-      }
-      if (filters.year) {
-        filtered = filtered.filter((doc) => {
-          return (
-            doc.year !== null &&
-            doc.year !== undefined &&
-            Number(doc.year) === Number(filters.year)
-          );
-        });
-      }
-      if (filters.docVariant) {
-        filtered = filtered.filter((doc) =>
-          doc.docVariant?._id
-            ? doc.docVariant._id === filters.docVariant
-            : doc.docVariant === filters.docVariant
-        );
-      }
+    } catch (error) {
+      message.error("Lỗi khi lấy dữ liệu tài liệu: " + error.message);
+      setDocuments([]);
+      setFilteredDocuments([]);
+    } finally {
+      setLoading(false);
     }
+  }, [userId, userRole, pagination.pageSize, filters, filterType, populateDocumentData]);
 
-    if (filterType !== "all") {
-      filtered = filtered.filter((doc) => doc.docType === filterType);
-    }
-
-    return filtered;
-  }, [documents, filters, filterType]);
-
-  // Server-side pagination - không cần client-side filtering
-  // const filteredDocs = useMemo(() => {
-  //   return applyFilters();
-  // }, [applyFilters]);
-
-  // useEffect(() => {
-  //   setFilteredDocuments(filteredDocs);
-  //   setPagination((prev) => ({ ...prev, total: filteredDocs.length }));
-  // }, [filteredDocs]);
-
-  // Server-side pagination - không cần client-side slicing
+  // All filtering is now handled by API
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -272,20 +276,31 @@ const SentDocumentList = () => {
 
   useEffect(() => {
     if (userId) {
-      fetchDocuments(1, pagination.pageSize);
+      // Load all documents initially (no filters)
+      fetchAllDocuments(1, pagination.pageSize);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, pagination.pageSize]);
+  }, [userId]);
 
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleSearch = () => {
-    // Client-side filtering
-    const filtered = applyFilters();
-    setFilteredDocuments(filtered);
-    setPagination((prev) => ({ ...prev, total: filtered.length, current: 1 }));
+    // Check if we have any active filters
+    const hasActiveFilters = Object.values(filters).some(value => 
+      value !== null && value !== "" && 
+      !(Array.isArray(value) && value.length === 0) &&
+      !(Array.isArray(value) && value.every(v => v === null))
+    ) || filterType !== "all";
+
+    if (hasActiveFilters) {
+      // Use search API if filters are active
+      fetchDocuments(1, pagination.pageSize, filters, filterType);
+    } else {
+      // Use getAll API if no filters
+      fetchAllDocuments(1, pagination.pageSize);
+    }
   };
 
   const handleTableChange = (paginationConfig, filtersFromTable) => {
@@ -302,30 +317,24 @@ const SentDocumentList = () => {
     setFilters(newFilters);
     setFilterType(newFilterType);
 
-    // Apply client-side filtering with new filters
-    let filtered = [...documents];
+    // Check if we have any active filters
+    const hasActiveFilters = Object.values(newFilters).some(value => 
+      value !== null && value !== "" && 
+      !(Array.isArray(value) && value.length === 0) &&
+      !(Array.isArray(value) && value.every(v => v === null))
+    ) || newFilterType !== "all";
 
-    // Apply urgency filter
-    if (newFilters.urgency) {
-      filtered = filtered.filter((doc) => doc.urgency === newFilters.urgency);
+    if (hasActiveFilters) {
+      // Use search API if filters are active
+      fetchDocuments(nextPage, nextPageSize, newFilters, newFilterType);
+    } else {
+      // Use getAll API if no filters
+      fetchAllDocuments(nextPage, nextPageSize);
     }
-
-    // Apply docType filter
-    if (newFilterType !== "all") {
-      filtered = filtered.filter((doc) => doc.docType === newFilterType);
-    }
-
-    setFilteredDocuments(filtered);
-    setPagination((prev) => ({ 
-      ...prev, 
-      current: nextPage, 
-      pageSize: nextPageSize,
-      total: filtered.length 
-    }));
   };
 
   const handleResetFilters = () => {
-    setFilters({
+    const resetFilters = {
       docIdentifier: "",
       shortDescription: "",
       recipients: [],
@@ -335,11 +344,11 @@ const SentDocumentList = () => {
       urgency: null,
       year: null,
       docVariant: null,
-    });
+    };
+    setFilters(resetFilters);
     setFilterType("all");
-    // Reset to original dataset
-    setFilteredDocuments(documents);
-    setPagination((prev) => ({ ...prev, total: documents.length, current: 1 }));
+    // Reset using getAllDocuments API (no filters)
+    fetchAllDocuments(1, pagination.pageSize);
   };
 
   const fetchUsers = async () => {
@@ -413,10 +422,20 @@ const SentDocumentList = () => {
       const response = await deleteDocumentApi(documentId, userId);
       if (response.success) {
         message.success("Xóa văn bản thành công!");
-        const updatedDocs = documents.filter((doc) => doc._id !== documentId);
-        setDocuments(updatedDocs);
-        setFilteredDocuments(updatedDocs);
-        setPagination((prev) => ({ ...prev, total: updatedDocs.length }));
+        // Refresh data - check if we have active filters
+        const hasActiveFilters = Object.values(filters).some(value => 
+          value !== null && value !== "" && 
+          !(Array.isArray(value) && value.length === 0) &&
+          !(Array.isArray(value) && value.every(v => v === null))
+        );
+        
+        if (hasActiveFilters || filterType !== "all") {
+          // Use search API if filters are active
+          fetchDocuments(pagination.current, pagination.pageSize, filters, filterType);
+        } else {
+          // Use getAll API if no filters
+          fetchAllDocuments(pagination.current, pagination.pageSize);
+        }
         refetchNotificationCounts();
       } else {
         message.error(response.message || "Xóa văn bản thất bại!");
