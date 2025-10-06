@@ -70,6 +70,32 @@ const ReceivedDocumentList = () => {
     if (typeof doc.docVariant === 'string') {
       const variant = docVariants.find(v => v._id === doc.docVariant);
       doc.docVariant = variant ? { _id: doc.docVariant, docVariantName: variant.docVariantName } : { _id: doc.docVariant, docVariantName: 'Unknown' };
+    } else if (doc.docVariant && typeof doc.docVariant === 'object') {
+      // If docVariant is already an object, ensure it has docVariantName
+      if (!doc.docVariant.docVariantName) {
+        const variant = docVariants.find(v => v._id === doc.docVariant._id);
+        if (variant) {
+          doc.docVariant.docVariantName = variant.docVariantName;
+        } else {
+          doc.docVariant.docVariantName = 'Unknown';
+        }
+      }
+    }
+
+    // Find unit name
+    if (typeof doc.unit === 'string') {
+      const unit = units.find(u => u._id === doc.unit);
+      doc.unit = unit ? { _id: doc.unit, unitName: unit.unitName } : { _id: doc.unit, unitName: 'Unknown' };
+    } else if (doc.unit && typeof doc.unit === 'object') {
+      // If unit is already an object, ensure it has unitName
+      if (!doc.unit.unitName) {
+        const unit = units.find(u => u._id === doc.unit._id);
+        if (unit) {
+          doc.unit.unitName = unit.unitName;
+        } else {
+          doc.unit.unitName = 'Unknown';
+        }
+      }
     }
 
     // Find sentBy name
@@ -85,7 +111,7 @@ const ReceivedDocumentList = () => {
     }
 
     return doc;
-  }, [users, docVariants]);
+  }, [users, docVariants, units]);
 
   const fetchDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize) => {
     setLoading(true);
@@ -115,7 +141,13 @@ const ReceivedDocumentList = () => {
       const response = await getDocumentsByAssignedToApi(currentUserId, page, pageSize, filters);
 
       if (response && response.success) {
-        const allDocs = response.data || [];
+        const allDocs = (response.data || []).map((doc) => {
+          const processedDoc = {
+            ...doc,
+            files: Array.isArray(doc.files) ? doc.files : [],
+          };
+          return populateDocumentData(processedDoc);
+        });
         setDocuments(allDocs);
         setFilteredDocuments(allDocs);
         
@@ -149,7 +181,7 @@ const ReceivedDocumentList = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId, userRole, pagination.pageSize, filters]);
+  }, [userId, userRole, pagination.pageSize, filters, populateDocumentData]);
 
   // Search documents with API search
   const searchDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize, searchFilters = filters) => {
@@ -212,6 +244,9 @@ const ReceivedDocumentList = () => {
       if (searchFilters.createAtRange[0] && searchFilters.createAtRange[1]) {
         apiParams.createFrom = searchFilters.createAtRange[0];
         apiParams.createTo = searchFilters.createAtRange[1];
+      }
+      if (searchFilters.issuingUnit) {
+        apiParams.unit = searchFilters.issuingUnit;
       }
       if (searchFilters.isRead !== null) {
         apiParams.isRead = searchFilters.isRead;
@@ -591,9 +626,12 @@ const ReceivedDocumentList = () => {
     },
     {
       title: "Loại văn bản",
-      dataIndex: ["docVariant", "docVariantName"],
+      dataIndex: "docVariant",
       key: "docVariant",
-      render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "Không có"),
+      render: (docVariant) => {
+        const docVariantName = typeof docVariant === 'object' ? docVariant?.docVariantName : docVariant;
+        return docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "Không có";
+      },
       width: 150,
     },
 
@@ -659,6 +697,15 @@ const ReceivedDocumentList = () => {
         { text: "Chưa xem", value: false },
       ],
       filteredValue: filters.isRead !== null ? [filters.isRead] : null,
+      onFilter: (value, record) => {
+        const userAssignment = record.assignedToUsers?.find(
+          (assignment) => {
+            if (!assignment.userId) return false;
+            return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId;
+          }
+        );
+        return userAssignment?.isRead === value;
+      },
     },
     {
       title: "Tệp đính kèm",
