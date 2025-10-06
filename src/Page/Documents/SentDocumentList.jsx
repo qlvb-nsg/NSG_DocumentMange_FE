@@ -85,6 +85,32 @@ const SentDocumentList = () => {
     if (typeof doc.docVariant === 'string') {
       const variant = docVariants.find(v => v._id === doc.docVariant);
       doc.docVariant = variant ? { _id: doc.docVariant, docVariantName: variant.docVariantName } : { _id: doc.docVariant, docVariantName: 'Unknown' };
+    } else if (doc.docVariant && typeof doc.docVariant === 'object') {
+      // If docVariant is already an object, ensure it has docVariantName
+      if (!doc.docVariant.docVariantName) {
+        const variant = docVariants.find(v => v._id === doc.docVariant._id);
+        if (variant) {
+          doc.docVariant.docVariantName = variant.docVariantName;
+        } else {
+          doc.docVariant.docVariantName = 'Unknown';
+        }
+      }
+    }
+
+    // Find unit name
+    if (typeof doc.unit === 'string') {
+      const unit = units.find(u => u._id === doc.unit);
+      doc.unit = unit ? { _id: doc.unit, unitName: unit.unitName } : { _id: doc.unit, unitName: 'Unknown' };
+    } else if (doc.unit && typeof doc.unit === 'object') {
+      // If unit is already an object, ensure it has unitName
+      if (!doc.unit.unitName) {
+        const unit = units.find(u => u._id === doc.unit._id);
+        if (unit) {
+          doc.unit.unitName = unit.unitName;
+        } else {
+          doc.unit.unitName = 'Unknown';
+        }
+      }
     }
 
     // Find sentBy name
@@ -100,7 +126,7 @@ const SentDocumentList = () => {
     }
 
     return doc;
-  }, [users, docVariants]);
+  }, [users, docVariants, units]);
 
   // Load all documents without filtering (for initial load or when no filters applied)
   const fetchAllDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize) => {
@@ -227,6 +253,9 @@ const SentDocumentList = () => {
       if (searchFilters.createAtRange[0] && searchFilters.createAtRange[1]) {
         apiParams.createFrom = searchFilters.createAtRange[0];
         apiParams.createTo = searchFilters.createAtRange[1];
+      }
+      if (searchFilters.unit) {
+        apiParams.unit = searchFilters.unit;
       }
 
       const response = await searchDocumentsApi(apiParams);
@@ -495,9 +524,12 @@ const SentDocumentList = () => {
       : []),
     {
       title: "Cơ quan ban hành",
-      dataIndex: ["unit", "unitName"],
+      dataIndex: "unit",
       key: "unit",
-      render: (unitName) => unitName || "Trường",
+      render: (unit) => {
+        const unitName = typeof unit === 'object' ? unit?.unitName : unit;
+        return unitName || "Trường";
+      },
       width: 150,
     },
     {
@@ -619,9 +651,12 @@ const SentDocumentList = () => {
     },
     {
       title: "Loại văn bản",
-      dataIndex: ["docVariant", "docVariantName"],
+      dataIndex: "docVariant",
       key: "docVariant",
-      render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
+      render: (docVariant) => {
+        const docVariantName = typeof docVariant === 'object' ? docVariant?.docVariantName : docVariant;
+        return docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A";
+      },
       width: 150,
     },
   
