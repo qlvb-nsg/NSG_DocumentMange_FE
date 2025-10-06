@@ -129,7 +129,7 @@ const SentDocumentList = () => {
   }, [users, docVariants, units]);
 
   // Load all documents without filtering (for initial load or when no filters applied)
-  const fetchAllDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize) => {
+  const fetchAllDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize, currentFilterType = filterType) => {
     setLoading(true);
     try {
       const accessToken = Cookies.get("accessToken");
@@ -153,7 +153,11 @@ const SentDocumentList = () => {
         return;
       }
 
-      const response = await getAllDocumentsApi(currentUserId, page, pageSize, {});
+      const apiParams = {};
+      if (currentFilterType && currentFilterType !== "all") {
+        apiParams.docType = currentFilterType;
+      }
+      const response = await getAllDocumentsApi(currentUserId, page, pageSize, apiParams);
       if (response && response.success) {
         const allDocs = (response.data || []).map((doc) => {
           const processedDoc = {
@@ -192,7 +196,7 @@ const SentDocumentList = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId, userRole, pagination.pageSize, populateDocumentData]);
+  }, [userId, userRole, pagination.pageSize, populateDocumentData, filterType]);
 
   // Search documents with filtering
   const fetchDocuments = useCallback(async (page = 1, pageSize = pagination.pageSize, searchFilters = filters, currentFilterType = filterType) => {
@@ -256,6 +260,9 @@ const SentDocumentList = () => {
       }
       if (searchFilters.unit) {
         apiParams.unit = searchFilters.unit;
+      }
+      if (currentFilterType && currentFilterType !== "all") {
+        apiParams.docType = currentFilterType;
       }
 
       const response = await searchDocumentsApi(apiParams);
@@ -334,7 +341,7 @@ const SentDocumentList = () => {
       fetchDocuments(1, pagination.pageSize, filters, filterType);
     } else {
       // Use getAll API if no filters
-      fetchAllDocuments(1, pagination.pageSize);
+      fetchAllDocuments(1, pagination.pageSize, filterType);
     }
   };
 
@@ -364,7 +371,7 @@ const SentDocumentList = () => {
       fetchDocuments(nextPage, nextPageSize, newFilters, newFilterType);
     } else {
       // Use getAll API if no filters
-      fetchAllDocuments(nextPage, nextPageSize);
+      fetchAllDocuments(nextPage, nextPageSize, newFilterType);
     }
   };
 
@@ -383,7 +390,7 @@ const SentDocumentList = () => {
     setFilters(resetFilters);
     setFilterType("all");
     // Reset using getAllDocuments API (no filters)
-    fetchAllDocuments(1, pagination.pageSize);
+    fetchAllDocuments(1, pagination.pageSize, "all");
   };
 
   const fetchUsers = async () => {
@@ -469,7 +476,7 @@ const SentDocumentList = () => {
           fetchDocuments(pagination.current, pagination.pageSize, filters, filterType);
         } else {
           // Use getAll API if no filters
-          fetchAllDocuments(pagination.current, pagination.pageSize);
+          fetchAllDocuments(pagination.current, pagination.pageSize, filterType);
         }
         refetchNotificationCounts();
       } else {
