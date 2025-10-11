@@ -208,10 +208,10 @@ const ReceivedDocumentList = () => {
         return;
       }
 
-      // Build API parameters for searchDocuments API with default docType = "received"
+      // Build API parameters for searchDocuments API with default status = "received"
       const apiParams = {
         userId: currentUserId,
-        docType: "received", // Default docType for received documents
+        status: "received", // Default status for received documents
         page,
         limit: pageSize,
         sortBy: "createdAt",
@@ -249,7 +249,7 @@ const ReceivedDocumentList = () => {
         apiParams.unit = searchFilters.issuingUnit;
       }
       if (searchFilters.isRead !== null) {
-        apiParams.isRead = searchFilters.isRead;
+        apiParams.isRead = searchFilters.isRead.toString();
       }
 
       const response = await searchDocumentsApi(apiParams);
@@ -366,6 +366,11 @@ const ReceivedDocumentList = () => {
       isRead: filtersFromTable.isRead ? filtersFromTable.isRead[0] : null,
     };
 
+    // Check if filters have changed
+    const filtersChanged = 
+      newFilters.urgency !== filters.urgency || 
+      newFilters.isRead !== filters.isRead;
+
     setFilters(newFilters);
 
     // Check if we have any active filters
@@ -375,12 +380,15 @@ const ReceivedDocumentList = () => {
       !(Array.isArray(value) && value.every(v => v === null))
     );
 
+    // If filters changed, reset to page 1, otherwise use current page
+    const targetPage = filtersChanged ? 1 : nextPage;
+
     if (hasActiveFilters) {
       // Use search API if filters are active
-      searchDocuments(nextPage, nextPageSize, newFilters);
+      searchDocuments(targetPage, nextPageSize, newFilters);
     } else {
       // Use normal fetchDocuments if no filters
-      fetchDocuments(nextPage, nextPageSize);
+      fetchDocuments(targetPage, nextPageSize);
     }
   };
 
@@ -697,15 +705,6 @@ const ReceivedDocumentList = () => {
         { text: "Chưa xem", value: false },
       ],
       filteredValue: filters.isRead !== null ? [filters.isRead] : null,
-      onFilter: (value, record) => {
-        const userAssignment = record.assignedToUsers?.find(
-          (assignment) => {
-            if (!assignment.userId) return false;
-            return (typeof assignment.userId === "object" ? assignment.userId._id : assignment.userId) === userId;
-          }
-        );
-        return userAssignment?.isRead === value;
-      },
     },
     {
       title: "Tệp đính kèm",
