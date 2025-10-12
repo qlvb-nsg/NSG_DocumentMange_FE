@@ -774,6 +774,7 @@ const ReceivedDocumentList = () => {
         );
         const isRead = userAssignment?.isRead;
         const canReply = userAssignment?.onTime == "pending" && userAssignment?.onTime !== null ;
+        const canAddToCalendar = canReply && record.deadlineDay; // Same condition as reply + has deadline
         // const isRepliedAndAccepted = record.userAssignment?.status === "received";
 
         return (
@@ -824,7 +825,7 @@ const ReceivedDocumentList = () => {
                 </Button>
               </Tooltip>
             )}
-            {record.deadlineDay && (
+            {canAddToCalendar && (
               addedToCalendar.has(record._id) ? (
                 <Tooltip title="Đã thêm vào Google Calendar">
                   <Button
