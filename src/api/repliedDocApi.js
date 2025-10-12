@@ -195,3 +195,22 @@ export const getPendingRepliesListForRecipient = async (recipientId, page = 1, l
     };
   }
 };
+
+export const searchRepliedDocs = async (params) => {
+  try {
+    const response = await axiosInstance.get(`/replyDoc/search`, { params });
+    return {
+      success: true,
+      data: response.data.data || [],
+      total: response.data.total || 0,
+    };
+  } catch (error) {
+    console.error("Search replied docs failed:", error.response?.data || error);
+    return {
+      success: false,
+      data: [],
+      total: 0,
+      message: error.response?.data?.message || error.message || "Search failed",
+    };
+  }
+};
