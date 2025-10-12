@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Table, Spin, message, Modal, Card, Tag, Button, Select, DatePicker, Input, InputNumber, Tooltip } from "antd";
-import { EyeOutlined, CheckOutlined, MessageOutlined, SearchOutlined, ReloadOutlined } from "@ant-design/icons";
+import { EyeOutlined, CheckOutlined, MessageOutlined, SearchOutlined, ReloadOutlined, CalendarOutlined } from "@ant-design/icons";
 import {
   getDocumentsByAssignedTo as getDocumentsByAssignedToApi,
   searchDocuments as searchDocumentsApi,
@@ -19,6 +19,7 @@ import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
 import { getAllUnits } from "../../api/unitApi.js";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
+import googleApi from "../../api/googleApi";
 
 dayjs.extend(customParseFormat);
 dayjs.extend(utc);
@@ -50,6 +51,7 @@ const ReceivedDocumentList = () => {
   const [isPrincipalIdeaModalVisible, setIsPrincipalIdeaModalVisible] = useState(false);
   const [userRole, setUserRole] = useState(null);
   const [userId, setUserId] = useState(null);
+  const [addedToCalendar, setAddedToCalendar] = useState(new Set()); // Track which documents have been added to calendar
   const navigate = useNavigate();
 
   const [filters, setFilters] = useState({
@@ -495,6 +497,31 @@ const ReceivedDocumentList = () => {
     });
   };
 
+  const handleAddToCalendar = async (document) => {
+    try {
+      if (!document.deadlineDay) {
+        message.warning("Văn bản này không có hạn xử lý!");
+        return;
+      }
+
+      const response = await googleApi.addCalendarEvent(document._id);
+      if (response.eventId) {
+        message.success("Đã thêm sự kiện vào Google Calendar thành công!");
+        // Mark this document as added to calendar
+        setAddedToCalendar(prev => new Set(prev).add(document._id));
+      } else {
+        message.error("Không thể thêm sự kiện vào lịch!");
+      }
+    } catch (error) {
+      console.error("Error adding to calendar:", error);
+      if (error.response?.status === 400) {
+        message.error("Bạn chưa kết nối Google Calendar. Vui lòng ủy quyền trước!");
+      } else {
+        message.error("Lỗi khi thêm vào lịch: " + error.message);
+      }
+    }
+  };
+
   const truncateText = (text, maxLength = 50) => {
     if (!text) return "Không có";
     return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
@@ -796,6 +823,36 @@ const ReceivedDocumentList = () => {
                   <span className="hidden sm:inline text-xs">Trả lời</span>
                 </Button>
               </Tooltip>
+            )}
+            {record.deadlineDay && (
+              addedToCalendar.has(record._id) ? (
+                <Tooltip title="Đã thêm vào Google Calendar">
+                  <Button
+                    type="default"
+                    size="small"
+                    icon={<CalendarOutlined />}
+                    disabled
+                    className="w-full rounded-md border-green-500 text-green-500 bg-green-50 text-xs"
+                  >
+                    <span className="hidden sm:inline text-xs">Đã thêm lịch</span>
+                  </Button>
+                </Tooltip>
+              ) : (
+                <Tooltip title="Thêm vào Google Calendar">
+                  <Button
+                    type="default"
+                    size="small"
+                    icon={<CalendarOutlined />}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAddToCalendar(record);
+                    }}
+                    className="w-full rounded-md border-purple-500 text-purple-500 hover:bg-purple-50 text-xs"
+                  >
+                    <span className="hidden sm:inline text-xs">Thêm lịch</span>
+                  </Button>
+                </Tooltip>
+              )
             )}
           </div>
         );
