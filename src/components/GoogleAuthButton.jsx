@@ -69,10 +69,19 @@ const GoogleAuthButton = () => {
     );
   }
 
-  // Nếu đã kết nối Google, ẩn nút
+  // Nếu đã kết nối Google, hiển thị trạng thái "Đã ủy quyền"
   if (googleConnected) {
-    console.log('Google connected - hiding button');
-    return null;
+    console.log('Google connected - showing authorized status');
+    return (
+      <Button
+        type="default"
+        icon={<GoogleOutlined />}
+        disabled
+        className="border-green-500 text-green-500 bg-green-50"
+      >
+        Đã ủy quyền Google Calendar
+      </Button>
+    );
   }
 
   // Nếu chưa kết nối Google, hiển thị nút ủy quyền
