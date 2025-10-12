@@ -3,7 +3,8 @@ import { Input, Button, Collapse, message, Form } from "antd";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import { getUserInfo, updateUserInfo } from "../../api/auth";
-
+import GoogleAuthButton from "../../components/GoogleAuthButton";
+import { Card } from "antd";
 const { Panel } = Collapse;
 
 const Member = () => {
@@ -197,8 +198,11 @@ const Member = () => {
                                                     }),
                                                 ]}
                                             >
-                                                <Input.Password placeholder="Nhập lại mật khẩu" disabled={loading} />
+                                            <Input.Password placeholder="Nhập lại mật khẩu" disabled={loading} />
                                             </Form.Item>
+                                            <Card>
+                                             <GoogleAuthButton />
+                                            </Card>
                                         </div>
                                     </div>
                                 </Panel>
@@ -228,6 +232,7 @@ const Member = () => {
                         </div>
                     </div>
                 </Form>
+
             </div>
         </div>
     );
