@@ -14,6 +14,7 @@ import {
 } from "antd";
 import {
   getAllDocuments as getAllDocumentsApi,
+  searchDocuments as searchDocumentsApi,
 } from "../../api/documentApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { getAllUsers } from "../../api/auth";
@@ -69,7 +70,62 @@ const ReportPage = () => {
     deadlineRange: [null, null],
   });
 
-  const fetchDocuments = useCallback(async () => {
+  const docVariantIdToName = useMemo(() => {
+    try {
+      return Object.fromEntries((docVariants || []).map((v) => [v._id, v.docVariantName]));
+    } catch {
+      return {};
+    }
+  }, [docVariants]);
+
+  const unitIdToName = useMemo(() => {
+    try {
+      return Object.fromEntries((units || []).map((u) => [u._id, u.unitName]));
+    } catch {
+      return {};
+    }
+  }, [units]);
+
+  const normalizeDocument = useCallback((doc) => {
+    const normalized = { ...doc };
+    // Ensure files is array
+    normalized.files = Array.isArray(doc.files) ? doc.files : [];
+    // Normalize docVariant to object with docVariantName
+    if (!normalized.docVariant || typeof normalized.docVariant !== "object") {
+      let variantName = null;
+      if (doc.docVariantName) variantName = doc.docVariantName;
+      if (!variantName && typeof doc.docVariant === "string") {
+        variantName = docVariantIdToName[doc.docVariant] || null;
+      }
+      if (!variantName && doc.docVariant && typeof doc.docVariant === "object") {
+        variantName = doc.docVariant.docVariantName || null;
+      }
+      if (variantName) normalized.docVariant = { docVariantName: variantName };
+    }
+    // Normalize unit to object with unitName
+    if (!normalized.unit || typeof normalized.unit !== "object") {
+      let unitName = null;
+      if (doc.unitName) unitName = doc.unitName;
+      if (!unitName && typeof doc.unit === "string") {
+        unitName = unitIdToName[doc.unit] || null;
+      }
+      if (!unitName && doc.unit && typeof doc.unit === "object") {
+        unitName = doc.unit.unitName || null;
+      }
+      if (unitName) normalized.unit = { unitName };
+    }
+    return normalized;
+  }, [docVariantIdToName, unitIdToName]);
+
+  // Re-normalize when lookup maps are ready/updated to ensure names appear
+  useEffect(() => {
+    if (!documents || documents.length === 0) return;
+    const renormalized = documents.map(normalizeDocument);
+    setDocuments(renormalized);
+    setDisplayedDocuments(renormalized);
+  }, [docVariantIdToName, unitIdToName]);
+
+  const fetchDocuments = useCallback(async (pageArg = 1, limitArg = 10) => {
     setLoading(true);
     try {
       const accessToken = Cookies.get("accessToken");
@@ -93,32 +149,32 @@ const ReportPage = () => {
         return;
       }
 
-      const response = await getAllDocumentsApi(currentUserId, 1, 9999);
+      // Fetch server-side paginated list (no filters)
+      const response = await getAllDocumentsApi(currentUserId, pageArg, limitArg);
       if (response && response.success) {
-        const allDocs = (response.data || []).map((doc) => ({
-          ...doc,
-          files: Array.isArray(doc.files) ? doc.files : [],
-        }));
-        setDocuments(allDocs);
-        setFilteredDocuments(allDocs);
+        const pageDocs = (response.data || []).map(normalizeDocument);
+        setDocuments(pageDocs);
+        setFilteredDocuments(pageDocs);
+        setDisplayedDocuments(pageDocs);
         setPagination((prev) => ({
           ...prev,
-          total: allDocs.length,
-          current: 1,
+          total: response.totalDocuments || pageDocs.length,
         }));
       } else {
         message.error(response?.message || "Không thể lấy dữ liệu tài liệu");
         setDocuments([]);
         setFilteredDocuments([]);
+        setDisplayedDocuments([]);
       }
     } catch (error) {
       message.error("Lỗi khi lấy dữ liệu tài liệu: " + error.message);
       setDocuments([]);
       setFilteredDocuments([]);
+      setDisplayedDocuments([]);
     } finally {
       setLoading(false);
     }
-  }, [userId, userRole]);
+  }, [userId, userRole, normalizeDocument]);
 
   const applyFilters = useCallback(() => {
     let filtered = [...documents];
@@ -190,11 +246,7 @@ const ReportPage = () => {
     return filtered;
   }, [documents, filters]);
 
-  const filteredAndPaginatedDocs = useMemo(() => {
-    const startIndex = (pagination.current - 1) * pagination.pageSize;
-    const endIndex = startIndex + pagination.pageSize;
-    return displayedDocuments.slice(startIndex, endIndex);
-  }, [displayedDocuments, pagination.current, pagination.pageSize]);
+  // Using server-side pagination; data is already paginated from API
 
   useEffect(() => {
     const accessToken = Cookies.get("accessToken");
@@ -214,11 +266,12 @@ const ReportPage = () => {
     fetchDocVariants();
   }, []);
 
+  const { current: paginationCurrent, pageSize: paginationPageSize } = pagination;
   useEffect(() => {
     if (userId) {
-      fetchDocuments();
+      fetchDocuments(paginationCurrent, paginationPageSize);
     }
-  }, [fetchDocuments, userId]);
+  }, [fetchDocuments, userId, paginationCurrent, paginationPageSize]);
 
   useEffect(() => {
     const hasFilters = Object.values(filters).some((filter) => {
@@ -228,7 +281,6 @@ const ReportPage = () => {
 
     if (!hasFilters) {
       setDisplayedDocuments(documents);
-      setPagination((prev) => ({ ...prev, total: documents.length, current: 1 }));
     }
   }, [documents, filters]);
 
@@ -236,18 +288,106 @@ const ReportPage = () => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleSearch = () => {
-    const filtered = applyFilters();
-    setDisplayedDocuments(filtered);
-    setPagination((prev) => ({ ...prev, total: filtered.length, current: 1 }));
+  const handleSearch = async () => {
+    setLoading(true);
+    try {
+      const params = {
+        page: 1,
+        limit: pagination.pageSize,
+        docType: filters.docType || undefined,
+        docVariant: filters.docVariant || undefined,
+        year: filters.year || undefined,
+        createFrom: filters.createAtRange?.[0] || undefined,
+        createTo: filters.createAtRange?.[1] || undefined,
+        deadlineFrom: filters.deadlineRange?.[0] || undefined,
+        deadlineTo: filters.deadlineRange?.[1] || undefined,
+      };
+
+      // Constrain by current user for non-admin/manager views
+      if (userRole !== "admin" && userRole !== "manager" && userId) {
+        params.userId = userId;
+      }
+
+      const res = await searchDocumentsApi(params);
+      if (res && (res.ok || res.success)) {
+        const items = res.items || res.data || [];
+        const pageDocs = items.map(normalizeDocument);
+        setDocuments(pageDocs);
+        setDisplayedDocuments(pageDocs);
+        setPagination((prev) => ({
+          ...prev,
+          current: 1,
+          total: res.total || res.totalDocuments || pageDocs.length,
+        }));
+      } else {
+        setDocuments([]);
+        setDisplayedDocuments([]);
+        setPagination((prev) => ({ ...prev, current: 1, total: 0 }));
+      }
+    } catch (error) {
+      message.error("Lỗi khi tìm kiếm: " + (error.message || ""));
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleTableChange = (paginationConfig, filtersFromTable) => {
-    setPagination((prev) => ({
-      ...prev,
+  const handleTableChange = async (paginationConfig, filtersFromTable) => {
+    const newPagination = {
       current: paginationConfig.current,
       pageSize: paginationConfig.pageSize,
-    }));
+    };
+    setPagination((prev) => ({ ...prev, ...newPagination }));
+
+    // If filters are applied, keep using server-side search; else default list
+    const hasFilters = Object.values(filters).some((filter) => {
+      if (Array.isArray(filter)) return filter[0] || filter[1];
+      return filter !== null && filter !== undefined;
+    });
+
+    setLoading(true);
+    try {
+      if (hasFilters) {
+        const params = {
+          page: newPagination.current,
+          limit: newPagination.pageSize,
+          docType: filters.docType || undefined,
+          docVariant: filters.docVariant || undefined,
+          year: filters.year || undefined,
+          createFrom: filters.createAtRange?.[0] || undefined,
+          createTo: filters.createAtRange?.[1] || undefined,
+          deadlineFrom: filters.deadlineRange?.[0] || undefined,
+          deadlineTo: filters.deadlineRange?.[1] || undefined,
+        };
+        if (userRole !== "admin" && userRole !== "manager" && userId) {
+          params.userId = userId;
+        }
+        const res = await searchDocumentsApi(params);
+        const items = res.items || res.data || [];
+        const pageDocs = items.map(normalizeDocument);
+        setDocuments(pageDocs);
+        setDisplayedDocuments(pageDocs);
+        setPagination((prev) => ({
+          ...prev,
+          total: res.total || res.totalDocuments || pageDocs.length,
+        }));
+      } else {
+        const res = await getAllDocumentsApi(userId, newPagination.current, newPagination.pageSize);
+        if (res && res.success) {
+          const pageDocs = (res.data || []).map(normalizeDocument);
+          setDocuments(pageDocs);
+          setDisplayedDocuments(pageDocs);
+          setPagination((prev) => ({ ...prev, total: res.totalDocuments || pageDocs.length }));
+        } else {
+          setDocuments([]);
+          setDisplayedDocuments([]);
+          setPagination((prev) => ({ ...prev, total: 0 }));
+        }
+      }
+    } catch (error) {
+      message.error("Lỗi khi tải trang: " + (error.message || ""));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleResetFilters = () => {
@@ -260,8 +400,9 @@ const ReportPage = () => {
       docVariant: null,
       deadlineRange: [null, null],
     });
-    setDisplayedDocuments(documents);
-    setPagination((prev) => ({ ...prev, current: 1, total: documents.length }));
+    setPagination((prev) => ({ ...prev, current: 1 }));
+    // Re-fetch default list
+    fetchDocuments();
   };
 
   const fetchUsers = async () => {
@@ -522,7 +663,15 @@ const ReportPage = () => {
       title: "Loại văn bản",
       dataIndex: ["docVariant", "docVariantName"],
       key: "docVariant",
-      render: (docVariantName) => (docVariantName ? <Tag color="cyan">{docVariantName}</Tag> : "N/A"),
+      render: (docVariantName, record) => {
+        const fallbackName =
+          record?.docVariant?.docVariantName ||
+          (typeof record?.docVariant === "string" ? docVariantIdToName[record.docVariant] : undefined) ||
+          (record?.docVariant?._id ? docVariantIdToName[record.docVariant._id] : undefined) ||
+          record?.docVariantName ||
+          docVariantName;
+        return fallbackName ? <Tag color="cyan">{fallbackName}</Tag> : "N/A";
+      },
       width: 150,
     },
    
@@ -721,7 +870,7 @@ const ReportPage = () => {
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
         <Table
           columns={columns}
-          dataSource={filteredAndPaginatedDocs}
+          dataSource={documents}
           rowKey="_id"
           pagination={{
             ...pagination,
