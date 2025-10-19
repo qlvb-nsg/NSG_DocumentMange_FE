@@ -172,41 +172,48 @@ const Member = () => {
                                             <Input disabled value={userData?.department?.departmentName || "Chưa xác định"} />
                                         </Form.Item>
 
-                                        <div className="flex flex-row items-center gap-2">
-                                            <Form.Item
-                                                label="Mật khẩu"
-                                                name="password"
-                                                rules={[
-                                                    { min: 6, message: "Mật khẩu phải có ít nhất 6 ký tự!" },
-                                                ]}
-                                            >
-                                                <Input.Password placeholder="Nhập mật khẩu mới" disabled={loading} />
-                                            </Form.Item>
+                                        <Form.Item
+                                            label="Mật khẩu"
+                                            name="password"
+                                            rules={[
+                                                { min: 6, message: "Mật khẩu phải có ít nhất 6 ký tự!" },
+                                            ]}
+                                        >
+                                            <Input.Password placeholder="Nhập mật khẩu mới" disabled={loading} />
+                                        </Form.Item>
 
-                                            <Form.Item
-                                                label="Nhập lại mật khẩu"
-                                                name="confirmPassword"
-                                                dependencies={["password"]}
-                                                rules={[
-                                                    ({ getFieldValue }) => ({
-                                                        validator(_, value) {
-                                                            if (!value || getFieldValue("password") === value) {
-                                                                return Promise.resolve();
-                                                            }
-                                                            return Promise.reject(new Error("Mật khẩu không khớp!"));
-                                                        },
-                                                    }),
-                                                ]}
-                                            >
+                                        <Form.Item
+                                            label="Nhập lại mật khẩu"
+                                            name="confirmPassword"
+                                            dependencies={["password"]}
+                                            rules={[
+                                                ({ getFieldValue }) => ({
+                                                    validator(_, value) {
+                                                        if (!value || getFieldValue("password") === value) {
+                                                            return Promise.resolve();
+                                                        }
+                                                        return Promise.reject(new Error("Mật khẩu không khớp!"));
+                                                    },
+                                                }),
+                                            ]}
+                                        >
                                             <Input.Password placeholder="Nhập lại mật khẩu" disabled={loading} />
-                                            </Form.Item>
-                                            <Card>
-                                             <GoogleAuthButton />
-                                            </Card>
-                                        </div>
+                                        </Form.Item>
                                     </div>
                                 </Panel>
                             </Collapse>
+
+                            {/* Google Authentication Section */}
+                            <div className="mb-6">
+                                <Card title="Kết nối Google Calendar" className="shadow-sm">
+                                    <div className="text-center">
+                                        <p className="text-gray-600 mb-4">
+                                            Kết nối với Google Calendar để đồng bộ lịch làm việc
+                                        </p>
+                                        <GoogleAuthButton />
+                                    </div>
+                                </Card>
+                            </div>
 
 
                                 <div className="flex justify-end gap-4">
