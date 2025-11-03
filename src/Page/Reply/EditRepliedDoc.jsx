@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Collapse } from 'antd';
 import { UploadOutlined, SaveOutlined } from '@ant-design/icons';
-import { getAllUsers } from '../../api/auth';
+import { getAllUsersCanSearchBanUser } from '../../api/auth';
 import { getAllDepartments } from '../../api/DepartmentAPI';
 import { getAllDocVariants } from '../../api/docVariantApi';
 import { getDocumentById } from '../../api/documentApi';
@@ -64,7 +64,7 @@ const EditRepliedDoc = () => {
         let originalDocData = null;
 
         const [usersRes, departmentsRes, docVariantsRes, originalDocResponse] = await Promise.all([
-          getAllUsers(),
+          getAllUsersCanSearchBanUser(),
           getAllDepartments(),
           getAllDocVariants(),
           originalDocId ? getDocumentById(originalDocId) : Promise.resolve(null),

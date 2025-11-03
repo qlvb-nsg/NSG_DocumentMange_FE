@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Form, Input, Select, Button, DatePicker, Upload, message, Row, Col, Card, Space, Collapse } from 'antd';
 import { UploadOutlined, SaveOutlined } from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getAllUsers } from '../../api/auth';
+import { getAllUsersCanSearchBanUser } from '../../api/auth';
 import { getAllDocVariants } from '../../api/docVariantApi';
 import { getDocumentById } from '../../api/documentApi';
 import { getAllDepartments } from '../../api/DepartmentAPI';
@@ -57,7 +57,7 @@ const ReplyDocForm = () => {
       setLoading(true);
       try {
         const [usersRes, departmentsRes, docVariantsRes, documentsRes] = await Promise.all([
-          getAllUsers(),
+          getAllUsersCanSearchBanUser(),
           getAllDepartments(),
           getAllDocVariants(),
           getDocumentsByUserAndType(userId, 'received', 1, 100),
