@@ -860,9 +860,11 @@ const ReportPage = () => {
             <Button type="default" onClick={handleResetFilters} className="rounded-md">
               Đặt lại
             </Button>
-            <Button type="primary" onClick={handleExportExcel} className="rounded-md">
-              Xuất Excel
-            </Button>
+            {(userRole === "admin" || userRole === "manager") && (
+              <Button type="primary" onClick={handleExportExcel} className="rounded-md">
+                Xuất Excel
+              </Button>
+            )}
           </div>
         {/* </div> */}
       </Card>

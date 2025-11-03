@@ -5,6 +5,8 @@ import axiosInstance from '../../api/axiosInstance';
 import { getAllDocVariants } from "../../api/docVariantApi";
 import { getAllUsers } from "../../api/auth";
 import dayjs from 'dayjs';
+import Cookies from 'js-cookie';
+import { jwtDecode } from 'jwt-decode';
 
 const { RangePicker } = DatePicker;
 const { Option } = Select;
@@ -21,30 +23,35 @@ const UserStatisticsTable = () => {
     userId: null,
     docVariantId: null,
   });
+  // Filters actually applied to queries
+  const [appliedFilters, setAppliedFilters] = useState({
+    year: dayjs().year(),
+    fromDate: null,
+    toDate: null,
+    userId: null,
+    docVariantId: null,
+  });
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
     total: 0,
   });
+  const [currentRole, setCurrentRole] = useState('');
 
   const fetchData = async (page = 1, pageSize = 10) => {
     setLoading(true);
     try {
       const params = {
-        year: filters.year,
-        docVariantId: filters.docVariantId,
-        fromDate: filters.fromDate ? dayjs(filters.fromDate).format('YYYY-MM-DD') : null,
-        toDate: filters.toDate ? dayjs(filters.toDate).format('YYYY-MM-DD') : null,
-        userId: filters.userId,
+        year: appliedFilters.year,
+        docVariantId: appliedFilters.docVariantId,
+        fromDate: appliedFilters.fromDate ? dayjs(appliedFilters.fromDate).format('YYYY-MM-DD') : null,
+        toDate: appliedFilters.toDate ? dayjs(appliedFilters.toDate).format('YYYY-MM-DD') : null,
+        userId: appliedFilters.userId,
       };
       const response = await axiosInstance.get('/statistics', {
         params: { ...params, page, limit: pageSize },
       });
-      const result = response.data.map((item, index) => ({
-        ...item,
-        stt: (page - 1) * pageSize + index + 1,
-      }));
-      setData(result);
+      setData(response.data);
       setPagination(prev => ({ ...prev, total: response.data.length, current: page }));
     } catch (error) {
       message.error('Lỗi khi tải dữ liệu thống kê: ' + error.message);
@@ -77,11 +84,11 @@ const UserStatisticsTable = () => {
     try {
       setLoading(true);
       const params = {
-        year: filters.year,
-        docVariantId: filters.docVariantId,
-        fromDate: filters.fromDate ? dayjs(filters.fromDate).format('YYYY-MM-DD') : null,
-        toDate: filters.toDate ? dayjs(filters.toDate).format('YYYY-MM-DD') : null,
-        userId: filters.userId,
+        year: appliedFilters.year,
+        docVariantId: appliedFilters.docVariantId,
+        fromDate: appliedFilters.fromDate ? dayjs(appliedFilters.fromDate).format('YYYY-MM-DD') : null,
+        toDate: appliedFilters.toDate ? dayjs(appliedFilters.toDate).format('YYYY-MM-DD') : null,
+        userId: appliedFilters.userId,
       };
 
       const response = await axiosInstance.get('/exports/userStatistics', {
@@ -109,7 +116,17 @@ const UserStatisticsTable = () => {
     fetchDocVariants();
     fetchUsers();
     fetchData(pagination.current, pagination.pageSize);
-  }, [filters, pagination.current, pagination.pageSize]);
+    // Decode role for permission checks
+    const token = Cookies.get('accessToken');
+    if (token) {
+      try {
+        const decoded = jwtDecode(token);
+        setCurrentRole(decoded?.role || '');
+      } catch {
+        setCurrentRole('');
+      }
+    }
+  }, [pagination.current, pagination.pageSize]);
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
@@ -125,6 +142,9 @@ const UserStatisticsTable = () => {
   };
 
   const handleSearch = () => {
+    setAppliedFilters({ ...filters });
+    // Reset to first page then fetch
+    setPagination(prev => ({ ...prev, current: 1 }));
     fetchData(1, pagination.pageSize);
   };
 
@@ -136,11 +156,19 @@ const UserStatisticsTable = () => {
       userId: null,
       docVariantId: null,
     });
+    setAppliedFilters({
+      year: dayjs().year(),
+      fromDate: null,
+      toDate: null,
+      userId: null,
+      docVariantId: null,
+    });
+    setPagination(prev => ({ ...prev, current: 1 }));
     fetchData(1, pagination.pageSize);
   };
 
   const columns = [
-    { title: 'STT', dataIndex: 'stt', key: 'stt', width: 60 },
+    { title: 'STT', key: 'stt', width: 60, render: (text, record, index) => (pagination.current - 1) * pagination.pageSize + index + 1 },
     {
       title: 'Người nhận',
       dataIndex: 'userName',
@@ -289,13 +317,15 @@ const UserStatisticsTable = () => {
             </Button>
           </Tooltip>
         </Col>
-        <Col xs={24} sm={12} md={6} lg={4}>
-          <Tooltip title="Xuất dữ liệu Excel">
-            <Button onClick={handleExportExcel} type="primary" icon={<FileExcelOutlined />} style={{ width: '100%' }} loading={loading}>
-              <span className="hidden sm:inline">Xuất Excel</span>
-            </Button>
-          </Tooltip>
-        </Col>
+        {(currentRole === 'admin' || currentRole === 'manager') && (
+          <Col xs={24} sm={12} md={6} lg={4}>
+            <Tooltip title="Xuất dữ liệu Excel">
+              <Button onClick={handleExportExcel} type="primary" icon={<FileExcelOutlined />} style={{ width: '100%' }} loading={loading}>
+                <span className="hidden sm:inline">Xuất Excel</span>
+              </Button>
+            </Tooltip>
+          </Col>
+        )}
       </Row>
 
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
