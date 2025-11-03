@@ -255,7 +255,7 @@ const RepliedDocList = () => {
     setIsSearchMode(true);
     try {
       const searchQuery = {
-        searchAs: isAdmin() ? "recipient" : "user",
+        searchAs: isAdmin() ? "" : "user",
         userId: userId,
         ...searchParams,
         replyAtFrom: searchParams.replyAtFrom ? moment(searchParams.replyAtFrom).format("YYYY-MM-DD") : undefined,
