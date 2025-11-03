@@ -15,6 +15,7 @@ import {
   Spin,
   Tooltip,
 } from "antd";
+import axiosInstance from "../../api/axiosInstance";
 import { EyeOutlined, EditOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, SearchOutlined, ReloadOutlined } from "@ant-design/icons";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
@@ -59,6 +60,8 @@ const RepliedDocList = () => {
     year: null,
     replyAtFrom: null,
     replyAtTo: null,
+    deadlineFrom: null,
+    deadlineTo: null,
     replyBy: null,
     status: null,
     docVariant: null,
@@ -260,6 +263,8 @@ const RepliedDocList = () => {
         ...searchParams,
         replyAtFrom: searchParams.replyAtFrom ? moment(searchParams.replyAtFrom).format("YYYY-MM-DD") : undefined,
         replyAtTo: searchParams.replyAtTo ? moment(searchParams.replyAtTo).format("YYYY-MM-DD") : undefined,
+        deadlineFrom: searchParams.deadlineFrom ? moment(searchParams.deadlineFrom).format("YYYY-MM-DD") : undefined,
+        deadlineTo: searchParams.deadlineTo ? moment(searchParams.deadlineTo).format("YYYY-MM-DD") : undefined,
       };
       
       // Loại bỏ các giá trị null/empty
@@ -297,6 +302,8 @@ const RepliedDocList = () => {
       year: null,
       replyAtFrom: null,
       replyAtTo: null,
+      deadlineFrom: null,
+      deadlineTo: null,
       replyBy: null,
       status: null,
       docVariant: null,
@@ -681,6 +688,25 @@ const RepliedDocList = () => {
             format="DD/MM/YYYY"
             allowClear
           />
+
+      <DatePicker.RangePicker
+        placeholder={["Hạn xử lý từ", "đến"]}
+        value={
+          searchParams.deadlineFrom && searchParams.deadlineTo
+            ? [moment(searchParams.deadlineFrom), moment(searchParams.deadlineTo)]
+            : null
+        }
+        onChange={(dates) =>
+          setSearchParams(prev => ({
+            ...prev,
+            deadlineFrom: dates ? dates[0]?.format("YYYY-MM-DD") : null,
+            deadlineTo: dates ? dates[1]?.format("YYYY-MM-DD") : null,
+          }))
+        }
+        className="w-full rounded-md"
+        format="DD/MM/YYYY"
+        allowClear
+      />
           
           <Select
             placeholder="Người trình ký"
@@ -751,6 +777,53 @@ const RepliedDocList = () => {
                 <span className="hidden sm:inline">Đặt lại</span>
               </Button>
             </Tooltip>
+          {isAdmin() && (
+          <Tooltip title="Xuất Excel">
+            <Button
+              type="primary"
+              onClick={async () => {
+                try {
+                  setLoading(true);
+                  const params = {
+                    searchAs: isAdmin() ? "" : "user",
+                    userId,
+                    soKyHieu: searchParams.soKyHieu || undefined,
+                    shortDescription: searchParams.shortDescription || undefined,
+                    year: searchParams.year || undefined,
+                    replyAtFrom: searchParams.replyAtFrom || undefined,
+                    replyAtTo: searchParams.replyAtTo || undefined,
+                    deadlineFrom: searchParams.deadlineFrom || undefined,
+                    deadlineTo: searchParams.deadlineTo || undefined,
+                    replyBy: searchParams.replyBy || undefined,
+                    status: searchParams.status || undefined,
+                    docVariant: searchParams.docVariant || undefined,
+                  };
+                  Object.keys(params).forEach((k) => params[k] === undefined && delete params[k]);
+                  const res = await axiosInstance.get('/exports/repliedDocs', {
+                    params,
+                    responseType: 'blob',
+                  });
+                  const url = window.URL.createObjectURL(new Blob([res.data]));
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `bao_cao_phan_hoi_${moment().format('YYYY-MM-DD')}.xlsx`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  window.URL.revokeObjectURL(url);
+                  message.success('Xuất file Excel thành công!');
+                } catch (err) {
+                  message.error('Lỗi khi xuất Excel: ' + (err.message || ''));
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              className="rounded-md"
+            >
+              <span className="hidden sm:inline">Xuất Excel</span>
+            </Button>
+          </Tooltip>
+          )}
           </div>
         </div>
       </Card>
