@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Select, Form, Button, Table, message, Spin, Modal, Input, Space } from "antd";
-import { getAllUsers, updateUserInfo, disableUser, restoreUser, deleteUser } from "../../api/auth";
+import { getAllUsersCanSearchBanUser, updateUserInfo, disableUser, restoreUser, deleteUser } from "../../api/auth";
 import { getAllPositions } from "../../api/PositionAPI";
 import { getAllDepartments } from "../../api/DepartmentAPI";
 import { Link } from "react-router-dom";
@@ -50,7 +50,7 @@ const UserListPage = () => {
     const fetchData = async () => {
       try {
         const [usersResponse, positionsData, departmentsData] = await Promise.all([
-          getAllUsers(),
+          getAllUsersCanSearchBanUser(),
           getAllPositions(),
           getAllDepartments(),
         ]);

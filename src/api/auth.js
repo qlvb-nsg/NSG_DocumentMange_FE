@@ -1,4 +1,6 @@
 import axios from "axios";
+import Cookies from "js-cookie";
+import { jwtDecode } from "jwt-decode";
 
 axios.defaults.withCredentials = true; 
 
@@ -71,6 +73,33 @@ export const getAllUsers = async () => {
   }
 };
 
+
+export const getAllUsersCanSearchBanUser = async () => {
+  try {
+    const response = await axiosInstance.get(`/authen/users`);
+    const data = response.data;
+
+    // Filter out users with null role for staff/manager; keep admin as-is
+    try {
+      const token = Cookies.get("accessToken");
+      if (token && data && Array.isArray(data.users)) {
+        const decoded = jwtDecode(token);
+        const requesterRole = decoded?.role;
+        if (requesterRole === "staff" || requesterRole === "manager") {
+          const filteredUsers = data.users.filter((u) => u.role !== null);
+          return { ...data, users: filteredUsers };
+        }
+      }
+    } catch (_) {
+      // Silently ignore decode errors and return raw data
+    }
+
+    return data;
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    throw error;
+  }
+};
 //hàm lấy thông tin người dùng
 export const getUserInfo = async (userId) => {
   try {

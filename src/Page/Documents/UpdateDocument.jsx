@@ -5,7 +5,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { getDocumentById, updateDocument, getTotalDocNum } from "../../api/documentApi";
 import { getAllDocVariants } from "../../api/docVariantApi";
 import { getAllDepartments } from "../../api/DepartmentAPI";
-import { getAllUsers } from "../../api/auth";
+import { getAllUsersCanSearchBanUser } from "../../api/auth";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import dayjs from "dayjs";
@@ -54,7 +54,7 @@ const UpdateDocumentPage = () => {
       setLoadingData(true);
       try {
         const [usersRes, departmentsRes, docVariantsRes, unitsRes] = await Promise.all([
-          getAllUsers(),
+          getAllUsersCanSearchBanUser(),
           getAllDepartments(),
           getAllDocVariants(),
           getAllUnits(),
