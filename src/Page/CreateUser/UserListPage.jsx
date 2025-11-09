@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Select, Form, Button, Table, message, Spin, Modal, Input, Space } from "antd";
+import { useState, useEffect, useMemo } from "react";
+import { Select, Form, Button, Table, message, Spin, Modal, Input, Space, Card } from "antd";
 import { getAllUsersCanSearchBanUser, updateUserInfo, disableUser, restoreUser, deleteUser } from "../../api/auth";
 import { getAllPositions } from "../../api/PositionAPI";
 import { getAllDepartments } from "../../api/DepartmentAPI";
@@ -7,12 +7,14 @@ import { Link } from "react-router-dom";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import { Tooltip } from "antd";
-import { EditOutlined, UserDeleteOutlined, UserAddOutlined, DeleteOutlined } from "@ant-design/icons";
+import { EditOutlined, UserDeleteOutlined, UserAddOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined } from "@ant-design/icons";
+import FilterFormWrapper from "../../components/FilterFormWrapper.jsx";
 
 // const { Title } = Typography;
 
 const UserListPage = () => {
   const [users, setUsers] = useState([]);
+  const [allUsers, setAllUsers] = useState([]); // Lưu toàn bộ danh sách người dùng
   const [loading, setLoading] = useState(true);
   const [isModalVisible, setIsModalVisible] = useState(false);  
   const [isRestoreModalVisible, setIsRestoreModalVisible] = useState(false);
@@ -24,6 +26,15 @@ const UserListPage = () => {
   const [currentUserRole, setCurrentUserRole] = useState("");
   const [positions, setPositions] = useState([]);
   const [departments, setDepartments] = useState([]);
+  
+  // State cho bộ lọc
+  const [filters, setFilters] = useState({
+    name: "",
+    email: "",
+    mobile: "",
+    position: null,
+    department: null,
+  });
 
   // Danh sách vai trò
   const roles = [
@@ -55,7 +66,9 @@ const UserListPage = () => {
           getAllDepartments(),
         ]);
 
-        setUsers(usersResponse.users || []);
+        const usersList = usersResponse.users || [];
+        setUsers(usersList);
+        setAllUsers(usersList);
 
         if (positionsData && Array.isArray(positionsData.AllPosition)) {
           const positionNames = positionsData.AllPosition.map((position) => ({
@@ -99,7 +112,8 @@ const UserListPage = () => {
         try {
           const response = await deleteUser(userId);
           if (response.success) {
-            setUsers(users.filter((user) => user._id !== userId));
+            const updatedUsers = allUsers.filter((user) => user._id !== userId);
+            setAllUsers(updatedUsers);
             message.success("Xóa người dùng thành công!");
           } else {
             message.error(response.message || "Lỗi khi xóa người dùng!");
@@ -123,7 +137,8 @@ const UserListPage = () => {
         try {
           const response = await disableUser(userId);
           if (response.success) {
-            setUsers(users.map((user) => (user._id === userId ? { ...user, role: null } : user)));
+            const updatedUsers = allUsers.map((user) => (user._id === userId ? { ...user, role: null } : user));
+            setAllUsers(updatedUsers);
             message.success("Vô hiệu hóa người dùng thành công!");
           } else {
             message.error(response.message || "Lỗi khi vô hiệu hóa người dùng!");
@@ -148,11 +163,10 @@ const UserListPage = () => {
     try {
       const response = await restoreUser(selectedUser._id, values.role);
       if (response.success) {
-        setUsers(
-          users.map((user) =>
-            user._id === selectedUser._id ? { ...user, role: values.role } : user
-          )
+        const updatedUsers = allUsers.map((user) =>
+          user._id === selectedUser._id ? { ...user, role: values.role } : user
         );
+        setAllUsers(updatedUsers);
         message.success("Khôi phục người dùng thành công!");
         setIsRestoreModalVisible(false);
         restoreForm.resetFields();
@@ -197,15 +211,25 @@ const UserListPage = () => {
       };
       const response = await updateUserInfo(selectedUser._id, updatedData);
       if (response.success) {
-        setUsers(
-          users.map((user) =>
-            user._id === selectedUser._id ? { ...user, ...updatedData } : user
-          )
+        // Tìm position và department objects từ ID
+        const positionObj = positions.find(p => p._id === updatedData.position);
+        const departmentObj = departments.find(d => d._id === updatedData.department);
+        
+        const updatedUsers = allUsers.map((user) =>
+          user._id === selectedUser._id 
+            ? { 
+                ...user, 
+                ...updatedData,
+                position: positionObj ? { _id: positionObj._id, positionName: positionObj.name } : user.position,
+                department: departmentObj ? { _id: departmentObj._id, departmentName: departmentObj.name } : user.department,
+              } 
+            : user
         );
+        setAllUsers(updatedUsers);
         message.success("Cập nhật thông tin người dùng thành công!");
         setIsModalVisible(false);
         form.resetFields();
-        setTimeout(() => location.reload(), 300);
+        // Không cần reload trang nữa vì đã cập nhật state
       } else {
         message.error(response.message || "Lỗi khi cập nhật thông tin người dùng!");
       }
@@ -218,6 +242,72 @@ const UserListPage = () => {
   // Kiểm tra quyền chỉnh sửa/vô hiệu hóa/khôi phục/xóa
   const hasPermission = () => {
     return currentUserRole === "admin" || currentUserRole === "manager";
+  };
+
+  // Xử lý thay đổi bộ lọc
+  const handleFilterChange = (key, value) => {
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
+  // Áp dụng bộ lọc
+  const applyFilters = useMemo(() => {
+    let filtered = [...allUsers];
+
+    if (filters.name) {
+      filtered = filtered.filter((user) =>
+        user.name?.toLowerCase().includes(filters.name.toLowerCase())
+      );
+    }
+
+    if (filters.email) {
+      filtered = filtered.filter((user) =>
+        user.email?.toLowerCase().includes(filters.email.toLowerCase())
+      );
+    }
+
+    if (filters.mobile) {
+      filtered = filtered.filter((user) =>
+        user.mobile?.includes(filters.mobile)
+      );
+    }
+
+    if (filters.position) {
+      filtered = filtered.filter((user) => {
+        const positionId = typeof user.position === 'object' ? user.position?._id : user.position;
+        return positionId === filters.position;
+      });
+    }
+
+    if (filters.department) {
+      filtered = filtered.filter((user) => {
+        const departmentId = typeof user.department === 'object' ? user.department?._id : user.department;
+        return departmentId === filters.department;
+      });
+    }
+
+    return filtered;
+  }, [allUsers, filters]);
+
+  // Cập nhật danh sách người dùng khi filter thay đổi
+  useEffect(() => {
+    setUsers(applyFilters);
+  }, [applyFilters]);
+
+  // Xử lý tìm kiếm
+  const handleSearch = () => {
+    // Filter đã được áp dụng tự động qua useMemo
+  };
+
+  // Đặt lại bộ lọc
+  const handleResetFilters = () => {
+    setFilters({
+      name: "",
+      email: "",
+      mobile: "",
+      position: null,
+      department: null,
+    });
+    setUsers(allUsers);
   };
 
   // Cấu hình bảng
@@ -281,13 +371,88 @@ const UserListPage = () => {
       <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-800 mb-3 sm:mb-4 md:mb-6 text-center">
         Danh Sách Người Dùng
       </h2>
-      <div className="mb-4">
+      <div className="mb-4 flex flex-col sm:flex-row gap-2 sm:gap-4">
         <Link to="/CreateUser">
           <Button type="primary" className="w-full sm:w-auto rounded-md">
             Tạo tài khoản
           </Button>
         </Link>
       </div>
+
+      {/* Form lọc */}
+      <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
+        <FilterFormWrapper onSearch={handleSearch}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 items-end">
+            <Input
+              placeholder="Tìm theo tên"
+              value={filters.name}
+              onChange={(e) => handleFilterChange("name", e.target.value)}
+              className="w-full rounded-md"
+              allowClear
+            />
+            <Input
+              placeholder="Tìm theo email"
+              value={filters.email}
+              onChange={(e) => handleFilterChange("email", e.target.value)}
+              className="w-full rounded-md"
+              allowClear
+            />
+            <Input
+              placeholder="Tìm theo số điện thoại"
+              value={filters.mobile}
+              onChange={(e) => handleFilterChange("mobile", e.target.value)}
+              className="w-full rounded-md"
+              allowClear
+            />
+            <Select
+              placeholder="Chức vụ"
+              value={filters.position}
+              onChange={(value) => handleFilterChange("position", value)}
+              allowClear
+              className="w-full"
+              showSearch
+              filterOption={(input, option) =>
+                (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+              }
+            >
+              {positions.map((position) => (
+                <Select.Option key={position._id} value={position._id}>
+                  {position.name}
+                </Select.Option>
+              ))}
+            </Select>
+            <Select
+              placeholder="Phòng ban"
+              value={filters.department}
+              onChange={(value) => handleFilterChange("department", value)}
+              allowClear
+              className="w-full"
+              showSearch
+              filterOption={(input, option) =>
+                (option?.children ?? "").toLowerCase().includes(input.toLowerCase())
+              }
+            >
+              {departments.map((department) => (
+                <Select.Option key={department._id} value={department._id}>
+                  {department.name}
+                </Select.Option>
+              ))}
+            </Select>
+            <div className="flex gap-2 col-span-full sm:col-span-1 justify-end">
+              <Tooltip title="Lọc dữ liệu">
+                <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch} className="rounded-md">
+                  <span className="hidden sm:inline">Lọc</span>
+                </Button>
+              </Tooltip>
+              <Tooltip title="Đặt lại bộ lọc">
+                <Button type="default" icon={<ReloadOutlined />} onClick={handleResetFilters} className="rounded-md">
+                  <span className="hidden sm:inline">Đặt lại</span>
+                </Button>
+              </Tooltip>
+            </div>
+          </div>
+        </FilterFormWrapper>
+      </Card>
       {loading ? (
         <div className="text-center mt-5">
           <Spin size="large" />

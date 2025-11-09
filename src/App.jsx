@@ -31,11 +31,6 @@ import CreateUser from './Page/CreateUser/Createuser';
 import UserListPage from './Page/CreateUser/UserListPage';
 import UnitList from './Page/Units/UnitList';
 import Report from './Page/Report/Report.jsx';
-import AllWork from './Page/Task/Allwork.jsx';
-import PersonalWork from './Page/Task/PersonalWork.jsx';
-import AssignedWork from './Page/Task/AssignedWork.jsx';
-import WorkinProgress from './Page/Task/WorkinProgress.jsx';
-import CompletedWork from './Page/Task/CompletedWork.jsx';
 import Statistics from './Page/Statistics/statistics.jsx';
 
 function App() {
@@ -305,11 +300,6 @@ const [isMobile, setIsMobile] = useState(false);
           <Route path="/replyDoc" element={<Replylist />} />
           <Route path="/getAllRepliedDoc" element={<AllRepliedDoc />} />
           <Route path="/repliedDocs/edit/:id" element={<EditRepliedDoc />} />
-          <Route path="task/AllWork" element={<AllWork />} />
-          <Route path="task/CompletedWork" element={<CompletedWork />} />
-          <Route path="task/WorkinProgress" element={<WorkinProgress />} />
-          <Route path="task/AssignedWork" element={<AssignedWork />} />
-          <Route path="task/PersonalWork" element={<PersonalWork />} />
           <Route element={<ProtectedRoute />}>
             <Route path="DepartmentForm" element={<DepartmentForm />} />
             <Route path="Position" element={<Position />} />

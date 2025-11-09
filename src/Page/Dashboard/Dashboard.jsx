@@ -6,6 +6,7 @@ import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
 import DocumentStatusChart from "./DocumentStatusChart.jsx";
 import _ from "lodash";
+import FilterFormWrapper from "../../components/FilterFormWrapper.jsx";
 
 const { Option } = Select;
 

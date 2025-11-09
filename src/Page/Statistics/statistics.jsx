@@ -5,6 +5,7 @@ import axiosInstance from '../../api/axiosInstance';
 import { getAllDocVariants } from "../../api/docVariantApi";
 import { getAllUsers } from "../../api/auth";
 import dayjs from 'dayjs';
+import FilterFormWrapper from "../../components/FilterFormWrapper.jsx";
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
 
@@ -245,6 +246,7 @@ const UserStatisticsTable = () => {
     <div className="p-4 bg-white rounded-lg shadow">
       <h2 className="text-lg font-semibold mb-4 text-gray-700">Thống kê tài liệu theo người dùng</h2>
       
+      <FilterFormWrapper onSearch={handleSearch}>
       <Row gutter={[12, 12]} className="mb-4 items-center">
         <Col xs={24} sm={12} md={6} lg={4}>
           <InputNumber
@@ -327,6 +329,7 @@ const UserStatisticsTable = () => {
           </Col>
         )}
       </Row>
+      </FilterFormWrapper>
 
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">
         <Table
