@@ -21,6 +21,7 @@ import ReceivedDocumentList from './Page/Documents/ReceivedDocumentList.jsx';
 import AllRepliedDoc from './Page/Reply/getAllRepliedDoc';
 import Replylist from './Page/Reply/replyDoc';
 import EditRepliedDoc from './Page/Reply/EditRepliedDoc';
+import BGHReviewPage from './Page/Reply/BGHReviewPage';
 import DocVariantPage from './Page/DocVariant/DocVariantPage';
 import Members from './Page/Members/Menber';
 import Login from './Page/Authentication/Login';
@@ -300,6 +301,7 @@ const [isMobile, setIsMobile] = useState(false);
           <Route path="/replyDoc" element={<Replylist />} />
           <Route path="/getAllRepliedDoc" element={<AllRepliedDoc />} />
           <Route path="/repliedDocs/edit/:id" element={<EditRepliedDoc />} />
+          <Route path="/bgh-review" element={<BGHReviewPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="DepartmentForm" element={<DepartmentForm />} />
             <Route path="Position" element={<Position />} />

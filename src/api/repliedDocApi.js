@@ -214,3 +214,61 @@ export const searchRepliedDocs = async (params) => {
     };
   }
 };
+
+// Gửi văn bản đến reviewer
+export const sentToReview = async (repliedDocId, reviewerId) => {
+  try {
+    const response = await axiosInstance.post("/replyDoc/sentToReview", {
+      id: repliedDocId,
+      reviewerId: reviewerId,
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Error sending to review:", error.response?.data || error.message);
+    throw new Error(error.response?.data?.message || "Lỗi khi gửi văn bản đến người duyệt!");
+  }
+};
+
+// Lấy danh sách văn bản đã được gửi đến reviewer
+export const getReviewedDocs = async (reviewerUserId = null, status = null) => {
+  try {
+    const params = {};
+    // Chỉ truyền reviewerUser nếu có userId (tức là user thuộc BGH)
+    if (reviewerUserId) {
+      params.reviewerUser = reviewerUserId;
+    }
+    if (status) {
+      params.status = status;
+    }
+    const response = await axiosInstance.get("/replyDoc/reviewed", { params });
+    return {
+      success: true,
+      data: response.data.data || [],
+    };
+  } catch (error) {
+    console.error("Error fetching reviewed docs:", error.response?.data || error.message);
+    return {
+      success: false,
+      data: [],
+      message: error.response?.data?.message || error.message || "Lỗi khi lấy danh sách văn bản xét duyệt!",
+    };
+  }
+};
+
+// Reviewer thực hiện action (duyệt/từ chối)
+export const reviewerAction = async (repliedDocId, action, reviewerNotes = null) => {
+  try {
+    const payload = {
+      id: repliedDocId,
+      action: action,
+    };
+    if (reviewerNotes) {
+      payload.reviewerNotes = reviewerNotes;
+    }
+    const response = await axiosInstance.post("/replyDoc/reviewerAction", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Error performing reviewer action:", error.response?.data || error.message);
+    throw new Error(error.response?.data?.message || "Lỗi khi thực hiện thao tác xét duyệt!");
+  }
+};

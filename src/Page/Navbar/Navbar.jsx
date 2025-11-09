@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
 import { getDeadlineStatusCounts } from "../../api/documentApi.js";
+import { getUserInfo } from "../../api/auth.js";
 import "./bell.css";
 import PropTypes from "prop-types";
 
@@ -132,6 +133,7 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
       children: [
         createLinkItem("/getAllRepliedDoc", "Tất cả văn bản", isAdmin ? totalPendingReplies : myPendingReplyCount),
         ...(isStaff ? [{ key: "/replyDoc", label: <Link to="/replyDoc">Trình ký</Link> }] : []),
+        ...(isAdmin ? [{ key: "/bgh-review", label: <Link to="/bgh-review">BGH xét duyệt</Link> }] : []),
       ],
     },
     ...(isAdmin

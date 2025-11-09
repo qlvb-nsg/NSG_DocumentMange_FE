@@ -90,7 +90,7 @@ export const getAllUsersCanSearchBanUser = async () => {
           return { ...data, users: filteredUsers };
         }
       }
-    } catch (_) {
+    } catch {
       // Silently ignore decode errors and return raw data
     }
 
@@ -149,5 +149,18 @@ export const deleteUser = async (userId) => {
     return response.data;
   } catch (error) {
     throw new Error(error.response?.data?.message || "Lỗi khi xóa người dùng!");
+  }
+};
+
+// Lấy danh sách users theo departmentCode
+export const getUsersByDepartmentCode = async (departmentCode) => {
+  try {
+    const response = await axiosInstance.get(`/authen/users`, {
+      params: { departmentCode }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching users by department code:', error);
+    throw error;
   }
 };
