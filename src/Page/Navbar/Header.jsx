@@ -169,13 +169,61 @@ const AppHeader = ({ onMenuClick }) => {
         {isMobile && (
           <Popover
             content={
-              <div className="text-sm">
-                {unreadDocCount > 0 && <p>Bạn có tổng <b>{unreadDocCount}</b> văn bản đến chưa xem.</p>}
-                {deadlineCounts.soonCount > 0 && <p>Có <b>{deadlineCounts.soonCount}</b> văn bản sắp đến hạn xử lý.</p>}
-                {deadlineCounts.dueTodayCount > 0 && <p>Có <b>{deadlineCounts.dueTodayCount}</b> văn bản đến hạn xử lý.</p>}
-                {deadlineCounts.overdueCount > 0 && <p>Có <b>{deadlineCounts.overdueCount}</b> văn bản quá hạn xử lý.</p>}
+              <div className="text-sm space-y-2">
+                {unreadDocCount > 0 && (
+                  <p>
+                    <Link 
+                      to="/documents/ReceivedDocumentList" 
+                      className="text-blue-600 hover:text-blue-800 hover:underline"
+                      onClick={() => setShowPopover(false)}
+                    >
+                      Bạn có tổng <b>{unreadDocCount}</b> văn bản đến chưa xem.
+                    </Link>
+                  </p>
+                )}
+                {deadlineCounts.soonCount > 0 && (
+                  <p>
+                    <Link 
+                      to="/documents/ReceivedDocumentList" 
+                      className="text-blue-600 hover:text-blue-800 hover:underline"
+                      onClick={() => setShowPopover(false)}
+                    >
+                      Có <b>{deadlineCounts.soonCount}</b> văn bản sắp đến hạn xử lý.
+                    </Link>
+                  </p>
+                )}
+                {deadlineCounts.dueTodayCount > 0 && (
+                  <p>
+                    <Link 
+                      to="/documents/ReceivedDocumentList" 
+                      className="text-blue-600 hover:text-blue-800 hover:underline"
+                      onClick={() => setShowPopover(false)}
+                    >
+                      Có <b>{deadlineCounts.dueTodayCount}</b> văn bản đến hạn xử lý.
+                    </Link>
+                  </p>
+                )}
+                {deadlineCounts.overdueCount > 0 && (
+                  <p>
+                    <Link 
+                      to="/documents/ReceivedDocumentList" 
+                      className="text-blue-600 hover:text-blue-800 hover:underline"
+                      onClick={() => setShowPopover(false)}
+                    >
+                      Có <b>{deadlineCounts.overdueCount}</b> văn bản quá hạn xử lý.
+                    </Link>
+                  </p>
+                )}
                 {(isAdmin ? totalPendingReplies : myPendingReplyCount) > 0 && (
-                  <p>Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.</p>
+                  <p>
+                    <Link 
+                      to="/getAllRepliedDoc" 
+                      className="text-blue-600 hover:text-blue-800 hover:underline"
+                      onClick={() => setShowPopover(false)}
+                    >
+                      Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.
+                    </Link>
+                  </p>
                 )}
               </div>
             }

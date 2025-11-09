@@ -27,6 +27,8 @@ import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
 import { getAllUnits } from "../../api/unitApi.js";
 import axiosInstance from "../../api/axiosInstance";
+import FilterFormWrapper from "../../components/FilterFormWrapper.jsx";
+import { SearchOutlined, ReloadOutlined, FileExcelOutlined } from "@ant-design/icons";
 
 dayjs.extend(customParseFormat);
 dayjs.extend(utc);
@@ -754,6 +756,7 @@ const ReportPage = () => {
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">Báo cáo văn bản</h2>
 
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
+        <FilterFormWrapper onSearch={handleSearch}>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 items-end">
           <InputNumber
             placeholder="Năm văn bản"
@@ -854,19 +857,20 @@ const ReportPage = () => {
           </Select>
          
           {/* <div className="flex  gap-2  justify-end"> */}
-            <Button type="primary" onClick={handleSearch} className="rounded-md">
+            <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch} className="rounded-md">
               Tìm kiếm
             </Button>
-            <Button type="default" onClick={handleResetFilters} className="rounded-md">
+            <Button type="default" icon={<ReloadOutlined />} onClick={handleResetFilters} className="rounded-md">
               Đặt lại
             </Button>
             {(userRole === "admin" || userRole === "manager") && (
-              <Button type="primary" onClick={handleExportExcel} className="rounded-md">
+              <Button type="primary" icon={<FileExcelOutlined />} onClick={handleExportExcel} className="rounded-md">
                 Xuất Excel
               </Button>
             )}
           </div>
         {/* </div> */}
+        </FilterFormWrapper>
       </Card>
 
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">

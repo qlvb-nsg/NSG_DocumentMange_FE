@@ -20,6 +20,7 @@ import utc from "dayjs/plugin/utc";
 import { getAllUnits } from "../../api/unitApi.js";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
 import googleApi from "../../api/googleApi";
+import FilterFormWrapper from "../../components/FilterFormWrapper.jsx";
 
 dayjs.extend(customParseFormat);
 dayjs.extend(utc);
@@ -871,6 +872,7 @@ const ReceivedDocumentList = () => {
       <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-4 md:mb-6">Danh sách văn bản</h2>
 
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
+        <FilterFormWrapper onSearch={handleSearch}>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-3 md:gap-4 items-end">
           <Input
             placeholder="Số/Ký hiệu (VD: 63/KH-NSG)"
@@ -979,6 +981,7 @@ const ReceivedDocumentList = () => {
             </Tooltip>
           </div>
         </div>
+        </FilterFormWrapper>
       </Card>
 
       <Spin spinning={loading} size="large" tip="Đang tải dữ liệu...">

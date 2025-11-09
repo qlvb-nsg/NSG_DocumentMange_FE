@@ -16,7 +16,7 @@ import {
   Tooltip,
 } from "antd";
 import axiosInstance from "../../api/axiosInstance";
-import { EyeOutlined, EditOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, SearchOutlined, ReloadOutlined } from "@ant-design/icons";
+import { EyeOutlined, EditOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, SearchOutlined, ReloadOutlined, FileExcelOutlined } from "@ant-design/icons";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import moment from "moment";
@@ -31,6 +31,7 @@ import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
 import { getAllDocuments, getDocumentById } from "../../api/documentApi";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
+import FilterFormWrapper from "../../components/FilterFormWrapper.jsx";
 
 const RepliedDocList = () => {
   const { refetchNotificationCounts } = useNotificationContext();
@@ -642,6 +643,7 @@ const RepliedDocList = () => {
 
       {/* Search Form */}
       <Card className="mb-4 md:mb-6 p-3 md:p-4 shadow-sm rounded-lg border border-gray-200">
+        <FilterFormWrapper onSearch={handleSearch}>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 items-end">
           <Input
             placeholder="Số/Ký hiệu (VD: 63/KH-NSG)"
@@ -781,6 +783,7 @@ const RepliedDocList = () => {
           <Tooltip title="Xuất Excel">
             <Button
               type="primary"
+              icon={<FileExcelOutlined />}
               onClick={async () => {
                 try {
                   setLoading(true);
@@ -826,6 +829,7 @@ const RepliedDocList = () => {
           )}
           </div>
         </div>
+        </FilterFormWrapper>
       </Card>
 
       <Spin spinning={loading || additionalDataLoading} size="large" tip="Đang tải dữ liệu...">
