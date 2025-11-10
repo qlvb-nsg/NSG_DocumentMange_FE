@@ -16,7 +16,7 @@ import {
   Tooltip,
 } from "antd";
 import axiosInstance from "../../api/axiosInstance";
-import { EyeOutlined, EditOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, SearchOutlined, ReloadOutlined, FileExcelOutlined } from "@ant-design/icons";
+import { EyeOutlined, EditOutlined, DeleteOutlined, CheckOutlined, CloseOutlined, SearchOutlined, ReloadOutlined, FileExcelOutlined, SendOutlined } from "@ant-design/icons";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import moment from "moment";
@@ -26,8 +26,9 @@ import {
   getPendingRepliesListForRecipient,
   deleteRepliedDoc,
   searchRepliedDocs,
+  sentToReview,
 } from "../../api/repliedDocApi";
-import { getAllUsers } from "../../api/auth";
+import { getAllUsers, getUsersByDepartmentCode } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
 import { getAllDocuments, getDocumentById } from "../../api/documentApi";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
@@ -55,6 +56,11 @@ const RepliedDocList = () => {
   const [isRejectModalVisible, setIsRejectModalVisible] = useState(false);
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [docToDelete, setDocToDelete] = useState(null);
+  const [isReviewerModalVisible, setIsReviewerModalVisible] = useState(false);
+  const [bghUsers, setBghUsers] = useState([]);
+  const [selectedReviewer, setSelectedReviewer] = useState(null);
+  const [docToReview, setDocToReview] = useState(null);
+  const [loadingReviewer, setLoadingReviewer] = useState(false);
   const [searchParams, setSearchParams] = useState({
     soKyHieu: "",
     shortDescription: "",
@@ -386,6 +392,53 @@ const RepliedDocList = () => {
     setIsModalVisible(true);
   }, []);
 
+  const handleOpenReviewerModal = useCallback(async (e, repliedDocId) => {
+    e.stopPropagation();
+    setDocToReview(repliedDocId);
+    setSelectedReviewer(null);
+    setIsReviewerModalVisible(true);
+    setLoadingReviewer(true);
+    try {
+      const response = await getUsersByDepartmentCode("BGH");
+      setBghUsers(response.users || []);
+    } catch (error) {
+      console.error("Error fetching BGH users:", error);
+      message.error("Không thể tải danh sách người duyệt!");
+      setIsReviewerModalVisible(false);
+    } finally {
+      setLoadingReviewer(false);
+    }
+  }, []);
+
+  const handleConfirmReviewer = useCallback(async () => {
+    if (!selectedReviewer) {
+      message.error("Vui lòng chọn người duyệt!");
+      return;
+    }
+    if (!docToReview) {
+      message.error("Không tìm thấy văn bản!");
+      return;
+    }
+    setLoadingReviewer(true);
+    try {
+      await sentToReview(docToReview, selectedReviewer);
+      message.success("Đã gửi văn bản đến người duyệt thành công!");
+      setIsReviewerModalVisible(false);
+      setSelectedReviewer(null);
+      setDocToReview(null);
+      refetchNotificationCounts();
+      if (!isSearchMode) {
+        fetchRepliedDocs(pagination.current, pagination.pageSize);
+      } else {
+        handleSearch();
+      }
+    } catch (error) {
+      message.error(error.message || "Lỗi khi gửi văn bản đến người duyệt!");
+    } finally {
+      setLoadingReviewer(false);
+    }
+  }, [selectedReviewer, docToReview, refetchNotificationCounts, isSearchMode, fetchRepliedDocs, pagination, handleSearch]);
+
   const handleTableChange = useCallback((paginationConfig) => {
     const nextCurrent = paginationConfig.current || 1;
     const nextPageSize = paginationConfig.pageSize || pagination.pageSize;
@@ -486,9 +539,19 @@ const RepliedDocList = () => {
         align: "center",
         render: (_, record) => {
           let color = "blue",
-            text = "Chờ chấp nhận",
+            text = "Chờ gửi duyệt",
             time = null;
-          if (record.status === "approved") {
+          // Kiểm tra theo thứ tự: approvedByReviewer, rejectedByReviewer, inReview, approved, rejected, pending
+          if (record.status === "approvedByReviewer") {
+            color = "green";
+            text = "Đã duyệt (BGH)";
+          } else if (record.status === "rejectedByReviewer") {
+            color = "red";
+            text = "Đã từ chối (BGH)";
+          } else if (record.status === "inReview") {
+            color = "orange";
+            text = "Đang xét duyệt";
+          } else if (record.status === "approved") {
             color = "green";
             text = "Đã chấp nhận";
             time = record.approvalTime;
@@ -496,6 +559,9 @@ const RepliedDocList = () => {
             color = "red";
             text = "Đã từ chối";
             time = record.rejectionTime;
+          } else if (record.status === "pending") {
+            color = "blue";
+            text = "Chờ gửi duyệt";
           }
           return (
             <div>
@@ -580,7 +646,7 @@ const RepliedDocList = () => {
                 </Tooltip>
               </>
             )}
-            {(userRole === "manager" || userRole === "admin") && record.status === "pending" && (
+            {(userRole === "manager" || userRole === "admin") && record.status === "approvedByReviewer" && (
               <>
                 <Tooltip title="Chấp nhận">
                   <Button
@@ -612,6 +678,19 @@ const RepliedDocList = () => {
                 </Tooltip>
               </>
             )}
+            {userRole === "manager" && (record.status === "pending" || record.status === "rejectedByReviewer") && (
+              <Tooltip title="Gửi duyệt">
+                <Button
+                  size="small"
+                  type="primary"
+                  icon={<SendOutlined />}
+                  className="bg-amber-400 hover:bg-amber-500 text-white border-amber-400 rounded-md text-xs"
+                  onClick={(e) => handleOpenReviewerModal(e, record._id)}
+                >
+                  <span className="hidden sm:inline text-xs">Gửi duyệt</span>
+                </Button>
+              </Tooltip>
+            )}
           </div>
         ),
       },
@@ -632,6 +711,7 @@ const RepliedDocList = () => {
       additionalDataLoading,
       handleOpenDeleteModal,
       isAdmin,
+      handleOpenReviewerModal,
     ]
   );
 
@@ -734,9 +814,12 @@ const RepliedDocList = () => {
             className="w-full rounded-md"
             allowClear
             options={[
-              { value: "pending", label: "Chờ chấp nhận" },
+              { value: "pending", label: "Chờ gửi duyệt" },
               { value: "approved", label: "Đã chấp nhận" },
               { value: "rejected", label: "Đã từ chối" },
+              { value: "inReview", label: "Đang xét duyệt" },
+              { value: "approvedByReviewer", label: "Đã duyệt (BGH)" },
+              { value: "rejectedByReviewer", label: "Đã từ chối (BGH)" },
             ]}
           />
           
@@ -960,10 +1043,12 @@ const RepliedDocList = () => {
             <Card
               size="small"
               className={`border rounded ${
-                selectedDoc.status === "approved"
+                selectedDoc.status === "approvedByReviewer" || selectedDoc.status === "approved"
                   ? "bg-green-50 border-green-300"
-                  : selectedDoc.status === "rejected"
+                  : selectedDoc.status === "rejectedByReviewer" || selectedDoc.status === "rejected"
                   ? "bg-red-50 border-red-300"
+                  : selectedDoc.status === "inReview"
+                  ? "bg-orange-50 border-orange-300"
                   : "bg-blue-50 border-blue-300"
               }`}
             >
@@ -971,24 +1056,32 @@ const RepliedDocList = () => {
                 <strong>Trạng thái:</strong>{" "}
                 <Badge
                   color={
-                    selectedDoc.status === "approved"
+                    selectedDoc.status === "approvedByReviewer" || selectedDoc.status === "approved"
                       ? "green"
-                      : selectedDoc.status === "rejected"
+                      : selectedDoc.status === "rejectedByReviewer" || selectedDoc.status === "rejected"
                       ? "red"
+                      : selectedDoc.status === "inReview"
+                      ? "orange"
                       : "blue"
                   }
                   text={
-                    selectedDoc.status === "approved"
+                    selectedDoc.status === "approvedByReviewer"
+                      ? "Đã duyệt (BGH)"
+                      : selectedDoc.status === "rejectedByReviewer"
+                      ? "Đã từ chối (BGH)"
+                      : selectedDoc.status === "inReview"
+                      ? "Đang xét duyệt"
+                      : selectedDoc.status === "approved"
                       ? "Đã chấp nhận"
                       : selectedDoc.status === "rejected"
                       ? "Đã từ chối"
-                      : "Chờ chấp nhận"
+                      : "Chờ gửi duyệt"
                   }
                 />
               </p>
-              {selectedDoc.status === "rejected" && selectedDoc.rejectionReason && (
+              {(selectedDoc.status === "rejected" || selectedDoc.status === "rejectedByReviewer") && (selectedDoc.rejectionReason || selectedDoc.reviewerNotes) && (
                 <p className="mt-2 text-red-700">
-                  <strong>Lý do từ chối:</strong> {selectedDoc.rejectionReason}
+                  <strong>Lý do từ chối:</strong> {selectedDoc.rejectionReason || selectedDoc.reviewerNotes}
                 </p>
               )}
             </Card>
@@ -1023,6 +1116,47 @@ const RepliedDocList = () => {
           rows={4}
           required
         />
+      </Modal>
+
+      <Modal
+        title={<span className="text-lg font-bold text-gray-800">Chọn người duyệt</span>}
+        open={isReviewerModalVisible}
+        onOk={handleConfirmReviewer}
+        onCancel={() => {
+          setIsReviewerModalVisible(false);
+          setSelectedReviewer(null);
+          setDocToReview(null);
+        }}
+        okText="Xác nhận"
+        cancelText="Hủy bỏ"
+        confirmLoading={loadingReviewer}
+        className="rounded-lg"
+        destroyOnClose
+        width={600}
+      >
+        <Spin spinning={loadingReviewer}>
+          <div className="mb-4">
+            <p className="mb-2 text-gray-700">Vui lòng chọn người duyệt từ Ban Giám Hiệu:</p>
+            <Select
+              placeholder="Chọn người duyệt"
+              value={selectedReviewer}
+              onChange={(value) => setSelectedReviewer(value)}
+              className="w-full rounded-md"
+              showSearch
+              optionFilterProp="children"
+              filterOption={(input, option) =>
+                (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+              }
+              options={bghUsers.map(user => ({
+                value: user._id,
+                label: `${user.name}${user.position ? ` - ${user.position.positionName || ''}` : ''}${user.department ? ` (${user.department.departmentName || ''})` : ''}`
+              }))}
+            />
+          </div>
+          {bghUsers.length === 0 && !loadingReviewer && (
+            <p className="text-gray-500 text-center py-4">Không có người duyệt nào trong Ban Giám Hiệu.</p>
+          )}
+        </Spin>
       </Modal>
 
       <Modal
