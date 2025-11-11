@@ -441,11 +441,25 @@ const DocumentForm = () => {
                     </Col>
                   )}
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="deadlineDay" label="Hạn xử lý">
+                    <Form.Item 
+                      name="deadlineDay" 
+                      label="Hạn xử lý"
+                      getValueFromEvent={(date) => {
+                        // Khi clear, date sẽ là null, giữ nguyên null để form biết đã clear
+                        return date || null;
+                      }}
+                    >
                       <DatePicker
                         style={{ width: "100%" }}
                         placeholder="Chọn ngày (nếu có)"
                         format="DD/MM/YYYY"
+                        allowClear
+                        onChange={(date) => {
+                          // Force update form khi clear
+                          if (!date) {
+                            form.setFieldValue("deadlineDay", null);
+                          }
+                        }}
                         // disabledDate={(current) => current && current < dayjs().startOf("day")}
                       />
                     </Form.Item>

@@ -273,7 +273,13 @@ const UpdateDocumentPage = () => {
       formData.append('docType', values.docType);
       formData.append('docVariant', values.docVariant);
       formData.append('year', values.year);
-      if (values.deadlineDay) formData.append('deadlineDay', values.deadlineDay.format("YYYY-MM-DD"));
+      // Luôn append deadlineDay, nếu null/undefined thì append empty string để backend biết cần xóa
+      if (values.deadlineDay && typeof values.deadlineDay.format === 'function') {
+        formData.append('deadlineDay', values.deadlineDay.format("YYYY-MM-DD"));
+      } else {
+        // Nếu đã clear (null/undefined), gửi empty string để backend xóa
+        formData.append('deadlineDay', '');
+      }
       formData.append('docNum', values.docNum);
       formData.append('docCode', values.docCode);
       if (values.docType !== 'received') {
@@ -402,11 +408,33 @@ const UpdateDocumentPage = () => {
                     </Form.Item>
                   </Col>
                   <Col xs={24} sm={12} md={8}>
-                    <Form.Item name="deadlineDay" label="Hạn xử lý">
+                    <Form.Item 
+                      name="deadlineDay" 
+                      label="Hạn xử lý"
+                      getValueFromEvent={(date) => {
+                        // Khi clear, date sẽ là null, giữ nguyên null để form biết đã clear
+                        return date || null;
+                      }}
+                    >
                       <DatePicker
                         style={{ width: "100%" }}
                         placeholder="Chọn ngày (nếu có)"
                         format="DD/MM/YYYY"
+                        allowClear
+                        onChange={(date) => {
+                          // Force update form khi clear
+                          if (!date) {
+                            form.setFieldValue("deadlineDay", null);
+                            // Force re-validate để đảm bảo form state được cập nhật
+                            setTimeout(() => {
+                              const currentValue = form.getFieldValue("deadlineDay");
+                              if (currentValue !== null && currentValue !== undefined) {
+                                // Nếu vẫn còn giá trị, force set lại
+                                form.setFieldValue("deadlineDay", null);
+                              }
+                            }, 100);
+                          }
+                        }}
                       />
                     </Form.Item>
                   </Col>
