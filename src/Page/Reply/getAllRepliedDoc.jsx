@@ -646,7 +646,7 @@ const RepliedDocList = () => {
                 </Tooltip>
               </>
             )}
-            {(userRole === "manager" || userRole === "admin") && record.status !== "inReview" && (
+            {(userRole === "manager" || userRole === "admin") && record.status !== "inReview" && record.status !== "approved" && record.status !== "rejected" && (
               <>
                 <Tooltip title="Chấp nhận">
                   <Button
