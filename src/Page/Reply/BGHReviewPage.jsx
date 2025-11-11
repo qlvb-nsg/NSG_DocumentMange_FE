@@ -44,7 +44,7 @@ const BGHReviewPage = () => {
   const [documents, setDocuments] = useState([]);
   const navigate = useNavigate();
 
-  // Kiểm tra user có thuộc department BGH không hoặc là manager
+  // Kiểm tra user có thuộc department BGH hoặc là manager/admin
   useEffect(() => {
     const token = Cookies.get("accessToken");
     if (token) {
@@ -54,13 +54,6 @@ const BGHReviewPage = () => {
         const role = decodedToken.role;
         setUserId(currentUserId);
         
-        // Cho phép manager hoặc admin truy cập
-        if (role !== "manager" && role !== "admin") {
-          message.error("Bạn không có quyền truy cập trang này!");
-          navigate("/");
-          return;
-        }
-        
         // Lấy thông tin user để kiểm tra department
         getUserInfo(currentUserId)
           .then((response) => {
@@ -68,26 +61,28 @@ const BGHReviewPage = () => {
               const department = response.data.department;
               if (department && typeof department === "object") {
                 const departmentCode = department.departmentCode;
-                if (departmentCode === "BGH" && (role === "manager" || role === "admin")) {
+                // Cho phép vào nếu: thuộc BGH (bất kỳ role nào) hoặc là manager/admin
+                if (departmentCode === "BGH") {
                   setUserDepartment("BGH");
                 } else if (role === "manager" || role === "admin") {
-                  // Manager hoặc admin không phải BGH vẫn được vào, nhưng không truyền userId
+                  // Manager hoặc admin không phải BGH vẫn được vào
+                  setUserDepartment("OTHER");
+                } else {
+                  // Staff không thuộc BGH thì không được vào
+                  message.error("Bạn không có quyền truy cập trang này!");
+                  navigate("/");
+                }
+              } else {
+                // Nếu không có department
+                if (role === "manager" || role === "admin") {
                   setUserDepartment("OTHER");
                 } else {
                   message.error("Bạn không có quyền truy cập trang này!");
                   navigate("/");
                 }
-              } else {
-                // Nếu không có department nhưng là manager hoặc admin, vẫn cho phép vào
-                if (role === "manager" || role === "admin") {
-                  setUserDepartment("OTHER");
-                } else {
-                  message.error("Không tìm thấy thông tin phòng ban!");
-                  navigate("/");
-                }
               }
             } else {
-              // Nếu không lấy được thông tin nhưng là manager hoặc admin, vẫn cho phép vào
+              // Nếu không lấy được thông tin
               if (role === "manager" || role === "admin") {
                 setUserDepartment("OTHER");
               } else {
@@ -98,7 +93,7 @@ const BGHReviewPage = () => {
           })
           .catch((error) => {
             console.error("Error fetching user info:", error);
-            // Nếu lỗi nhưng là manager hoặc admin, vẫn cho phép vào
+            // Nếu lỗi nhưng là manager/admin, vẫn cho phép vào
             if (role === "manager" || role === "admin") {
               setUserDepartment("OTHER");
             } else {
