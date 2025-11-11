@@ -17,9 +17,34 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showPopover, setShowPopover] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [userDepartmentCode, setUserDepartmentCode] = useState(null);
 
   const isAdmin = userRole === "admin" || userRole === "manager";
   const isStaff = userRole === "staff";
+  const isBGH = userDepartmentCode === "BGH" || isAdmin;
+
+  // Fetch user department info
+  useEffect(() => {
+    const fetchUserDepartment = async () => {
+      if (userId) {
+        try {
+          const response = await getUserInfo(userId);
+          if (response.success && response.data?.department) {
+            const department = response.data.department;
+            const departmentCode = typeof department === "object" ? department.departmentCode : null;
+            // Chỉ set nếu departmentCode là "BGH"
+            setUserDepartmentCode(departmentCode === "BGH" ? "BGH" : null);
+          } else {
+            setUserDepartmentCode(null);
+          }
+        } catch (error) {
+          console.error("Error fetching user department:", error);
+          setUserDepartmentCode(null);
+        }
+      }
+    };
+    fetchUserDepartment();
+  }, [userId]);
 
   // Check if mobile screen
   useEffect(() => {
@@ -133,7 +158,7 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
       children: [
         createLinkItem("/getAllRepliedDoc", "Tất cả văn bản", isAdmin ? totalPendingReplies : myPendingReplyCount),
         ...(isStaff ? [{ key: "/replyDoc", label: <Link to="/replyDoc">Trình ký</Link> }] : []),
-        ...(isAdmin ? [{ key: "/bgh-review", label: <Link to="/bgh-review">BGH xét duyệt</Link> }] : []),
+        ...(isBGH ? [{ key: "/bgh-review", label: <Link to="/bgh-review">BGH xét duyệt</Link> }] : []),
       ],
     },
     ...(isAdmin
