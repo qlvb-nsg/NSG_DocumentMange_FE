@@ -222,7 +222,7 @@ const BGHReviewPage = () => {
         const foundUser = users.find((u) => u._id === user);
         return foundUser ? (foundUser.name || foundUser.email || "Không xác định") : "Không xác định";
       }
-      // Nếu là object, kiểm tra name, fullName, hoặc email
+      // Nếu là object, ưu tiên name hoặc fullName, nếu không có thì dùng email
       if (typeof user === "object") {
         return user.name || user.fullName || user.email || "Không xác định";
       }
@@ -280,6 +280,26 @@ const BGHReviewPage = () => {
     [getOriginalDocDetails]
   );
 
+  const getDocumentAuthor = useCallback(
+    (record) => {
+      // Lấy người soạn thảo từ document gốc
+      if (record?.repliedDoc) {
+        const originalDocId = typeof record.repliedDoc === "object" 
+          ? record.repliedDoc._id || record.repliedDoc.id
+          : record.repliedDoc;
+        
+        if (originalDocId) {
+          const originalDoc = getOriginalDocDetails(originalDocId);
+          if (originalDoc?.sentBy) {
+            return getUserName(originalDoc.sentBy);
+          }
+        }
+      }
+      return "N/A";
+    },
+    [getOriginalDocDetails, getUserName]
+  );
+
   const handleViewDetail = useCallback((record) => {
     setSelectedDoc(record);
     setIsModalVisible(true);
@@ -288,15 +308,25 @@ const BGHReviewPage = () => {
   const handleApprove = useCallback(async (repliedDocId) => {
     setLoading(true);
     try {
-      await reviewerAction(repliedDocId, "approvedByReviewer");
-      message.success("Đã duyệt văn bản thành công!");
-      fetchReviewedDocs();
+      const response = await reviewerAction(repliedDocId, "approvedByReviewer");
+      if (response?.isSuccess !== false) {
+        message.success("Đã duyệt văn bản thành công!");
+        // Refresh lại danh sách để hiển thị ngày xét duyệt mới
+        await fetchReviewedDocs();
+        // Đóng modal nếu đang mở
+        if (selectedDoc?._id === repliedDocId) {
+          setIsModalVisible(false);
+          setSelectedDoc(null);
+        }
+      } else {
+        message.error(response.message || "Lỗi khi duyệt văn bản!");
+      }
     } catch (error) {
       message.error(error.message || "Lỗi khi duyệt văn bản!");
     } finally {
       setLoading(false);
     }
-  }, [fetchReviewedDocs]);
+  }, [fetchReviewedDocs, selectedDoc]);
 
   const handleOpenRejectModal = useCallback((repliedDocId) => {
     setRejectingDocId(repliedDocId);
@@ -315,18 +345,28 @@ const BGHReviewPage = () => {
     }
     setLoading(true);
     try {
-      await reviewerAction(rejectingDocId, "rejectedByReviewer", reviewerNotes);
-      message.success("Đã từ chối văn bản thành công!");
-      setIsRejectModalVisible(false);
-      setReviewerNotes("");
-      setRejectingDocId(null);
-      fetchReviewedDocs();
+      const response = await reviewerAction(rejectingDocId, "rejectedByReviewer", reviewerNotes);
+      if (response?.isSuccess !== false) {
+        message.success("Đã từ chối văn bản thành công!");
+        setIsRejectModalVisible(false);
+        setReviewerNotes("");
+        setRejectingDocId(null);
+        // Refresh lại danh sách để hiển thị ngày từ chối mới
+        await fetchReviewedDocs();
+        // Đóng modal chi tiết nếu đang mở
+        if (selectedDoc?._id === rejectingDocId) {
+          setIsModalVisible(false);
+          setSelectedDoc(null);
+        }
+      } else {
+        message.error(response.message || "Lỗi khi từ chối văn bản!");
+      }
     } catch (error) {
       message.error(error.message || "Lỗi khi từ chối văn bản!");
     } finally {
       setLoading(false);
     }
-  }, [reviewerNotes, rejectingDocId, fetchReviewedDocs]);
+  }, [reviewerNotes, rejectingDocId, fetchReviewedDocs, selectedDoc]);
 
   const handleTableChange = useCallback((paginationConfig) => {
     setPagination((prev) => ({
@@ -350,6 +390,12 @@ const BGHReviewPage = () => {
         dataIndex: "replyBy",
         key: "replyBy",
         render: (replyBy) => getUserName(replyBy),
+        width: 150,
+      },
+      {
+        title: "Người soạn thảo",
+        key: "documentAuthor",
+        render: (text, record) => getDocumentAuthor(record),
         width: 150,
       },
       {
@@ -387,6 +433,23 @@ const BGHReviewPage = () => {
         render: (date) => (date ? moment(date).format("DD/MM/YYYY HH:mm") : "N/A"),
         width: 150,
         align: "center",
+      },
+      {
+        title: "Ngày xét duyệt",
+        key: "reviewDate",
+        width: 150,
+        align: "center",
+        render: (text, record) => {
+          // Nếu đã duyệt (approvedByReviewer) → hiển thị reviewTime
+          if (record.status === "approvedByReviewer" && record.reviewTime) {
+            return moment(record.reviewTime).format("DD/MM/YYYY HH:mm");
+          }
+          // Nếu đã từ chối (rejectedByReviewer) → hiển thị reviewRejectionTime
+          if (record.status === "rejectedByReviewer" && record.reviewRejectionTime) {
+            return moment(record.reviewRejectionTime).format("DD/MM/YYYY HH:mm");
+          }
+          return "N/A";
+        },
       },
       {
         title: "Trạng thái",
@@ -482,6 +545,7 @@ const BGHReviewPage = () => {
       getUserName,
       getDocVariantName,
       getDocCodeAndNum,
+      getDocumentAuthor,
       handleViewDetail,
       additionalDataLoading,
       loading,
@@ -571,6 +635,9 @@ const BGHReviewPage = () => {
                 <p>
                   <strong>Người trình ký:</strong> {getUserName(selectedDoc.replyBy)}
                 </p>
+                <p>
+                  <strong>Người soạn thảo:</strong> {getDocumentAuthor(selectedDoc)}
+                </p>
               </Card>
               <Card size="small" className="border-gray-200 rounded-lg">
                 <h3 className="font-semibold text-gray-700 mb-2 border-b pb-1">Thời gian</h3>
@@ -584,6 +651,18 @@ const BGHReviewPage = () => {
                     ? moment(selectedDoc.createdAt).format("DD/MM/YYYY HH:mm")
                     : "N/A"}
                 </p>
+                {selectedDoc.status === "approvedByReviewer" && selectedDoc.reviewTime && (
+                  <p>
+                    <strong>Ngày duyệt (BGH):</strong>{" "}
+                    {moment(selectedDoc.reviewTime).format("DD/MM/YYYY HH:mm")}
+                  </p>
+                )}
+                {selectedDoc.status === "rejectedByReviewer" && selectedDoc.reviewRejectionTime && (
+                  <p>
+                    <strong>Ngày từ chối (BGH):</strong>{" "}
+                    {moment(selectedDoc.reviewRejectionTime).format("DD/MM/YYYY HH:mm")}
+                  </p>
+                )}
               </Card>
             </div>
 

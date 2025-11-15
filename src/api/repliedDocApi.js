@@ -272,3 +272,25 @@ export const reviewerAction = async (repliedDocId, action, reviewerNotes = null)
     throw new Error(error.response?.data?.message || "Lỗi khi thực hiện thao tác xét duyệt!");
   }
 };
+
+// Đếm số lượng văn bản đang chờ xét duyệt (inReview) cho BGH
+export const getInReviewReplyCount = async (reviewerId) => {
+  if (!reviewerId) {
+    console.error("getInReviewReplyCount: reviewerId is required");
+    return 0;
+  }
+  try {
+    const response = await axiosInstance.get("/replyDoc/count/inReview", {
+      params: { reviewerId },
+    });
+    if (response.data && response.data.isSuccess && typeof response.data.count === "number") {
+      return response.data.count;
+    } else {
+      console.error("Error fetching in-review count: Unexpected API response format.", response.data);
+      return 0;
+    }
+  } catch (error) {
+    console.error("Error in getInReviewReplyCount API call:", error.response?.data || error.message || error);
+    return 0;
+  }
+};

@@ -4,7 +4,7 @@ import { Menu, Badge, Button, Popover, Drawer } from "antd";
 import { DashboardOutlined, FileTextOutlined, TeamOutlined, AppstoreAddOutlined, MenuFoldOutlined, MenuUnfoldOutlined, ProjectOutlined, LineChartOutlined, BellOutlined, BarChartOutlined, CloseOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import { useNotificationContext } from "../../context/NotificationContext.jsx";
-import { getPendingRepliesForRecipient } from "../../api/repliedDocApi.js";
+import { getPendingRepliesForRecipient, getInReviewReplyCount } from "../../api/repliedDocApi.js";
 import { getDeadlineStatusCounts } from "../../api/documentApi.js";
 import { getUserInfo } from "../../api/auth.js";
 import "./bell.css";
@@ -13,6 +13,7 @@ import PropTypes from "prop-types";
 const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
   const { unreadDocCount, myPendingReplyCount, userRole, userId } = useNotificationContext();
   const [totalPendingReplies, setTotalPendingReplies] = useState(0);
+  const [bghInReviewCount, setBghInReviewCount] = useState(0);
   const [deadlineCounts, setDeadlineCounts] = useState({ soonCount: 0, dueTodayCount: 0, overdueCount: 0 });
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [showPopover, setShowPopover] = useState(false);
@@ -78,9 +79,33 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
     return () => clearInterval(interval);
   }, [userId, isAdmin]);
 
+  // Fetch BGH in-review count
+  useEffect(() => {
+    let interval;
+    const fetchBghInReviewCount = async () => {
+      // Check if user is BGH (departmentCode === "BGH" or is admin/manager)
+      const isBGHUser = userDepartmentCode === "BGH" || isAdmin;
+      if (isBGHUser && userId) {
+        try {
+          const count = await getInReviewReplyCount(userId);
+          setBghInReviewCount(count);
+        } catch (error) {
+          setBghInReviewCount(0);
+        }
+      } else {
+        setBghInReviewCount(0);
+      }
+    };
+
+    fetchBghInReviewCount();
+    interval = setInterval(fetchBghInReviewCount, 600000);
+
+    return () => clearInterval(interval);
+  }, [userId, userDepartmentCode, isAdmin]);
+
   // Show Popover when unread or pending exist
   useEffect(() => {
-    if ((unreadDocCount > 0 || myPendingReplyCount > 0 || totalPendingReplies > 0) && userId) {
+    if ((unreadDocCount > 0 || myPendingReplyCount > 0 || totalPendingReplies > 0 || bghInReviewCount > 0) && userId) {
       setShowPopover(true);
 
       const timer = setTimeout(() => {
@@ -89,7 +114,7 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
 
       return () => clearTimeout(timer);
     }
-  }, [unreadDocCount, myPendingReplyCount, totalPendingReplies, userId, isAdmin]);
+  }, [unreadDocCount, myPendingReplyCount, totalPendingReplies, bghInReviewCount, userId, isAdmin]);
 
   useEffect(() => {
     let interval;
@@ -112,12 +137,12 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
 
   // Show Popover when there are notifications
   useEffect(() => {
-    if ((deadlineCounts.soonCount > 0 || deadlineCounts.dueTodayCount > 0 || deadlineCounts.overdueCount > 0 || myPendingReplyCount > 0 || totalPendingReplies > 0) && userId) {
+    if ((deadlineCounts.soonCount > 0 || deadlineCounts.dueTodayCount > 0 || deadlineCounts.overdueCount > 0 || myPendingReplyCount > 0 || totalPendingReplies > 0 || bghInReviewCount > 0) && userId) {
       setShowPopover(true);
       const timer = setTimeout(() => setShowPopover(false), 5000 );
       return () => clearTimeout(timer);
     }
-  }, [deadlineCounts, myPendingReplyCount, totalPendingReplies, userId]);
+  }, [deadlineCounts, myPendingReplyCount, totalPendingReplies, bghInReviewCount, userId]);
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed);
@@ -156,9 +181,17 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
       icon: <FileTextOutlined />,
       label: "Văn bản trình ký",
       children: [
-        createLinkItem("/getAllRepliedDoc", "Tất cả văn bản", isAdmin ? totalPendingReplies : myPendingReplyCount),
-        ...(isStaff ? [{ key: "/replyDoc", label: <Link to="/replyDoc">Trình ký</Link> }] : []),
-        ...(isBGH ? [{ key: "/bgh-review", label: <Link to="/bgh-review">BGH xét duyệt</Link> }] : []),
+        // Chỉ BGH (không phải manager/admin) mới chỉ hiển thị "BGH xét duyệt", ẩn "Tất cả văn bản" và "Trình ký"
+        // Manager/admin thì hiển thị bình thường
+        ...(userDepartmentCode === "BGH" && !isAdmin
+          ? [createLinkItem("/bgh-review", "BGH xét duyệt", bghInReviewCount)]
+          : [
+              createLinkItem("/getAllRepliedDoc", "Tất cả văn bản", isAdmin ? totalPendingReplies : myPendingReplyCount),
+              ...(isStaff ? [{ key: "/replyDoc", label: <Link to="/replyDoc">Trình ký</Link> }] : []),
+              // Manager/admin là BGH vẫn hiển thị thêm "BGH xét duyệt"
+              ...(isBGH && isAdmin ? [createLinkItem("/bgh-review", "BGH xét duyệt", bghInReviewCount)] : []),
+            ]
+        ),
       ],
     },
     ...(isAdmin
@@ -191,7 +224,7 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
   ];
 
   // Tính tổng số lượng cần báo
-  const totalNotifications =(unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0));
+  const totalNotifications = (unreadDocCount || 0) + (isAdmin ? (totalPendingReplies || 0) : (myPendingReplyCount || 0)) + (isBGH ? (bghInReviewCount || 0) : 0);
 
 
   const sidebarContent = (
@@ -254,6 +287,17 @@ const Sidebar = ({ mobileOpen, onMobileClose, onMenuItemClick }) => {
                       onClick={() => setShowPopover(false)}
                     >
                       Bạn có <b>{isAdmin ? totalPendingReplies : myPendingReplyCount}</b> văn bản trình ký cần xử lý.
+                    </Link>
+                  </p>
+                )}
+                {isBGH && bghInReviewCount > 0 && (
+                  <p>
+                    <Link 
+                      to="/bgh-review" 
+                      className="text-black hover:text-blue-800 hover:underline"
+                      onClick={() => setShowPopover(false)}
+                    >
+                      Bạn có <b>{bghInReviewCount}</b> văn bản đang chờ BGH xét duyệt.
                     </Link>
                   </p>
                 )}
