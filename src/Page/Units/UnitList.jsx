@@ -13,6 +13,11 @@ const UnitList = () => {
   const [editingUnit, setEditingUnit] = useState(null);
   const [form] = Form.useForm();
   const [currentUserRole, setCurrentUserRole] = useState("");
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+    pageSizeOptions: ['10', '20', '50', '100'],
+  });
 
   // Lấy role của user từ token
   useEffect(() => {
@@ -188,7 +193,28 @@ const UnitList = () => {
           columns={columns}
           dataSource={units}
           rowKey="_id"
-          pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ["10", "20", "50"] }}
+          pagination={{
+            current: pagination.current,
+            pageSize: pagination.pageSize,
+            pageSizeOptions: pagination.pageSizeOptions,
+            showSizeChanger: true,
+            showQuickJumper: true,
+            showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} cơ quan ban hành`,
+            onChange: (page, pageSize) => {
+              setPagination(prev => ({
+                ...prev,
+                current: page,
+                pageSize: pageSize,
+              }));
+            },
+            onShowSizeChange: (current, size) => {
+              setPagination(prev => ({
+                ...prev,
+                current: 1,
+                pageSize: size,
+              }));
+            },
+          }}
           scroll={{ x: "max-content" }}
           bordered
         />
