@@ -14,6 +14,11 @@ const DepartmentPage = () => {
     const [selectedDepartment, setSelectedDepartment] = useState(null);
     const [users, setUsers] = useState([]);
     const [currentUserRole, setCurrentUserRole] = useState("");
+    const [pagination, setPagination] = useState({
+        current: 1,
+        pageSize: 10,
+        pageSizeOptions: ['10', '20', '50', '100'],
+    });
 
     // Lấy role của user từ token
     useEffect(() => {
@@ -204,12 +209,29 @@ const DepartmentPage = () => {
                 columns={columns}
                 rowKey="_id"
                 loading={loading}
-                pagination={{ 
-                    pageSize: 5,
-                    size: "small",
-                    responsive: true,
+                pagination={{
+                    current: pagination.current,
+                    pageSize: pagination.pageSize,
+                    pageSizeOptions: pagination.pageSizeOptions,
                     showSizeChanger: true,
                     showQuickJumper: true,
+                    showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} phòng ban`,
+                    size: "small",
+                    responsive: true,
+                    onChange: (page, pageSize) => {
+                        setPagination(prev => ({
+                            ...prev,
+                            current: page,
+                            pageSize: pageSize,
+                        }));
+                    },
+                    onShowSizeChange: (current, size) => {
+                        setPagination(prev => ({
+                            ...prev,
+                            current: 1,
+                            pageSize: size,
+                        }));
+                    },
                 }}
                 scroll={{ x: 600 }}
                 size="small"
@@ -295,7 +317,11 @@ const DepartmentPage = () => {
                     rowKey="_id"
                     loading={loading}
                     pagination={{ 
-                        pageSize: 5,
+                        pageSize: 10,
+                        pageSizeOptions: ['10', '20', '50', '100'],
+                        showSizeChanger: true,
+                        showQuickJumper: true,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} thành viên`,
                         size: "small",
                         responsive: true,
                     }}

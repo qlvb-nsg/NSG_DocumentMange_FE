@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Table, Spin, message, InputNumber, Row, Col, DatePicker, Button, Select, Tooltip } from 'antd';
 import { SearchOutlined, ReloadOutlined, FileExcelOutlined } from '@ant-design/icons';
 import axiosInstance from '../../api/axiosInstance';
@@ -17,18 +17,22 @@ const UserStatisticsTable = () => {
   const [loading, setLoading] = useState(false);
   const [docVariants, setDocVariants] = useState([]);
   const [users, setUsers] = useState([]);
+  // Mặc định lấy 30 ngày gần nhất
+  const defaultFromDate = dayjs().subtract(30, 'day');
+  const defaultToDate = dayjs();
+
   const [filters, setFilters] = useState({
     year: dayjs().year(),
-    fromDate: null,
-    toDate: null,
+    fromDate: defaultFromDate,
+    toDate: defaultToDate,
     userId: null,
     docVariantId: null,
   });
   // Filters actually applied to queries
   const [appliedFilters, setAppliedFilters] = useState({
     year: dayjs().year(),
-    fromDate: null,
-    toDate: null,
+    fromDate: defaultFromDate,
+    toDate: defaultToDate,
     userId: null,
     docVariantId: null,
   });
@@ -39,7 +43,7 @@ const UserStatisticsTable = () => {
   });
   const [currentRole, setCurrentRole] = useState('');
 
-  const fetchData = async (page = 1, pageSize = 10) => {
+  const fetchData = useCallback(async (page = 1, pageSize = 10) => {
     setLoading(true);
     try {
       const params = {
@@ -59,7 +63,7 @@ const UserStatisticsTable = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [appliedFilters]);
 
   const fetchDocVariants = async () => {
     try {
@@ -116,7 +120,6 @@ const UserStatisticsTable = () => {
   useEffect(() => {
     fetchDocVariants();
     fetchUsers();
-    fetchData(pagination.current, pagination.pageSize);
     // Decode role for permission checks
     const token = Cookies.get('accessToken');
     if (token) {
@@ -127,7 +130,12 @@ const UserStatisticsTable = () => {
         setCurrentRole('');
       }
     }
-  }, [pagination.current, pagination.pageSize]);
+  }, []);
+
+  // Fetch data when pagination or applied filters change
+  useEffect(() => {
+    fetchData(pagination.current, pagination.pageSize);
+  }, [pagination.current, pagination.pageSize, fetchData]);
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
@@ -150,17 +158,19 @@ const UserStatisticsTable = () => {
   };
 
   const handleReset = () => {
+    const resetFromDate = dayjs().subtract(30, 'day');
+    const resetToDate = dayjs();
     setFilters({
       year: dayjs().year(),
-      fromDate: null,
-      toDate: null,
+      fromDate: resetFromDate,
+      toDate: resetToDate,
       userId: null,
       docVariantId: null,
     });
     setAppliedFilters({
       year: dayjs().year(),
-      fromDate: null,
-      toDate: null,
+      fromDate: resetFromDate,
+      toDate: resetToDate,
       userId: null,
       docVariantId: null,
     });

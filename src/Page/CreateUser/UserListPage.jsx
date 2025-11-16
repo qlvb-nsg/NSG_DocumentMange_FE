@@ -26,6 +26,11 @@ const UserListPage = () => {
   const [currentUserRole, setCurrentUserRole] = useState("");
   const [positions, setPositions] = useState([]);
   const [departments, setDepartments] = useState([]);
+  const [pagination, setPagination] = useState({
+    current: 1,
+    pageSize: 10,
+    pageSizeOptions: ['10', '20', '50', '100'],
+  });
   
   // State cho bộ lọc
   const [filters, setFilters] = useState({
@@ -291,6 +296,11 @@ const UserListPage = () => {
   // Cập nhật danh sách người dùng khi filter thay đổi
   useEffect(() => {
     setUsers(applyFilters);
+    // Reset pagination về trang 1 khi filter thay đổi
+    setPagination(prev => ({
+      ...prev,
+      current: 1,
+    }));
   }, [applyFilters]);
 
   // Xử lý tìm kiếm
@@ -463,12 +473,29 @@ const UserListPage = () => {
           dataSource={users} 
           rowKey="_id" 
           bordered 
-          pagination={{ 
-            pageSize: 10,
-            size: "small",
-            responsive: true,
+          pagination={{
+            current: pagination.current,
+            pageSize: pagination.pageSize,
+            pageSizeOptions: pagination.pageSizeOptions,
             showSizeChanger: true,
             showQuickJumper: true,
+            showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} người dùng`,
+            size: "small",
+            responsive: true,
+            onChange: (page, pageSize) => {
+              setPagination(prev => ({
+                ...prev,
+                current: page,
+                pageSize: pageSize,
+              }));
+            },
+            onShowSizeChange: (current, size) => {
+              setPagination(prev => ({
+                ...prev,
+                current: 1,
+                pageSize: size,
+              }));
+            },
           }}
           scroll={{ x: 600 }}
           size="small"

@@ -11,12 +11,19 @@ import {
   Spin,
   Tooltip,
   Input,
+  Select,
+  DatePicker,
+  Space,
+  Row,
+  Col,
+  Upload,
 } from "antd";
-import { EyeOutlined, CheckOutlined, CloseOutlined } from "@ant-design/icons";
+import { EyeOutlined, CheckOutlined, CloseOutlined, SearchOutlined, UploadOutlined, DeleteOutlined } from "@ant-design/icons";
+import dayjs from "dayjs";
 import Cookies from "js-cookie";
 import { jwtDecode } from "jwt-decode";
 import moment from "moment";
-import { getReviewedDocs, reviewerAction } from "../../api/repliedDocApi";
+import { getReviewedDocs, reviewerAction, updateRepliedDoc, getRepliedDocById } from "../../api/repliedDocApi";
 import { getUserInfo } from "../../api/auth";
 import { getAllUsers } from "../../api/auth";
 import { getAllDocVariants } from "../../api/docVariantApi";
@@ -28,9 +35,9 @@ const BGHReviewPage = () => {
   const [additionalDataLoading, setAdditionalDataLoading] = useState(false);
   const [pagination, setPagination] = useState({
     current: 1,
-    pageSize: 10,
+    pageSize: 50,
     total: 0,
-    pageSizeOptions: [10, 20, 50],
+    pageSizeOptions: [10, 20, 50, 100],
   });
   const [userId, setUserId] = useState(null);
   const [userDepartment, setUserDepartment] = useState(null);
@@ -43,6 +50,25 @@ const BGHReviewPage = () => {
   const [docVariants, setDocVariants] = useState([]);
   const [documents, setDocuments] = useState([]);
   const navigate = useNavigate();
+  
+  // Search filters
+  const [searchFilters, setSearchFilters] = useState({
+    replyBy: "",
+    docCodeAndNum: "",
+    shortDescription: "",
+    docVariant: null,
+    status: null,
+    replyAtFrom: null,
+    replyAtTo: null,
+    reviewDateFrom: null,
+    reviewDateTo: null,
+  });
+  
+  // File upload for approval
+  const [approvalFiles, setApprovalFiles] = useState([]);
+  const [isApproveModalVisible, setIsApproveModalVisible] = useState(false);
+  const [approvingDocId, setApprovingDocId] = useState(null);
+  const [existingFiles, setExistingFiles] = useState([]);
 
   // Kiểm tra user có thuộc department BGH hoặc là manager/admin
   useEffect(() => {
@@ -305,16 +331,70 @@ const BGHReviewPage = () => {
     setIsModalVisible(true);
   }, []);
 
-  const handleApprove = useCallback(async (repliedDocId) => {
+  const handleOpenApproveModal = useCallback(async (repliedDocId) => {
+    setApprovingDocId(repliedDocId);
+    setApprovalFiles([]);
+    setIsApproveModalVisible(true);
+    
+    // Lấy thông tin document để hiển thị file đã có
+    try {
+      const docData = await getRepliedDocById(repliedDocId);
+      if (docData && docData.files && docData.files.length > 0) {
+        setExistingFiles(docData.files);
+      } else {
+        setExistingFiles([]);
+      }
+    } catch (error) {
+      console.error("Error fetching document info:", error);
+      setExistingFiles([]);
+    }
+  }, []);
+
+  const handleApprove = useCallback(async () => {
+    if (!approvingDocId) {
+      message.error("Không tìm thấy văn bản!");
+      return;
+    }
     setLoading(true);
     try {
-      const response = await reviewerAction(repliedDocId, "approvedByReviewer");
+      // Nếu có file mới, cập nhật file (xóa file cũ, chỉ giữ file mới)
+      if (approvalFiles.length > 0) {
+        try {
+          // Tạo FormData để update file
+          const formData = new FormData();
+          
+          // Không giữ lại file cũ (truyền mảng rỗng để xóa tất cả file cũ)
+          // Backend sẽ xóa tất cả file không có trong existingFiles
+          formData.append('existingFiles', JSON.stringify([]));
+          
+          // Thêm file mới
+          approvalFiles.forEach(file => {
+            if (file.originFileObj) {
+              formData.append('files', file.originFileObj);
+            }
+          });
+          
+          // Gọi updateRepliedDoc để xóa file cũ và thêm file mới
+          await updateRepliedDoc(approvingDocId, formData);
+          message.success("Đã cập nhật file thành công!");
+        } catch (error) {
+          console.error("Error updating files:", error);
+          message.warning("Có lỗi khi cập nhật file, nhưng sẽ tiếp tục duyệt văn bản...");
+        }
+      }
+      
+      // Sau đó gọi reviewerAction để duyệt
+      const response = await reviewerAction(approvingDocId, "approvedByReviewer");
       if (response?.isSuccess !== false) {
         message.success("Đã duyệt văn bản thành công!");
+        setIsApproveModalVisible(false);
+        setApprovalFiles([]);
+        setApprovingDocId(null);
+        setExistingFiles([]);
         // Refresh lại danh sách để hiển thị ngày xét duyệt mới
         await fetchReviewedDocs();
         // Đóng modal nếu đang mở
-        if (selectedDoc?._id === repliedDocId) {
+        if (selectedDoc?._id === approvingDocId) {
           setIsModalVisible(false);
           setSelectedDoc(null);
         }
@@ -326,7 +406,7 @@ const BGHReviewPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [fetchReviewedDocs, selectedDoc]);
+  }, [approvingDocId, approvalFiles, fetchReviewedDocs, selectedDoc]);
 
   const handleOpenRejectModal = useCallback((repliedDocId) => {
     setRejectingDocId(repliedDocId);
@@ -372,8 +452,142 @@ const BGHReviewPage = () => {
     setPagination((prev) => ({
       ...prev,
       current: paginationConfig.current || 1,
-      pageSize: paginationConfig.pageSize || prev.pageSize,
+      pageSize: paginationConfig.pageSize || 50,
     }));
+  }, []);
+
+  // Reset pagination khi filter thay đổi
+  useEffect(() => {
+    setPagination((prev) => ({
+      ...prev,
+      current: 1,
+    }));
+  }, [searchFilters]);
+
+  // Filter data based on search filters
+  const filteredDocs = useMemo(() => {
+    let filtered = [...reviewedDocs];
+
+    if (searchFilters.replyBy) {
+      const searchTerm = searchFilters.replyBy.toLowerCase();
+      filtered = filtered.filter((doc) => {
+        const replyByName = getUserName(doc.replyBy).toLowerCase();
+        return replyByName.includes(searchTerm);
+      });
+    }
+
+    if (searchFilters.docCodeAndNum) {
+      const searchTerm = searchFilters.docCodeAndNum.toLowerCase();
+      filtered = filtered.filter((doc) => {
+        const codeAndNum = getDocCodeAndNum(doc).toLowerCase();
+        return codeAndNum.includes(searchTerm);
+      });
+    }
+
+    if (searchFilters.shortDescription) {
+      const searchTerm = searchFilters.shortDescription.toLowerCase();
+      filtered = filtered.filter((doc) => {
+        return doc.shortDescription?.toLowerCase().includes(searchTerm);
+      });
+    }
+
+    if (searchFilters.docVariant) {
+      filtered = filtered.filter((doc) => {
+        const variantId = typeof doc.docVariant === "object" ? doc.docVariant?._id : doc.docVariant;
+        return variantId === searchFilters.docVariant;
+      });
+    }
+
+    if (searchFilters.status) {
+      filtered = filtered.filter((doc) => doc.status === searchFilters.status);
+    }
+
+    // Filter theo ngày trình ký
+    if (searchFilters.replyAtFrom || searchFilters.replyAtTo) {
+      filtered = filtered.filter((doc) => {
+        if (!doc.replyAt) return false;
+        
+        try {
+          const docDate = dayjs(doc.replyAt).startOf("day");
+          let isValid = true;
+          
+          if (searchFilters.replyAtFrom) {
+            const fromDate = dayjs(searchFilters.replyAtFrom).startOf("day");
+            isValid = isValid && (docDate.isAfter(fromDate) || docDate.isSame(fromDate));
+          }
+          
+          if (searchFilters.replyAtTo) {
+            const toDate = dayjs(searchFilters.replyAtTo).startOf("day");
+            isValid = isValid && (docDate.isBefore(toDate) || docDate.isSame(toDate));
+          }
+          
+          return isValid;
+        } catch (error) {
+          console.error("Error parsing date:", doc.replyAt, error);
+          return false;
+        }
+      });
+    }
+
+    // Filter theo ngày xét duyệt
+    if (searchFilters.reviewDateFrom || searchFilters.reviewDateTo) {
+      filtered = filtered.filter((doc) => {
+        const reviewDate = doc.reviewTime || doc.reviewRejectionTime;
+        if (!reviewDate) return false;
+        
+        try {
+          const docDate = dayjs(reviewDate).startOf("day");
+          let isValid = true;
+          
+          if (searchFilters.reviewDateFrom) {
+            const fromDate = dayjs(searchFilters.reviewDateFrom).startOf("day");
+            isValid = isValid && (docDate.isAfter(fromDate) || docDate.isSame(fromDate));
+          }
+          
+          if (searchFilters.reviewDateTo) {
+            const toDate = dayjs(searchFilters.reviewDateTo).startOf("day");
+            isValid = isValid && (docDate.isBefore(toDate) || docDate.isSame(toDate));
+          }
+          
+          return isValid;
+        } catch (error) {
+          console.error("Error parsing review date:", reviewDate, error);
+          return false;
+        }
+      });
+    }
+
+    // Sắp xếp theo thời gian: văn bản mới nhất hiển thị trước (giảm dần)
+    filtered.sort((a, b) => {
+      // Ưu tiên sắp xếp theo replyAt (ngày trình ký), nếu không có thì dùng createdAt
+      const dateA = a.replyAt ? new Date(a.replyAt).getTime() : (a.createdAt ? new Date(a.createdAt).getTime() : 0);
+      const dateB = b.replyAt ? new Date(b.replyAt).getTime() : (b.createdAt ? new Date(b.createdAt).getTime() : 0);
+      return dateB - dateA; // Giảm dần (mới nhất trước)
+    });
+
+    return filtered;
+  }, [reviewedDocs, searchFilters, getUserName, getDocCodeAndNum]);
+
+  const handleResetSearch = useCallback(() => {
+    setSearchFilters({
+      replyBy: "",
+      docCodeAndNum: "",
+      shortDescription: "",
+      docVariant: null,
+      status: null,
+      replyAtFrom: null,
+      replyAtTo: null,
+      reviewDateFrom: null,
+      reviewDateTo: null,
+    });
+  }, []);
+
+  const handleFileChange = useCallback((info) => {
+    setApprovalFiles(info.fileList);
+  }, []);
+
+  const handleRemoveFile = useCallback((file) => {
+    setApprovalFiles((prev) => prev.filter((item) => item.uid !== file.uid));
   }, []);
 
   const columns = useMemo(
@@ -484,6 +698,37 @@ const BGHReviewPage = () => {
         },
       },
       {
+        title: "Tệp đính kèm",
+        key: "files",
+        width: 200,
+        render: (text, record) => {
+          if (!record.files || record.files.length === 0) {
+            return <span className="text-gray-400">Không có</span>;
+          }
+          return (
+            <div className="flex flex-col gap-1">
+              {record.files.slice(0, 2).map((file, index) => (
+                <a
+                  key={file.fileId || file._id || index}
+                  href={`https://drive.google.com/file/d/${file.fileId || file._id}/view`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline text-xs truncate"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {file.fileName || file.name || "File"}
+                </a>
+              ))}
+              {record.files.length > 2 && (
+                <span className="text-xs text-gray-500">
+                  +{record.files.length - 2} file khác
+                </span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
         title: "Thao tác",
         key: "action",
         width: 200,
@@ -513,7 +758,7 @@ const BGHReviewPage = () => {
                     className="bg-green-500 hover:bg-green-600 text-white border-green-500 rounded-md text-xs"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleApprove(record._id);
+                      handleOpenApproveModal(record._id);
                     }}
                     loading={loading && selectedDoc?._id === record._id}
                   >
@@ -550,7 +795,7 @@ const BGHReviewPage = () => {
       additionalDataLoading,
       loading,
       selectedDoc,
-      handleApprove,
+      handleOpenApproveModal,
       handleOpenRejectModal,
       userDepartment,
     ]
@@ -567,13 +812,119 @@ const BGHReviewPage = () => {
         Ban Giám Hiệu Xét duyệt
       </h2>
 
+      {/* Search Bar */}
+      <Card className="mb-4 shadow-sm">
+        <Row gutter={[16, 16]}>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <Input
+              placeholder="Tìm theo người trình ký"
+              prefix={<SearchOutlined />}
+              value={searchFilters.replyBy}
+              onChange={(e) => setSearchFilters((prev) => ({ ...prev, replyBy: e.target.value }))}
+              allowClear
+            />
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <Input
+              placeholder="Tìm theo số/ký hiệu"
+              prefix={<SearchOutlined />}
+              value={searchFilters.docCodeAndNum}
+              onChange={(e) => setSearchFilters((prev) => ({ ...prev, docCodeAndNum: e.target.value }))}
+              allowClear
+            />
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <Input
+              placeholder="Tìm theo trích yếu"
+              prefix={<SearchOutlined />}
+              value={searchFilters.shortDescription}
+              onChange={(e) => setSearchFilters((prev) => ({ ...prev, shortDescription: e.target.value }))}
+              allowClear
+            />
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <Select
+              placeholder="Loại văn bản"
+              value={searchFilters.docVariant}
+              onChange={(value) => setSearchFilters((prev) => ({ ...prev, docVariant: value }))}
+              allowClear
+              style={{ width: "100%" }}
+            >
+              {docVariants.map((variant) => (
+                <Select.Option key={variant._id} value={variant._id}>
+                  {variant.docVariantName}
+                </Select.Option>
+              ))}
+            </Select>
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <Select
+              placeholder="Trạng thái"
+              value={searchFilters.status}
+              onChange={(value) => setSearchFilters((prev) => ({ ...prev, status: value }))}
+              allowClear
+              style={{ width: "100%" }}
+            >
+              <Select.Option value="pending">Chờ chấp nhận</Select.Option>
+              <Select.Option value="inReview">Đang xét duyệt</Select.Option>
+              <Select.Option value="approvedByReviewer">Đã duyệt (BGH)</Select.Option>
+              <Select.Option value="rejectedByReviewer">Đã từ chối (BGH)</Select.Option>
+              <Select.Option value="approved">Đã chấp nhận</Select.Option>
+              <Select.Option value="rejected">Đã từ chối</Select.Option>
+            </Select>
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <DatePicker
+              placeholder="Ngày trình ký từ"
+              value={searchFilters.replyAtFrom ? dayjs(searchFilters.replyAtFrom) : null}
+              onChange={(date) => setSearchFilters((prev) => ({ ...prev, replyAtFrom: date ? date.toDate() : null }))}
+              style={{ width: "100%" }}
+              format="DD/MM/YYYY"
+            />
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <DatePicker
+              placeholder="Ngày trình ký đến"
+              value={searchFilters.replyAtTo ? dayjs(searchFilters.replyAtTo) : null}
+              onChange={(date) => setSearchFilters((prev) => ({ ...prev, replyAtTo: date ? date.toDate() : null }))}
+              style={{ width: "100%" }}
+              format="DD/MM/YYYY"
+            />
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <DatePicker
+              placeholder="Ngày xét duyệt từ"
+              value={searchFilters.reviewDateFrom ? dayjs(searchFilters.reviewDateFrom) : null}
+              onChange={(date) => setSearchFilters((prev) => ({ ...prev, reviewDateFrom: date ? date.toDate() : null }))}
+              style={{ width: "100%" }}
+              format="DD/MM/YYYY"
+            />
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <DatePicker
+              placeholder="Ngày xét duyệt đến"
+              value={searchFilters.reviewDateTo ? dayjs(searchFilters.reviewDateTo) : null}
+              onChange={(date) => setSearchFilters((prev) => ({ ...prev, reviewDateTo: date ? date.toDate() : null }))}
+              style={{ width: "100%" }}
+              format="DD/MM/YYYY"
+            />
+          </Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <Space>
+              <Button onClick={handleResetSearch}>Xóa bộ lọc</Button>
+            </Space>
+          </Col>
+        </Row>
+      </Card>
+
       <Spin spinning={loading || additionalDataLoading} size="large" tip="Đang tải dữ liệu...">
         <Table
           columns={columns}
-          dataSource={reviewedDocs}
+          dataSource={filteredDocs}
           rowKey="_id"
           pagination={{
             ...pagination,
+            total: filteredDocs.length,
             showSizeChanger: true,
             showQuickJumper: true,
             showTotal: (total, range) => `${range[0]}-${range[1]} của ${total} văn bản`,
@@ -774,6 +1125,77 @@ const BGHReviewPage = () => {
           rows={4}
           required
         />
+      </Modal>
+
+      {/* Approve Modal with File Upload */}
+      <Modal
+        title={<span className="text-lg font-bold text-gray-800">Xác nhận duyệt văn bản</span>}
+        open={isApproveModalVisible}
+        onOk={handleApprove}
+        onCancel={() => {
+          setIsApproveModalVisible(false);
+          setApprovalFiles([]);
+          setApprovingDocId(null);
+          setExistingFiles([]);
+        }}
+        okText="Xác nhận duyệt"
+        cancelText="Hủy bỏ"
+        confirmLoading={loading}
+        okButtonProps={{ style: { backgroundColor: "#52c41a", borderColor: "#52c41a" } }}
+        className="rounded-lg"
+        destroyOnClose
+      >
+        <div className="space-y-4">
+          {/* Hiển thị file đã có */}
+          {existingFiles.length > 0 && (
+            <div className="mb-4">
+              <p className="text-sm font-semibold mb-2">📎 File đã có trong văn bản:</p>
+              <ul className="list-disc pl-5 border rounded p-3 bg-gray-50">
+                {existingFiles.map((file) => (
+                  <li key={file.fileId || file._id} className="mb-1">
+                    <a
+                      href={`https://drive.google.com/file/d/${file.fileId || file._id}/view`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:underline"
+                    >
+                      {file.fileName || file.name || "Không có tên"}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          
+          <p className="mb-2">Bạn có muốn đính kèm thêm file khi duyệt văn bản không? (Tùy chọn)</p>
+          <Upload
+            fileList={approvalFiles}
+            onChange={handleFileChange}
+            beforeUpload={() => false}
+            multiple
+          >
+            <Button icon={<UploadOutlined />}>Chọn file mới</Button>
+          </Upload>
+          {approvalFiles.length > 0 && (
+            <div className="mt-2">
+              <p className="text-sm font-semibold mb-2">Danh sách file mới đã chọn:</p>
+              <ul className="list-disc pl-5">
+                {approvalFiles.map((file) => (
+                  <li key={file.uid} className="flex items-center justify-between mb-1">
+                    <span>{file.name}</span>
+                    <Button
+                      type="text"
+                      danger
+                      size="small"
+                      icon={<DeleteOutlined />}
+                      onClick={() => handleRemoveFile(file)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </Modal>
     </div>
   );
