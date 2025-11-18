@@ -1149,7 +1149,7 @@ const BGHReviewPage = () => {
           {/* Hiển thị file đã có */}
           {existingFiles.length > 0 && (
             <div className="mb-4">
-              <p className="text-sm font-semibold mb-2">📎 File đã có trong văn bản:</p>
+              <p className="text-sm font-semibold mb-2">📎File đính kèm:</p>
               <ul className="list-disc pl-5 border rounded p-3 bg-gray-50">
                 {existingFiles.map((file) => (
                   <li key={file.fileId || file._id} className="mb-1">
@@ -1167,18 +1167,18 @@ const BGHReviewPage = () => {
             </div>
           )}
           
-          <p className="mb-2">Bạn có muốn đính kèm thêm file khi duyệt văn bản không? (Tùy chọn)</p>
+          <p className="mb-2">Đính kèm file (Tùy chọn)</p>
           <Upload
             fileList={approvalFiles}
             onChange={handleFileChange}
             beforeUpload={() => false}
             multiple
           >
-            <Button icon={<UploadOutlined />}>Chọn file mới</Button>
+            <Button icon={<UploadOutlined />}>Chọn file</Button>
           </Upload>
           {approvalFiles.length > 0 && (
             <div className="mt-2">
-              <p className="text-sm font-semibold mb-2">Danh sách file mới đã chọn:</p>
+              <p className="text-sm font-semibold mb-2">Danh sách file đính kèm:</p>
               <ul className="list-disc pl-5">
                 {approvalFiles.map((file) => (
                   <li key={file.uid} className="flex items-center justify-between mb-1">
